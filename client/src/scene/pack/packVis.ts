@@ -5,6 +5,8 @@
 export const PACK = {
   /** [load, unload] distance (m) from the rider to a tile's bounds, per LOD. */
   radius: { 0: [300, 400], 1: [2000, 2300] } as Record<number, [number, number]>,
+  /** LOD 0 radii scale per quality level: a slow device keeps fewer fine tiles. */
+  nearScale: { lowpower: 0.6, potato: 0.8, low: 1, medium: 1, high: 1 } as Record<string, number>,
   maxConcurrent: 4,
   maxHoles: 32,
   /** Camera far plane and fog when route.json has no `view`. */

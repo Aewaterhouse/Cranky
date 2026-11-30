@@ -109,12 +109,17 @@ export class TileStreamer {
     this.group.name = 'pack'
   }
 
+  /** Shrinks the LOD 0 radii on a slow device (quality levels below low). */
+  nearScale = 1
+
   // Call whenever the rider moves.
   update(x: number, z: number): void {
     this.lastPos = [x, z]
     this.wanted = new Set([this.far])
     for (const slot of this.slots) {
-      const [load, unload] = this.opts.radius[slot.entry!.lod] ?? [0, 0]
+      const [l, u] = this.opts.radius[slot.entry!.lod] ?? [0, 0]
+      const k = slot.entry!.lod === 0 ? this.nearScale : 1
+      const [load, unload] = [l * k, u * k]
       const dist = rectDistance(slot.bounds!, x, z)
       if (dist <= load) this.wanted.add(slot)
       else if (dist > unload && slot.state === 'ready') this.unload(slot)
