@@ -1,0 +1,78 @@
+{
+ "attribution": [
+  {
+   "licence": "ODbL 1.0",
+   "source": "OpenStreetMap contributors",
+   "url": "https://download.geofabrik.de/australia-oceania/australia-261116.osm.pbf"
+  },
+  {
+   "licence": "CC BY-SA 4.0",
+   "notice": "In consideration of the State of Queensland permitting use of this data you acknowledge and agree that the State gives no warranty in relation to the data (including accuracy, reliability, completeness, currency or suitability) and accepts no liability (including without limitation, liability in negligence) for any loss, damage or costs (including consequential damage) relating to any use of the data.",
+   "source": "Includes material © State of Queensland (Department of Natural Resources and Mines, Manufacturing, and Regional and Rural Development); © Commonwealth of Australia (Geoscience Australia, The Australian Hydrographic Office); © www.deepreef.org 2025",
+   "url": "https://spatial-img.information.qld.gov.au/arcgis/rest/services/Elevation/QldDem/ImageServer"
+  },
+  {
+   "licence": "CC BY 4.0",
+   "source": "Meta and World Resources Institute, High Resolution Canopy Height Maps",
+   "url": "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm"
+  }
+ ],
+ "build": {
+  "commit": "7d75bdb",
+  "date": "2026-11-29",
+  "inputs": {
+   "meta-chm-full-gas-friday-1m": "61738c58d83e48b639ec112071f8f0abaa1a572aef3b93d44865f92d966c0233",
+   "meta-chm-full-gas-friday-5m": "286e21360133918b56674e1dd4248a23cbb87c1205a701b8643e183c5e7388bb",
+   "osm-australia": "1d2edfb2fb53ee3887049150d7e43110721329d960304fa6d50d13b6787b8ce7",
+   "qlddem-full-gas-friday-far-5m": "7e6d7f9c1d61d9e1d0d209a54f044f36b967f5adebda6c96a36d2bfe6e6966a9",
+   "qlddem-full-gas-friday-mid-1m": "f19da8ccb3e6ddde9b7077a0cad3d7771e84a5f0f57c26229b49faa26a9963fa"
+  }
+ },
+ "climbs_published": [],
+ "description": "FGF. Starts at the Go Between Bridge, ends at South Bank, and the bit in the middle is exactly what it says on the tin.",
+ "id": "full-gas-friday",
+ "length_m": 30220.336,
+ "loop": false,
+ "name": "Full Gas Friday",
+ "origin_mga56": [
+  499800.0,
+  6958200.0,
+  1.0
+ ],
+ "profile": {
+  "columns": [
+   "d",
+   "x",
+   "y",
+   "z",
+   "grade",
+   "heading",
+   "bank",
+   "width_left",
+   "width_right",
+   "flags"
+  ],
+  "count": 15112,
+  "file": "profile.bin",
+  "spacing_m": 2.0
+ },
+ "ride": {
+  "columns": [
+   "offset_fwd",
+   "offset_rev"
+  ],
+  "file": "ride.bin"
+ },
+ "schema_version": "2.2.0",
+ "segments": [],
+ "start_finish": {
+  "forward": {
+   "finish_m": 30220.336,
+   "start_m": 0.0
+  },
+  "reverse": {
+   "finish_m": 30220.336,
+   "start_m": 0.0
+  }
+ }
+}
