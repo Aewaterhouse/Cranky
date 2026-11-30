@@ -38,6 +38,11 @@ const GAMES: [RoadGame, string, string][] = [
   ['ride', 'Ride', 'Ride together. No winner, just a crew on the road.'],
   ['race', 'Race', 'Everyone from the line. First across it after the last lap wins.'],
   [
+    'points',
+    'Points race',
+    'A sprint every lap: 5, 3, 2 and 1 points, double on the last. Most points wins.',
+  ],
+  [
     'crit',
     'Crit',
     'Lap after lap of a short loop, and a prime on one lap around halfway. First home wins.',
@@ -102,10 +107,10 @@ export function roadLobbyView(c: RoadLobbyCtx) {
   const gameSeg = seg<RoadGame>(
     GAMES.map(([id, name]): [RoadGame, string] => [id, name]),
     'ride',
-    // A crit wants laps: a loop gets at least `critLaps`.
+    // A crit or points race wants laps: a loop gets at least `critLaps`.
     (game) =>
       send(
-        game === 'crit' &&
+        (game === 'crit' || game === 'points') &&
           l &&
           l.laps < CFG.road.critLaps &&
           ROUTE_INDEX.find((r) => r.id === l?.route)?.loop

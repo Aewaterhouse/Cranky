@@ -171,12 +171,13 @@ export interface RideStats {
 /** Road rooms (group free ride): see "Road rooms" in docs/protocol.md. */
 export type RoadStyle = 'social' | 'race'
 /** The road layer's rule sets (the server's `RULES`). */
-export type RoadGame = 'ride' | 'race' | 'crit' | 'handicap'
-/** A race's tick `game`: the leader's lap. */
+export type RoadGame = 'ride' | 'race' | 'points' | 'crit' | 'handicap'
+/** A race's tick `game`: the leader's lap and, in a points race, everyone's points. */
 export interface RaceState {
   kind: RoadGame
   lap: number
   laps: number
+  pts?: Record<string, number>
   /** Crit: the lap whose line is the prime, and who took it. */
   prime?: number
   primeBy?: string | null
@@ -246,11 +247,11 @@ export interface RoadSummary {
   secs: number
   style: RoadStyle
   together: boolean
-  /** A `RoadGame`, or the name of one that has gone (points, chaingang) on an old summary. */
+  /** A `RoadGame`, or chaingang (a game that has gone) on an old summary. */
   game?: string
-  /** Races: the first three across the line, in order, and the crit's prime winner. */
+  /** Races: the first three across the line, in order, and the points or prime winner. */
   podium?: string[]
-  award?: { kind: string; id: string } | null
+  award?: { kind: 'points' | 'prime'; id: string } | null
   riders: {
     id: string
     name: string
@@ -267,6 +268,9 @@ export interface RoadSummary {
     saved: number
     /** Races: seconds behind the winner (null for a rider who did not finish). */
     gap?: number | null
+    /** Points race: the rider's points and their place across the line. */
+    pts?: number
+    line?: number
     /** Crit: this rider won the prime. */
     prime?: boolean
   }[]

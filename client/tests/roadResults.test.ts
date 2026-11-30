@@ -35,28 +35,37 @@ const old = (game: string, extra: object): RoadSummary => ({
   ...extra,
 })
 
+describe('road results for a points race', () => {
+  const g = old('points', { award: { kind: 'points', id: 'kev' } })
+  g.riders = g.riders.map((r, i) => ({ ...r, pts: [6, 9, 0][i], line: i + 1 }))
+
+  it('shows the points column and the winner on points', () => {
+    const t = text(roadSection(g, 'me'))
+    expect(t).toContain('· points race')
+    expect(t).toContain('Points')
+    expect(t).toContain('Kev won on points (9)')
+    expect(text(roadTvEnd(g, () => {}))).toContain('Points')
+  })
+})
+
 describe('road results for a game that has gone', () => {
-  // As the server stored them: a points race's points, award and line, a chaingang's team line.
-  const points = old('points', { award: { kind: 'points', id: 'me' } })
-  points.riders = points.riders.map((r, i) => ({ ...r, pts: 9 - i, line: i + 1 }))
+  // As the server stored it: a chaingang's team line.
   const chain = old('chaingang', { team: { time: 890, smooth: 3, turns: 4 } })
 
-  it.each([
-    [points, 'points race'],
-    [chain, 'chaingang'],
-  ])('shows the name and the numbers, nothing more', (g, name) => {
-    const t = text(roadSection(g, 'me'))
-    expect(t).toContain(`· ${name}`)
+  it('shows the name and the numbers, nothing more', () => {
+    const t = text(roadSection(chain, 'me'))
+    expect(t).toContain('· chaingang')
     expect(t).toContain('You finished 1st')
     expect(t).toContain('240 W')
     expect(t).toContain('ridden')
     expect(t).not.toMatch(/points \(|turns smooth|Points/)
-    expect(text(roadTvEnd(g, () => {}))).toContain('Nundah')
+    expect(text(roadTvEnd(chain, () => {}))).toContain('Nundah')
   })
 
   it('still names the kept games', () => {
     expect(text(roadSection(old('handicap', {}), 'me'))).toContain('· handicap race')
     const crit = text(roadSection(old('crit', { award: { kind: 'prime', id: 'kev' } }), 'me'))
     expect(crit).toContain('Kev won the prime')
+    expect(crit).not.toContain('Points')
   })
 })
