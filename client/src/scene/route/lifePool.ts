@@ -25,7 +25,7 @@ export class LifePool {
 
   constructor() {
     for (const [name, make] of Object.entries(LIFE_GEO)) {
-      const kind = name.replace(/Wing|Tow/, '') as LifeKind
+      const kind = name.replace(/Wing|Tow|Arm/, '') as LifeKind
       const cap = L.kinds[kind].max * L.herdsShown * (name.endsWith('Wing') ? 2 : 1)
       const m = new THREE.InstancedMesh(make(), VC, Math.ceil(cap * L.duskMobs))
       m.frustumCulled = false

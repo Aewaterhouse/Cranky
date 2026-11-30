@@ -22,8 +22,31 @@ export const PACK = {
   hemiI: 1.3,
   skyTop: '#3778dc',
   skyHorizon: '#9ccaf4',
-  /** Life on anchors: the chance of birds per 200 m, roos' weight among them in the bush, cars per 200 m. */
-  life: { flockChance: 0.6, roosW: 0.6, trafficChance: 0.12 },
+  /**
+   * Life on anchors: the chance of birds (or a roo or turkey) per 200 m and the weights of each kind, in the bush
+   * and in the suburbs. Cars per 200 m, mid oncoming lane, kept to where they pass at least `passM` from our riding line and `cyclistM` from the oncoming cyclists' line. A magpie
+   * swoops about once every `magpieEveryM` (`springMagpies` times as often in spring, but never more than one per
+   * `magpieEveryM` of route), never two within `magpieGapM`. One ride in `flipChance` has a ute whose driver
+   * gives the finger, once.
+   */
+  life: {
+    flockChance: 0.6,
+    bush: { cockatoos: 2.5, galahs: 2, roos: 0.6, turkey: 0.8, lorikeets: 1 } as Record<
+      string,
+      number
+    >,
+    suburb: { ibis: 3, lorikeets: 3, turkey: 0.8, cockatoos: 1, galahs: 1 } as Record<
+      string,
+      number
+    >,
+    trafficChance: 0.12,
+    passM: 2.5,
+    cyclistM: 1,
+    magpieEveryM: 3000,
+    springMagpies: 1.3,
+    magpieGapM: 1500,
+    flipChance: 0.7,
+  },
   /**
    * The odd funny sign: about one every `everyM` on an anchor at least `minClearM` clear, none in the first
    * `firstM` or the last `endM`, each line once per route. Boards are smaller than the runtime worlds' to fit.

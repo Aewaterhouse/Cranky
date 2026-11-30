@@ -1,42 +1,13 @@
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ROUTE_INDEX, PACK_CREDITS, loadRoute } from '../src/core/routeLibrary'
+import { PACK_CREDITS, loadRoute } from '../src/core/routeLibrary'
 import { routeSegments } from '../src/core/segments'
-import { validate, type Pack } from '../src/scene/pack/load'
-import { PackLifePlan, anchorXZ } from '../src/scene/pack/packLife'
+import { validate } from '../src/scene/pack/load'
 import { planPackSigns } from '../src/scene/pack/packFun'
 import { Profile } from '../src/scene/pack/profile'
-import type { Anchor, RouteJson, TileIndex } from '../src/scene/pack/types'
+import type { RouteJson } from '../src/scene/pack/types'
+import { baked, readPack } from './readPack'
 import { VIS } from '../src/scene/params'
-
-const PUBLIC = resolve(__dirname, '../public')
-const baked = ROUTE_INDEX.filter((r) => r.baked)
-
-/** A pack read straight from client/public, as the browser would fetch it. */
-async function readPack(id: string): Promise<Pack> {
-  const route = await loadRoute(id)
-  const base = `${PUBLIC}${route.baked!.url}`
-  const json = <T>(f: string) => JSON.parse(readFileSync(base + f, 'utf8')) as T
-  const bin = (f: string) => {
-    const b = readFileSync(base + f)
-    return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)
-  }
-  const meta = json<RouteJson>('route.json')
-  validate('route', meta)
-  const index = json<TileIndex>('tiles/index.json')
-  validate('tiles', index)
-  const anchors = json<Anchor[]>('anchors.json')
-  validate('anchors', anchors)
-  const ride = meta.ride ? bin(meta.ride.file) : null
-  return {
-    base,
-    route: meta,
-    profile: new Profile(meta, bin(meta.profile.file), ride),
-    index,
-    anchors,
-  }
-}
 
 describe('baked route packs', () => {
   it('there is at least one, each with its data credits', () => {
@@ -62,29 +33,6 @@ describe('baked route packs', () => {
     for (const s of route.segments ?? [])
       expect(segs.find((g) => g.id === s.id)).toMatchObject({ start: s.start, end: s.end })
   })
-
-  it.each(baked.map((r) => r.id))(
-    '%s: life stands only on anchors, within their clear radius',
-    async (id) => {
-      const pack = await readPack(id)
-      const closed = pack.route.loop && pack.route.length_m < VIS.route.pack.closedLoopM
-      const plan = new PackLifePlan(id, pack.profile, pack.anchors, {
-        bush: true,
-        traffic: !closed,
-      })
-      const spots = pack.anchors.map((a) => [...anchorXZ(a, pack.profile), a.clear_radius_m])
-      for (let k = 0; k * VIS.route.chunk < pack.route.length_m; k++)
-        for (const h of plan.chunk(k)) {
-          if (h.kind === 'magpie' || h.kind === 'ute' || h.kind === 'caravan') {
-            expect(closed && h.kind !== 'magpie').toBe(false)
-            continue
-          }
-          const on = spots.find(([x, z]) => Math.hypot(x - h.x, z - h.z) < 0.01)
-          expect(on, `${h.kind} at ${h.d}`).toBeDefined()
-          expect(h.r!).toBeLessThanOrEqual(on![2])
-        }
-    },
-  )
 
   it.each(baked.map((r) => r.id))(
     '%s: a few funny signs, on anchors, no line said twice',

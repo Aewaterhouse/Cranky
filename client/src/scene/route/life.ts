@@ -9,7 +9,9 @@ import { newPose, type Pose, type RoadPath } from './roadPath'
 
 const R = VIS.route
 const L = FUN.life
-const BIRDS: readonly string[] = ['cockatoos', 'galahs', 'seagulls', 'magpie']
+const BIRDS: readonly string[] = ['cockatoos', 'galahs', 'lorikeets', 'seagulls', 'magpie']
+/** Walk off rather than fly or hop when the rider comes by. */
+const WALKERS: readonly string[] = ['ibis', 'turkey']
 const tmp = [0, 0, 0]
 const pose = newPose()
 const bird = newBird()
@@ -43,11 +45,15 @@ export class Life {
   private live: Live[] = []
   private kc = NaN
   private laid = -Infinity
+  /** The rude ute has been by: once a ride, not once a lap. */
+  private flipped = false
 
   constructor(
     private plan: Pick<LifePlan, 'chunk'>,
     private path: RoadPath,
     private height: (x: number, z: number) => number,
+    /** Where oncoming traffic drives at `d` metres; left out, `trafficLane` right of the path. */
+    private lane?: (d: number) => { x: number; y: number; z: number },
   ) {}
 
   /** Lays out the herds of the chunks around the rider, keeping the state of those already in view. */
@@ -75,7 +81,8 @@ export class Life {
   private triggers(h: Herd, gap: number, ahead: number) {
     const k = h.kind
     if (k === 'roos') return gap < L.spook
-    if (k === 'cockatoos' || k === 'galahs') return gap < L.burst
+    if (k === 'cockatoos' || k === 'galahs' || k === 'lorikeets' || WALKERS.includes(k))
+      return gap < L.burst
     if (k === 'wombat' || k === 'lyrebird') return ahead < L.cross && ahead > L.crossLate
     if (k === 'magpie') return Math.abs(ahead) < L.swoop
     return TRAFFIC.includes(k) && ahead < L.trafficSee && ahead > -R.chunk
@@ -143,9 +150,12 @@ export class Life {
       const go = tt - i * (fly ? 0.12 : 0.22)
       const watching = k !== 'sheep' && Math.hypot(me.x - x, me.z - z) < L.watch
       const yaw = watching ? Math.atan2(me.x - x, me.z - z) : m[i * 4 + 2]
+      const walk = WALKERS.includes(k)
       if (go < 0 || k === 'cows' || k === 'sheep') {
         // Flocks peck and hop about on the ground, or loop round in the air: never still up there.
-        if (!fly) this.pool.put(k, x, y, z, yaw)
+        if (walk)
+          this.pool.put(k, x, y, z, m[i * 4 + 2], Math.max(0, Math.sin(t * 2.5 + u * 40)) * 0.6)
+        else if (!fly) this.pool.put(k, x, y, z, yaw)
         else {
           const b = idleBird(bird, !!l.at, x, y, z, m[i * 4 + 2], h.x, h.z, u, t)
           this.pool.bird(k, b.x, b.y, b.z, b.yaw, b.pitch, b.beat)
@@ -171,6 +181,16 @@ export class Life {
         const up = from.y + 0.3 + go * L.riseMs * (0.8 + u * 0.6) + Math.sin(go * 3 + i) * 0.5
         const beat = Math.sin(go * 20 + i) * 0.9
         this.pool.bird(k, from.x + dx * s, up, from.z + dz * s, Math.atan2(dx, dz), -0.25, beat)
+        continue
+      }
+      if (walk) {
+        // Ibis stalk off and turkeys scuttle, bobbing, away from the road and on out of sight.
+        if (go > L.walkS) continue
+        const s = go * (k === 'ibis' ? L.ibisMs : L.turkeyMs) * (0.8 + u * 0.4)
+        const bob = Math.abs(Math.sin(go * (k === 'ibis' ? 6 : 14)))
+        const nx = x + dx * s
+        const nz = z + dz * s
+        this.pool.put(k, nx, this.height(nx, nz) + bob * 0.04, nz, Math.atan2(dx, dz), bob * 0.15)
         continue
       }
       const far = L.fleeM * (0.7 + u * 0.5)
@@ -231,13 +251,20 @@ export class Life {
     if (l.at < Math.max(5, d - L.trafficGone)) return void (l.t0 = -2)
     this.drive(l.h.kind, l.at)
     if (l.h.kind === 'caravan') this.drive('caravanTow', l.at + L.towGap)
+    // The driver's arm comes out for a few seconds as it passes, and only the first time round.
+    if (l.h.flip && !this.flipped) {
+      if (Math.abs(l.at - d) < L.flipM) this.drive('uteArm', l.at)
+      else if (l.at < d) this.flipped = true
+    }
   }
 
   private drive(name: string, at: number) {
-    const p = this.path.poseAt(Math.min(this.path.length, at), pose)
-    const x = p.x + p.rx * L.trafficLane
-    const z = p.z + p.rz * L.trafficLane
-    const y = p.y - L.trafficLane * Math.sin(p.bank)
+    at = Math.min(this.path.length, at)
+    const p = this.path.poseAt(at, pose)
+    let x = p.x + p.rx * L.trafficLane
+    let z = p.z + p.rz * L.trafficLane
+    let y = p.y - L.trafficLane * Math.sin(p.bank)
+    if (this.lane) ({ x, y, z } = this.lane(at))
     this.pool.put(name, x, y, z, Math.atan2(p.fx, p.fz), -Math.atan(p.grade))
   }
 

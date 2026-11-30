@@ -34,6 +34,8 @@ export interface Herd {
   rank: number
   /** How far members spread from the centre; a baked pack's anchor caps it at its clear radius. */
   r?: number
+  /** The one ute on a baked route whose driver gives the finger. */
+  flip?: boolean
 }
 
 /**
