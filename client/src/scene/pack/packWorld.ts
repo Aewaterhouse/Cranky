@@ -21,8 +21,9 @@ import { RouteCam } from '../route/routeCam'
 import { pickMood } from '../route/routeMoods'
 import type { RoadState } from '../route/routeWorld'
 import { aimSun, setUpSun } from '../route/sun'
+import { Cyclists } from './cyclists'
 import { PackFun } from './packFun'
-import { PackLifePlan } from './packLife'
+import { PackLifePlan, oncomingLane } from './packLife'
 import { loadPack, type Pack } from './load'
 import { ridingLine, roadHeights } from './packLine'
 import { TileStreamer } from './tiles'
@@ -56,6 +57,7 @@ export class PackWorld implements RoadScene {
   private confetti = new Confetti()
   private life: Life
   private fun: PackFun
+  private cyclists: Cyclists
   private key = new THREE.DirectionalLight('#fff', 1)
   private hemi = new THREE.HemisphereLight('#fff', '#443', 1)
   private fog: THREE.Fog
@@ -112,8 +114,9 @@ export class PackWorld implements RoadScene {
     const closed = !!route.loop && route.distance < P.closedLoopM
     const bush = /coot-tha|mount|hill/.test(route.id)
     const plan = new PackLifePlan(route.id, pack.profile, pack.anchors, { bush, traffic: !closed })
-    this.life = new Life(plan, path, ground)
+    this.life = new Life(plan, path, ground, oncomingLane(pack.profile))
     this.fun = new PackFun(route.id, pack, bush)
+    this.cyclists = new Cyclists(route.id, pack.profile, closed)
     path.poseAt(0, this.riders.me)
     const k = setUpSun(this.key)
     this.scene.fog = this.fog
@@ -122,6 +125,7 @@ export class PackWorld implements RoadScene {
       this.riders.group,
       this.life.group,
       this.fun.group,
+      this.cyclists.group,
       this.confetti.mesh,
       this.sky.group,
       this.rain.lines,
@@ -192,6 +196,7 @@ export class PackWorld implements RoadScene {
     const me = shot ? this.field.path.poseAt(d, this.focus) : this.riders.me
     this.tiles.update(me.x, me.z)
     this.life.update(dt, this.t, d, me, this.quality.level)
+    this.cyclists.update(dt, d, this.quality.level)
     if (!shot) {
       this.rig.update(this.camera, this.field, this.riders, dt, this.t, 0, 0, 0)
       const f = this.frame

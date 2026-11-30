@@ -13,9 +13,16 @@ async function rider(browser, name) {
   const page = await ctx.newPage()
   page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`))
   await page.goto(`${URL}/?fast=60`)
-  await page.click(`text=${name}`)
+  await page.fill('input[placeholder="Username"]', name)
   await page.fill('input[placeholder="Password"]', name.toLowerCase())
   await page.keyboard.press('Enter')
+  // A fresh database: every rider's first login sets their own password.
+  const setPw = page.locator('input[placeholder^="New password ("]')
+  if (await setPw.waitFor({ timeout: 3000 }).then(() => true, () => false)) {
+    await setPw.fill(`${name}-e2e-pass`)
+    await page.fill('input[placeholder="New password again"]', `${name}-e2e-pass`)
+    await page.keyboard.press('Enter')
+  }
   await page.waitForSelector('.home-games').catch(async (e) => {
     console.error(
       `${name} login failed; page says:\n${(await page.innerText('body')).slice(0, 400)}`,
@@ -69,6 +76,9 @@ async function crew(host, guest) {
 // A road race with three bots on Nundah: the game picked in the group-ride lobby, the podium, then the results.
 async function race(page, game, laps, want) {
   await page.click('.home-mode:has-text("Free ride")')
+  // Rough routes wait folded under "More routes (rough)".
+  if (!(await page.locator('text=Nundah').first().isVisible()))
+    await page.click('summary:has-text("More routes")')
   await page.click('text=Nundah')
   await page.click('button:text-is("Group ride")')
   await useSim(page).catch(() => {})

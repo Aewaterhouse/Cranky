@@ -70,7 +70,7 @@
 - `math.ts` clamp, lerp, smooth, hash and value noise with no three.js import (re-exported by `util.ts`).
 
 ### scene/pack/ (worlds from baked route packs, cranky-routes contract 2.x; `docs/decisions.md` 2026-11-30)
-- `packWorld.ts` the world (`PackWorld.open`): tiles, riding line, sky and moods, life, signs; `tiles.ts` tile streaming, hole cutting, ground probe and land cover per tile (ported from the reference viewer, with `holes.ts`); `load.ts` loads and schema-checks a pack (`client/src/schema/`, copied from cranky-routes); `profile.ts` `profile.bin` and `ride.bin` sampling, both directions; `types.ts` pack types; `packLife.ts` birds, roos, magpies and traffic on anchors only; `packFun.ts` the few funny signs, each line once per route; `packVis.ts` tunables (`VIS.route.pack`).
+- `packWorld.ts` the world (`PackWorld.open`): tiles, riding line, sky and moods, life, signs; `tiles.ts` tile streaming, hole cutting, ground probe and land cover per tile (ported from the reference viewer, with `holes.ts`); `load.ts` loads and schema-checks a pack (`client/src/schema/`, copied from cranky-routes); `profile.ts` `profile.bin` and `ride.bin` sampling, both directions; `types.ts` pack types; `packLife.ts` birds (ibis, lorikeets, cockatoos, galahs), brush turkeys, roos, rare magpies on anchors only, oncoming cars mid oncoming lane, the one rude ute; `packFun.ts` the few funny signs, each line once per route; `cyclistPlan.ts` ambient cyclists (oncoming, slower ones ahead, the odd faster one) per chunk, and where each rides (no three.js); `cyclists.ts` a small pool of rider figures that ride them past; `packVis.ts` tunables (`VIS.route.pack`).
 - `scene/route/roadScene.ts` `openWorld`: the pack world for a baked route, else the runtime one; `RoadScene` is what rides, the TV view and the podium use of either.
 - Packs live in `client/public/packs/<app-id>/v<N>/` (served as `/packs/…`, not cached by the service worker); `scripts/routes/import_pack.py` brings a release in and writes `content/routes/<id>.json` and `credits.json` (each pack's data credits, shown on the free-ride setup screen).
 ### scene/route/ (the free-ride road world; files without three.js are unit-tested)
@@ -108,6 +108,7 @@
 
 ### tests/ and assets
 - `tests/compliance|curve|erg|load|plan|gears|zwiftClick.test.ts` and others: vitest unit tests.
+- `tests/pack.test.ts` baked packs read from `client/public/packs/` (via `tests/readPack.ts`); `tests/packLife.test.ts` their life: on anchors, traffic on the far line, rare magpies, one rude ute.
 - `tests/shiftWrite.test.ts` shifts write at once, never overlapping a tick; `tests/gearCadence.test.ts` the gear's smoothed cadence; `tests/gearLog.test.ts` the trainer check page's gear log; `tests/zwiftDirect.test.ts` direct gears bytes and that no ride imports it.
 - `tests/noScrap.test.ts` rides and profiles saved with scrap still open, earn and make a postcard line without it.
 - `tests/builder.test.ts` builder core; `tests/compliance|curve|erg|load|plan.test.ts` vitest unit tests.
