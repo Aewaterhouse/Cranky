@@ -57,7 +57,7 @@ export const PACK = {
     cadence: 85,
     coastGrade: -0.04,
     /** Figures in the pool: at most this many in view at once. Hidden at these quality levels. */
-    pool: 8,
+    pool: 6,
     hideAt: ['lowpower', 'potato'],
     colours: [
       '#d7263d',
