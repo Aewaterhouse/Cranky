@@ -30,7 +30,7 @@ export const oncomingLane = (profile: Profile) => (d: number) => {
  * The wildlife and traffic of a baked route, a chunk at a time from the route's seed (everyone meets the same
  * birds). Everything that stands still stands on an anchor and spreads no wider than its clear radius; traffic
  * keeps to the far lane. Brisbane life: lots of birds (ibis and lorikeets in the suburbs, cockatoos and galahs in
- * the bush), a brush turkey, roos only in the bush, a magpie now and then, no cars on a closed circuit or where
+ * the bush), a brush turkey, roos only in the bush, a magpie now and then (at least one spot; Life spaces swoops 5 to 10 km apart), no cars on a closed circuit or where
  * they would pass too close, and at most one ute with a rude driver.
  */
 export class PackLifePlan {
@@ -80,6 +80,8 @@ export class PackLifePlan {
       if (first < 0) first = k
       last = k
     }
+    // Every course has a magpie somewhere (Life spaces the swoops by distance ridden).
+    if (!this.magpies.size && ks.length) this.magpies.add(ks[Math.floor(rand() * ks.length)])
     if (o.traffic && rand() < P.flipChance) {
       const mid = (k: number) => k * R.chunk + R.chunk / 2
       const can = ks.filter((k) => !this.magpies.has(k) && this.drivable(mid(k)))

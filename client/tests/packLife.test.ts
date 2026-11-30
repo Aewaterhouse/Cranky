@@ -93,20 +93,24 @@ describe('life on baked routes', () => {
     },
   )
 
-  it.each(ids)('%s: magpies are rare and never close together, even in spring', async (id) => {
-    const pack = await readPack(id)
-    const len = pack.route.length_m
-    for (const when of [new Date(2026, 9, 1), new Date(2026, 5, 1)]) {
-      const ds = herds(id, pack, { bush: true, traffic: true }, when)
-        .filter((h) => h.kind === 'magpie')
-        .map((h) => h.d)
-      expect(ds.length).toBeLessThanOrEqual(Math.max(1, Math.round(len / P.magpieEveryM)))
-      for (let i = 1; i < ds.length; i++)
-        expect(ds[i] - ds[i - 1]).toBeGreaterThanOrEqual(P.magpieGapM)
-      if (pack.route.loop && ds.length > 1)
-        expect(len - (ds.at(-1)! - ds[0])).toBeGreaterThanOrEqual(P.magpieGapM)
-    }
-  })
+  it.each(ids)(
+    '%s: magpies have at least one spot, are rare and never close together, even in spring',
+    async (id) => {
+      const pack = await readPack(id)
+      const len = pack.route.length_m
+      for (const when of [new Date(2026, 9, 1), new Date(2026, 5, 1)]) {
+        const ds = herds(id, pack, { bush: true, traffic: true }, when)
+          .filter((h) => h.kind === 'magpie')
+          .map((h) => h.d)
+        expect(ds.length).toBeGreaterThanOrEqual(1)
+        expect(ds.length).toBeLessThanOrEqual(Math.max(1, Math.round(len / P.magpieEveryM)))
+        for (let i = 1; i < ds.length; i++)
+          expect(ds[i] - ds[i - 1]).toBeGreaterThanOrEqual(P.magpieGapM)
+        if (pack.route.loop && ds.length > 1)
+          expect(len - (ds.at(-1)! - ds[0])).toBeGreaterThanOrEqual(P.magpieGapM)
+      }
+    },
+  )
 
   it.each(ids)(
     '%s: at most one rude ute a ride, the same every time, none on a closed circuit',

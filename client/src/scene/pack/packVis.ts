@@ -24,9 +24,9 @@ export const PACK = {
   skyHorizon: '#9ccaf4',
   /**
    * Life on anchors: the chance of birds (or a roo or turkey) per 200 m and the weights of each kind, in the bush
-   * and in the suburbs. Cars per 200 m, mid oncoming lane, kept to where they pass at least `passM` from our riding line and `cyclistM` from the oncoming cyclists' line. A magpie
-   * swoops about once every `magpieEveryM` (`springMagpies` times as often in spring, but never more than one per
-   * `magpieEveryM` of route), never two within `magpieGapM`. One ride in `flipChance` has a ute whose driver
+   * and in the suburbs. Cars per 200 m, mid oncoming lane, kept to where they pass at least `passM` from our riding line and `cyclistM` from the oncoming cyclists' line. Magpie
+   * spots: about one per `magpieEveryM` of route (`springMagpies` times as often in spring, but never more than one per
+   * `magpieEveryM`), at least one, never two within `magpieGapM`; `FUN.life.magpieRideM` spaces the actual swoops. One ride in `flipChance` has a ute whose driver
    * gives the finger, once.
    */
   life: {

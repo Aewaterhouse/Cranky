@@ -74,6 +74,8 @@ export const LIFE = {
   swoopM: 8,
   swoopLow: 2.2,
   swoopHigh: 4.5,
+  /** Metres ridden between swoops, drawn afresh each time (the first too), so a magpie stays a rare treat on any course. */
+  magpieRideM: [5000, 10000] as const,
   /** Ibis stalk and brush turkeys scuttle off at these speeds when the rider is `burst` away, out of sight after `walkS`. */
   ibisMs: 1.4,
   turkeyMs: 4,

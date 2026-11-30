@@ -47,6 +47,11 @@ export class Life {
   private laid = -Infinity
   /** The rude ute has been by: once a ride, not once a lap. */
   private flipped = false
+  /** Metres ridden this ride (across laps), and when the next magpie may swoop. */
+  private ridden = 0
+  private lastD = NaN
+  private swoops = 0
+  private nextMagpie = this.magpieGap()
 
   constructor(
     private plan: Pick<LifePlan, 'chunk'>,
@@ -84,12 +89,21 @@ export class Life {
     if (k === 'cockatoos' || k === 'galahs' || k === 'lorikeets' || WALKERS.includes(k))
       return gap < L.burst
     if (k === 'wombat' || k === 'lyrebird') return ahead < L.cross && ahead > L.crossLate
-    if (k === 'magpie') return Math.abs(ahead) < L.swoop
+    if (k === 'magpie') return Math.abs(ahead) < L.swoop && this.ridden >= this.nextMagpie
     return TRAFFIC.includes(k) && ahead < L.trafficSee && ahead > -R.chunk
+  }
+
+  private magpieGap() {
+    const [lo, hi] = L.magpieRideM
+    return lo + hash(++this.swoops * 7919) * (hi - lo)
   }
 
   /** Call every frame: `d` and `me` are where the rider is, `t` the scene clock. */
   update(dt: number, t: number, d: number, me: Pose, level: Level) {
+    let step = d - this.lastD
+    if (step < -this.path.length / 2) step += this.path.length
+    if (step > 0 && step < 100) this.ridden += step
+    this.lastD = d
     const kc = Math.floor(d / R.chunk)
     if (kc !== this.kc || t - this.laid > L.relayS) {
       this.layout(kc, level)
@@ -105,6 +119,7 @@ export class Life {
       const gap = Math.hypot(h.x - me.x, h.z - me.z)
       if (l.t0 === -1 && this.triggers(h, gap, h.d - d)) {
         l.t0 = t
+        if (k === 'magpie') this.nextMagpie = this.ridden + this.magpieGap()
         if (k === 'wombat' || k === 'lyrebird') l.at = h.d - d
         if (road) {
           l.at = Math.min(this.path.length - 20, d + L.trafficSee)
