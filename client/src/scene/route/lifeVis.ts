@@ -74,6 +74,12 @@ export const LIFE = {
   swoopM: 8,
   swoopLow: 2.2,
   swoopHigh: 4.5,
+  /** Ibis stalk and brush turkeys scuttle off at these speeds when the rider is `burst` away, out of sight after `walkS`. */
+  ibisMs: 1.4,
+  turkeyMs: 4,
+  walkS: 15,
+  /** The ute whose passenger gives the finger shows it within this many metres of the rider. */
+  flipM: 35,
   /** Oncoming traffic appears this far ahead in this lane (m right of centre), and is dropped this far behind. */
   trafficSee: 280,
   trafficMs: 9,
@@ -95,6 +101,10 @@ export const LIFE = {
     seagulls: { w: 9, on: 'agbsup', near: 6, far: 25, r: 8, min: 4, max: 7, coast: 1 },
     wombat: { w: 1, on: 'fbs', near: 1.5, far: 1.5, r: 1, min: 1, max: 1, snow: 0 },
     lyrebird: { w: 1, on: 'f', near: 1.5, far: 1.5, r: 1, min: 1, max: 1 },
+    // Brisbane birds for baked routes only (empty `on`: the runtime worlds never pick them; weights in VIS.route.pack.life).
+    ibis: { w: 0, on: '', near: 3, far: 12, r: 1.5, min: 1, max: 3 },
+    turkey: { w: 0, on: '', near: 3, far: 12, r: 1, min: 1, max: 1 },
+    lorikeets: { w: 0, on: '', near: 3, far: 12, r: 1.5, min: 5, max: 8 },
     magpie: { w: 0, on: 'upbgf', near: 0, far: 0, r: 0, min: 1, max: 1 },
     ute: { w: 3, on: '', near: 0, far: 0, r: 0, min: 1, max: 1 },
     caravan: { w: 2, on: '', near: 0, far: 0, r: 0, min: 1, max: 1 },
@@ -135,5 +145,15 @@ export const LIFE = {
     paint: '#ffffff',
     lamp: '#ffeeaa',
     black: '#1c1c1f',
+    ibis: '#ecebe4',
+    turkey: '#22201f',
+    turkeyHead: '#d8382c',
+    wattle: '#f2c230',
+    lori: '#2f9e3a',
+    loriHead: '#2747c8',
+    loriBreast: '#f07a1e',
+    loriBeak: '#e03a2a',
+    loriWing: '#f4d22c',
+    skin: '#e2a982',
   },
 }

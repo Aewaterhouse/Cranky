@@ -51,10 +51,10 @@ function sheep() {
 }
 
 /** A bird's body in `body` with a `beak`, and an optional crest. Its wings are a separate mesh so they can flap. */
-function bird(body: string, beak: string, s: number, crest?: string, bib?: string) {
+function bird(body: string, beak: string, s: number, crest?: string, bib?: string, head = body) {
   const m = new Mesher(0.04)
   m.add(ico(0.13 * s), body, [0, 0, 0], [0, 0, 0], [0.9, 0.9, 2])
-  m.add(ico(0.09 * s), body, [0, 0.09 * s, 0.24 * s])
+  m.add(ico(0.09 * s), head, [0, 0.09 * s, 0.24 * s])
   m.add(cone(0.035 * s, 0.12 * s, 4), beak, [0, 0.07 * s, 0.36 * s], [H, 0, 0])
   m.add(box(0.12 * s, 0.02 * s, 0.26 * s), body, [0, 0.02 * s, -0.32 * s])
   if (crest) m.add(box(0.03 * s, 0.14 * s, 0.1 * s), crest, [0, 0.22 * s, 0.2 * s], [-0.5, 0, 0])
@@ -85,6 +85,45 @@ function lyrebird() {
       [i * 0.08, 0.75, -0.6],
       [0.75, i * 0.14, 0],
     )
+  return m.build()
+}
+
+/** An Australian white ibis: white body, bare black head and neck, a long down-curved bill, black tail plumes. */
+function ibis() {
+  const m = new Mesher(0.04)
+  m.add(ico(0.17), C.ibis, [0, 0.5, 0], [0, 0, 0], [0.8, 0.8, 1.5])
+  m.add(box(0.12, 0.05, 0.22), C.black, [0, 0.5, -0.28], [0.4, 0, 0])
+  m.add(box(0.05, 0.24, 0.05), C.black, [0, 0.66, 0.2], [0.5, 0, 0])
+  m.add(ico(0.06), C.black, [0, 0.77, 0.27])
+  m.add(box(0.025, 0.025, 0.14), C.black, [0, 0.74, 0.38], [0.35, 0, 0])
+  m.add(box(0.02, 0.02, 0.12), C.black, [0, 0.68, 0.48], [0.9, 0, 0])
+  for (const x of [-0.05, 0.05]) m.add(box(0.025, 0.42, 0.025), C.black, [x, 0.21, 0])
+  return m.build()
+}
+
+/** A brush turkey: black, a bare red head, a yellow wattle and a tail held up like a fan on edge. */
+function turkey() {
+  const m = new Mesher(0.04)
+  m.add(ico(0.22), C.turkey, [0, 0.42, 0], [0, 0, 0], [0.9, 0.85, 1.3])
+  m.add(box(0.06, 0.4, 0.34), C.turkey, [0, 0.62, -0.26], [-0.3, 0, 0])
+  m.add(box(0.05, 0.16, 0.05), C.turkeyHead, [0, 0.6, 0.24], [0.4, 0, 0])
+  m.add(ico(0.06), C.turkeyHead, [0, 0.7, 0.3])
+  m.add(ico(0.045), C.wattle, [0, 0.6, 0.29])
+  m.add(cone(0.025, 0.07, 4), C.black, [0, 0.69, 0.37], [H, 0, 0])
+  for (const x of [-0.07, 0.07]) m.add(box(0.03, 0.26, 0.03), C.black, [x, 0.13, 0.02])
+  return m.build()
+}
+
+/**
+ * A passenger's arm out of a ute's left window (Australia drives on the left, so the passenger sits on the left)
+ * and up past the roof, giving the finger. Placed with the ute: nose on -z, its left on -x.
+ */
+function uteArm() {
+  const m = new Mesher(0.04)
+  m.add(box(0.11, 0.11, 0.4), C.skin, [-1.0, 1.32, -0.8], [0, 0, 0.5])
+  m.add(box(0.1, 0.55, 0.1), C.skin, [-1.12, 1.62, -0.8], [0, 0, -0.15])
+  m.add(box(0.13, 0.11, 0.1), C.skin, [-1.16, 1.93, -0.8])
+  m.add(box(0.035, 0.12, 0.035), C.skin, [-1.16, 2.04, -0.8])
   return m.build()
 }
 
@@ -128,6 +167,10 @@ export const LIFE_GEO: Record<string, () => THREE.BufferGeometry> = {
   galahs: () => bird(C.galah, C.cockatoo, 2, C.galahCrest),
   seagulls: () => bird(C.gull, C.crest, 2),
   magpie: () => bird(C.black, C.cockatoo, 2.2, undefined, C.cockatoo),
+  lorikeets: () => bird(C.lori, C.loriBeak, 1.6, undefined, C.loriBreast, C.loriHead),
+  lorikeetsWing: () => wing(C.lori, 1.6, C.loriWing),
+  ibis,
+  turkey,
   cockatoosWing: () => wing(C.cockatoo, 2.2, C.crest),
   galahsWing: () => wing(C.galahWing, 2),
   seagullsWing: () => wing(C.gullWing, 2.2, C.black),
@@ -135,6 +178,7 @@ export const LIFE_GEO: Record<string, () => THREE.BufferGeometry> = {
   wombat: wombatGeo,
   lyrebird,
   ute: () => vehicle('ute'),
+  uteArm,
   caravan: () => vehicle('sedan'),
   caravanTow: trailer,
   coach,

@@ -22,7 +22,7 @@ import { pickMood } from '../route/routeMoods'
 import type { RoadState } from '../route/routeWorld'
 import { aimSun, setUpSun } from '../route/sun'
 import { PackFun } from './packFun'
-import { PackLifePlan } from './packLife'
+import { PackLifePlan, oncomingLane } from './packLife'
 import { loadPack, type Pack } from './load'
 import { ridingLine, roadHeights } from './packLine'
 import { TileStreamer } from './tiles'
@@ -112,7 +112,7 @@ export class PackWorld implements RoadScene {
     const closed = !!route.loop && route.distance < P.closedLoopM
     const bush = /coot-tha|mount|hill/.test(route.id)
     const plan = new PackLifePlan(route.id, pack.profile, pack.anchors, { bush, traffic: !closed })
-    this.life = new Life(plan, path, ground)
+    this.life = new Life(plan, path, ground, oncomingLane(pack.profile))
     this.fun = new PackFun(route.id, pack, bush)
     path.poseAt(0, this.riders.me)
     const k = setUpSun(this.key)
