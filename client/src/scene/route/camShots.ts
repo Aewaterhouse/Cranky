@@ -2,7 +2,7 @@ import type * as THREE from 'three'
 import { clamp, lerp } from '../math'
 import { VIS } from '../params'
 import { hairpins } from './furniture'
-import type { HeightField } from './heightField'
+import type { Ground } from './heightField'
 import { newPose } from './roadPath'
 import type { CamSubject } from './routeCam'
 
@@ -15,7 +15,7 @@ export interface CamShot {
   /** Places the camera (`ox, oy, oz` is the floating origin); true once the shot is over. */
   update(
     cam: THREE.PerspectiveCamera,
-    field: HeightField,
+    field: Ground,
     who: CamSubject,
     ox: number,
     oy: number,
@@ -65,7 +65,7 @@ export class FlyShot implements CamShot {
 
   update(
     cam: THREE.PerspectiveCamera,
-    field: HeightField,
+    field: Ground,
     _who: CamSubject,
     ox: number,
     oy: number,
@@ -105,7 +105,7 @@ export class OrbitShot implements CamShot {
 
   update(
     cam: THREE.PerspectiveCamera,
-    field: HeightField,
+    field: Ground,
     who: CamSubject,
     ox: number,
     oy: number,
@@ -134,5 +134,4 @@ export class OrbitShot implements CamShot {
 }
 
 /** Where the hairpins are, in metres along the road, for choosing what the flyover shows. */
-export const hairpinsOf = (world: { field: HeightField }) =>
-  hairpins(world.field.path).map((h) => h.d)
+export const hairpinsOf = (world: { field: Ground }) => hairpins(world.field.path).map((h) => h.d)

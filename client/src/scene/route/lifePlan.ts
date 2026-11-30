@@ -32,6 +32,8 @@ export interface Herd {
   seed: number
   /** 0..1: quality levels below full keep only the low ranks. */
   rank: number
+  /** How far members spread from the centre; a baked pack's anchor caps it at its clear radius. */
+  r?: number
 }
 
 /**
@@ -174,7 +176,7 @@ export class LifePlan {
 export function member(h: Herd, i: number, out: number[]): number[] {
   const rand = rng(h.seed + i * 977)
   const a = rand() * Math.PI * 2
-  const r = L.kinds[h.kind].r * Math.sqrt(rand())
+  const r = (h.r ?? L.kinds[h.kind].r) * Math.sqrt(rand())
   out[0] = Math.cos(a) * r
   out[1] = Math.sin(a) * r
   out[2] = rand() * Math.PI * 2

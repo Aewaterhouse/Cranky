@@ -3,10 +3,10 @@ import type { Look } from '../../core/body'
 import { VIS } from '../params'
 import { makeRider } from '../riders'
 import type { CamShot } from './camShots'
-import type { HeightField } from './heightField'
+import type { Ground } from './heightField'
 import { newRoadPose } from './riderPose'
 import { newPose } from './roadPath'
-import type { RouteWorld } from './routeWorld'
+import type { RoadScene } from './roadScene'
 import { Signs } from './signs'
 
 const P = VIS.route.podium
@@ -50,7 +50,7 @@ export class Podium implements CamShot {
   private burst = 0
 
   constructor(
-    field: HeightField,
+    field: Ground,
     readonly d: number,
     top: PodiumRider[],
     award: { who: PodiumRider; sign: string } | undefined,
@@ -156,7 +156,7 @@ export class Podium implements CamShot {
 
   update(
     cam: THREE.PerspectiveCamera,
-    field: HeightField,
+    field: Ground,
     _who: unknown,
     ox: number,
     oy: number,
@@ -226,7 +226,7 @@ export class Podium implements CamShot {
  * `skip` is called). The riders on the road are hidden meanwhile: they are all up on the steps.
  */
 export function startPodium(
-  world: RouteWorld,
+  world: RoadScene,
   d: number,
   top: PodiumRider[],
   award: { who: PodiumRider; sign: string } | undefined,

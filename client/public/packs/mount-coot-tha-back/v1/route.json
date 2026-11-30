@@ -1,0 +1,95 @@
+{
+ "attribution": [
+  {
+   "licence": "ODbL 1.0",
+   "source": "OpenStreetMap contributors",
+   "url": "https://download.geofabrik.de/australia-oceania/australia-261116.osm.pbf"
+  },
+  {
+   "licence": "CC BY-SA 4.0",
+   "notice": "In consideration of the State of Queensland permitting use of this data you acknowledge and agree that the State gives no warranty in relation to the data (including accuracy, reliability, completeness, currency or suitability) and accepts no liability (including without limitation, liability in negligence) for any loss, damage or costs (including consequential damage) relating to any use of the data.",
+   "source": "Includes material © State of Queensland (Department of Natural Resources and Mines, Manufacturing, and Regional and Rural Development); © Commonwealth of Australia (Geoscience Australia, The Australian Hydrographic Office); © www.deepreef.org 2025",
+   "url": "https://spatial-img.information.qld.gov.au/arcgis/rest/services/Elevation/QldDem/ImageServer"
+  },
+  {
+   "licence": "CC BY 4.0",
+   "source": "Meta and World Resources Institute, High Resolution Canopy Height Maps",
+   "url": "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm"
+  }
+ ],
+ "build": {
+  "commit": "339da61",
+  "date": "2026-11-18",
+  "inputs": {
+   "meta-chm-mount-coot-tha-backs-1m": "1d20e20ddd3f996160575df138e5f066fc50fc4791fd13471837df6169a0f20f",
+   "meta-chm-mount-coot-tha-backs-5m": "cf05fbea47b4f05cfa457d73ce36c2883919c6afd47401b38cec17aea8f3c045",
+   "osm-australia": "1d2edfb2fb53ee3887049150d7e43110721329d960304fa6d50d13b6787b8ce7",
+   "qlddem-mount-coot-tha-backs-far-5m": "dea390a6ce7c489b7d1f625c8953926c331e9b414f160776c4acf20ad3118e90",
+   "qlddem-mount-coot-tha-backs-horizon-200m": "cd84c36d80a6fbeb9ef39742dc5a52de9eb4dcf01c8b15fb5dda2fe3a47cb8e0",
+   "qlddem-mount-coot-tha-backs-mid-1m": "8b726850537ffebe2059fd8c70aaee7779f450fe0d3100e02753bca74fdcf452",
+   "qlddem-mount-coot-tha-backs-vista-25m": "e493dc924680264e813107014e8f55f3b3824aa69ca60c11a9682165f1423903"
+  }
+ },
+ "climbs_published": [
+  {
+   "avg_grade": 0.09,
+   "direction": "forward",
+   "end_m": 2334.0,
+   "gain_m": 197,
+   "name": "Mt Coot-tha Back",
+   "source": "Strava segment 615163",
+   "start_m": 114.0
+  }
+ ],
+ "description": "Coot-tha the other way round: straight up the steep back side from the bottom of Sir Samuel Griffith Drive, roll over the top past the towers and the lookout, then drop down the front. One lap is plenty. Most people do more.",
+ "id": "mount-coot-tha-backs",
+ "length_m": 9363.438,
+ "loop": true,
+ "name": "Mount Coot-tha Backs",
+ "origin_mga56": [
+  495700.0,
+  6961100.0,
+  63.0
+ ],
+ "profile": {
+  "columns": [
+   "d",
+   "x",
+   "y",
+   "z",
+   "grade",
+   "heading",
+   "bank",
+   "width_left",
+   "width_right",
+   "flags"
+  ],
+  "count": 4683,
+  "file": "profile.bin",
+  "spacing_m": 2.0
+ },
+ "ride": {
+  "columns": [
+   "offset_fwd",
+   "offset_rev"
+  ],
+  "file": "ride.bin"
+ },
+ "schema_version": "2.2.0",
+ "segments": [],
+ "start_finish": {
+  "forward": {
+   "finish_m": 9363.438,
+   "start_m": 0.0
+  },
+  "reverse": {
+   "finish_m": 9363.438,
+   "start_m": 0.0
+  }
+ },
+ "view": {
+  "far_m": 120000,
+  "fog_far_m": 200000,
+  "fog_near_m": 1500.0
+ }
+}

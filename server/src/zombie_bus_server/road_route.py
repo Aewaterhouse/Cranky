@@ -31,17 +31,23 @@ def haversine(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2 * 6371000 * math.asin(min(1.0, math.sqrt(a)))
 
 
-def _resample(pts: list[list[float]]) -> tuple[float, list[float], list[float], list[float]]:
-    """Evenly spaced heights, latitudes and longitudes along the track, and the spacing."""
+def _resample(
+    pts: list[list[float]], fixed: float | None = None
+) -> tuple[float, list[float], list[float], list[float]]:
+    """Evenly spaced heights, latitudes and longitudes along the track, and the spacing.
+
+    A baked pack's points carry their own distance (a 4th value) and spacing (`fixed`)."""
     dist = [0.0]
     for a, b in zip(pts, pts[1:], strict=False):
         dist.append(dist[-1] + haversine(a[0], a[1], b[0], b[1]))
+    if all(len(p) > 3 for p in pts):
+        dist = [p[3] for p in pts]
     total = dist[-1]
     step = C.ROAD_SPACING_M
-    space = max(step, math.ceil(total / C.ROAD_MAX_STORED / step) * step)
+    space = fixed or max(step, math.ceil(total / C.ROAD_MAX_STORED / step) * step)
     out: tuple[list[float], list[float], list[float]] = ([], [], [])
     j = 0
-    for i in range(math.floor(total / space) + 1):
+    for i in range(math.floor(total / space + 1e-6) + 1):
         d = i * space
         while j < len(pts) - 2 and dist[j + 1] < d:
             j += 1
@@ -52,10 +58,10 @@ def _resample(pts: list[list[float]]) -> tuple[float, list[float], list[float], 
     return space, *out
 
 
-def _grades(el: list[float], space: float) -> list[float]:
+def _grades(el: list[float], space: float, smooth_m: float | None = None) -> list[float]:
     """Smoothed heights to a gradient (%) per sample, clamped like the client's."""
     n = len(el)
-    half = max(1, math.floor(C.ROAD_SMOOTH_M / space / 2 + 0.5))
+    half = max(1, math.floor((smooth_m or C.ROAD_SMOOTH_M) / space / 2 + 0.5))
     sm = []
     for i in range(n):
         w = min(half, i, n - 1 - i)
@@ -208,16 +214,16 @@ class Lap:
 def load_lap(route_id: str) -> Lap:
     """Loads and resamples content/routes/<id>.json. Raises KeyError for an unknown route."""
     path = ROUTES / f"{route_id}.json"
-    if route_id == "index" or not route_id.replace("-", "").isalnum() or not path.exists():
+    if route_id in ("index", "credits") or not route_id.replace("-", "").isalnum() or not path.exists():
         raise KeyError(route_id)
     pack = json.loads(path.read_text())
-    space, el, lat, lon = _resample(pack["pts"])
+    space, el, lat, lon = _resample(pack["pts"], pack.get("space"))
     return Lap(
         pack["id"],
         pack["name"],
         bool(pack.get("loop")),
         space,
-        tuple(_grades(el, space)),
+        tuple(_grades(el, space, pack.get("smoothM"))),
         tuple(_curvature(lat, lon, space, bool(pack.get("loop")))),
     )
 

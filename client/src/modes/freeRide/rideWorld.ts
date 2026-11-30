@@ -5,7 +5,8 @@ import type { Route } from '../../core/route'
 import { lessMotion, settings } from '../../core/settings'
 import { VIEW_NAMES } from '../../scene/camVis'
 import { VIS } from '../../scene/params'
-import type { RoadRider, RouteWorld } from '../../scene/route/routeWorld'
+import type { RoadRider } from '../../scene/route/routeWorld'
+import type { RoadScene } from '../../scene/route/roadScene'
 import { SFX } from '../../ui/audio'
 import { camButton } from '../../ui/camButton'
 import { photoMode } from '../../ui/photoMode'
@@ -38,7 +39,7 @@ export function rideWorld(
   me: RoadRider,
   withIntro = true,
 ) {
-  let world: RouteWorld | undefined
+  let world: RoadScene | undefined
   let gone = false
   // Less motion: a steady camera, no flyover, no turn round the rider, no confetti.
   const still = lessMotion()
@@ -62,17 +63,22 @@ export function rideWorld(
   const cardOnly = () => setTimeout(endIntro, CFG.intro.cardS * 1000)
   if (settings.freeRideView === '3d')
     Promise.all([
-      import('../../scene/route/routeWorld'),
+      import('../../scene/route/roadScene'),
       import('../../scene/route/camShots'),
       import('../../scene/route/worldDev'),
       crewNames(),
     ])
-      .then(([m, sp, dev, crew]) => {
+      .then(async ([m, sp, dev, crew]) => {
         if (gone) return
         VIS.route.feel.cam.calm = settings.calmCamera || still ? 1 : 0
         VIS.route.camDist = CFG.camDist[settings.camDist]
         VIS.route.mood.pick = { clock: 'auto', sunny: 'route', golden: 'routeGolden' }[settings.sky]
-        world = new m.RouteWorld(view.stage, base, [me.name, ...crew.filter((n) => n !== me.name)])
+        const made = await m.openWorld(view.stage, base, [
+          me.name,
+          ...crew.filter((n) => n !== me.name),
+        ])
+        if (gone) return made.dispose()
+        world = made
         world.state = { me: me.id, riders: [me] }
         const w = world
         view.root.querySelector('.dock-l')?.append(camButton(cycleView))

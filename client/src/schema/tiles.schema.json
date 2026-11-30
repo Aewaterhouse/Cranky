@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tiles.schema.json",
+  "title": "Cranky route pack: tiles/index.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["lods", "far", "tiles"],
+  "properties": {
+    "lods": {
+      "description": "Tile grid per LOD. Tile (tx, tz) covers x in [tx*size_m, (tx+1)*size_m) and z likewise, in pack metres. Coarser grids align with finer ones.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["lod", "size_m"],
+        "properties": {
+          "lod": { "type": "integer", "minimum": 0 },
+          "size_m": { "type": "number", "exclusiveMinimum": 0 }
+        }
+      }
+    },
+    "far": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "triangles", "draw_calls", "bytes"],
+      "properties": {
+        "file": { "const": "far.glb" },
+        "triangles": { "type": "integer", "minimum": 0 },
+        "draw_calls": { "type": "integer", "minimum": 0 },
+        "bytes": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "tiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["lod", "tx", "tz", "bounds", "d_range", "file", "triangles", "draw_calls", "bytes"],
+        "properties": {
+          "lod": { "type": "integer", "minimum": 0 },
+          "tx": { "type": "integer" },
+          "tz": { "type": "integer" },
+          "bounds": {
+            "description": "[xmin, zmin, xmax, zmax] in pack metres.",
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "d_range": {
+            "description": "Forward distances of the road line nearest this tile, [d0, d1].",
+            "type": "array",
+            "items": { "type": "number", "minimum": 0 },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "file": { "type": "string", "pattern": "^[0-9]+/-?[0-9]+_-?[0-9]+\\.glb$" },
+          "triangles": { "type": "integer", "minimum": 0 },
+          "draw_calls": { "type": "integer", "minimum": 0 },
+          "bytes": { "type": "integer", "minimum": 1 }
+        }
+      }
+    }
+  }
+}

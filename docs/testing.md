@@ -344,3 +344,8 @@ Built against the simulated trainer and looked at in still screenshots from head
 ## Fatigue test
 - Solo setup → Fatigue test card → Start with the simulator (`?fast=10` speeds it up). Warm-up ramps, effort holds 105% of FTP, the last minute shows "free ride" with no target; stop pedalling and it must not auto-pause. A sim run must not lock the watts (card still says "Your first real run locks…").
 - On the real trainer with a chest strap: after the first run the card says "Locked at N W"; change FTP in Settings and the effort stays at N W. Check the .fit on Intervals.icu for the HR during the effort and the drop in the still minute.
+
+## Baked routes (2026-11-30)
+- `pnpm dev`, then `/route-dev.html?route=mount-coot-tha-back&mood=route&d=1200`: tiles load around the rider within a few seconds, no coarse road shows through the fine road at tile edges, the rider rides in the left lane, birds burst off the verge now and then, a funny sign stands back from the road every couple of km, the city vista shows from the top.
+- Free ride → the route picker: Routes first (baked), "More routes (rough)" folded underneath; the setup screen's "Data credits for the detailed routes" lists OpenStreetMap, the Queensland DEM notice and the canopy data.
+- Ride Mount Coot-tha Back on an iPad: note the frame rate and worst frame (`?perf=1`) at the bottom, the steepest part of the climb and the lookout, and send them to cranky-routes.

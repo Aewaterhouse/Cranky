@@ -10,6 +10,7 @@ import { nextThing, watchPerf } from './scene/route/worldDev'
 import { perfOverlay } from './ui/perfOverlay'
 import './perf.css'
 import { RouteWorld, type RoadRider } from './scene/route/routeWorld'
+import { openWorld } from './scene/route/roadScene'
 import { rideSound } from './ui/rideSound'
 
 /**
@@ -58,10 +59,12 @@ async function start() {
   if (q.get('terrain') === '0') delete route.terrain
   if (q.get('fixture') === '1') addFixture(route)
   const names = (q.get('names') ?? 'Bec,Dazza,Mo,Kaz').split(',')
-  const world = new RouteWorld(document.getElementById('stage')!, route, names)
+  const world = await openWorld(document.getElementById('stage')!, route, names)
+  const old = world instanceof RouteWorld ? world : undefined
   const st = { d: num('d', 0), speed: num('speed', 8) }
   const jump = (sort: string) => {
-    const at = nextThing(world, sort, st.d + num('back', 14) + 1, q.get('kind') ?? undefined)
+    if (!old) return
+    const at = nextThing(old, sort, st.d + num('back', 14) + 1, q.get('kind') ?? undefined)
     if (at !== undefined) st.d = Math.max(0, at - num('back', 14))
   }
   if (q.has('next')) jump(q.get('next')!)
@@ -93,7 +96,8 @@ async function start() {
       () => {},
     )
   }
-  if (q.has('camcheck')) setTimeout(() => runCamCheck(world.cam, CAM.route, world, 1800), 6000)
+  if (q.has('camcheck'))
+    setTimeout(() => runCamCheck(world.cam, CAM.route, world as unknown as RouteWorld, 1800), 6000)
 
   let last = performance.now()
   setInterval(() => {
@@ -129,7 +133,7 @@ async function start() {
   addEventListener('pointerdown', hear)
   addEventListener('keydown', (e) => (hear(), e.key === 'q' && sound?.clunk()))
 
-  const openPanel = () => void debugPanel(() => world.rebuild())
+  const openPanel = () => void debugPanel(() => old?.rebuild())
   if (q.has('debug')) openPanel()
   const help = document.getElementById('help')!
   const readPerf = watchPerf(world)
@@ -150,7 +154,7 @@ async function start() {
   count()
   setInterval(() => {
     const p = routeAt(route, st.d)
-    help.textContent = `${route.name} (${ROUTE_INDEX.map((r) => r.id).join(' ')} nomap) | d ${Math.round(st.d)} of ${route.distance} m | ${p.ele.toFixed(0)} m, ${p.grade.toFixed(1)}% | speed ${st.speed} m/s | ${frames * 2} fps, ${world.quality.level}, ${world.chunks.count} chunks, last built in ${world.chunks.lastMs.toFixed(1)} ms | terrain ${route.terrain ? 'grid' : 'made up'} | keys: , . speed  [ ] jump  g panel`
+    help.textContent = `${route.name} (${ROUTE_INDEX.map((r) => r.id).join(' ')} nomap) | d ${Math.round(st.d)} of ${route.distance} m | ${p.ele.toFixed(0)} m, ${p.grade.toFixed(1)}% | speed ${st.speed} m/s | ${frames * 2} fps, ${world.quality.level}, ${old ? `${old.chunks.count} chunks, last built in ${old.chunks.lastMs.toFixed(1)} ms` : `${route.baked?.course} v${route.baked?.version}, ${world.renderer.info.render.calls} calls, ${(world.renderer.info.render.triangles / 1000).toFixed(0)}k tris`} | terrain ${route.terrain ? 'grid' : 'made up'} | keys: , . speed  [ ] jump  g panel`
     frames = 0
   }, 500)
 }

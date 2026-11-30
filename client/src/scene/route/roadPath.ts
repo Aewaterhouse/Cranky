@@ -155,17 +155,26 @@ export class RoadPath {
   /** A circuit: the last point is the first, and the road goes round instead of running off its ends. */
   readonly loop: boolean
 
-  /** `origin` defaults to the route's first point; pass the terrain grid's origin when there is one. */
-  constructor(route: Route, origin?: { lat0: number; lon0: number }) {
+  /**
+   * `origin` defaults to the route's first point; pass the terrain grid's origin when there is one. A baked pack
+   * passes its riding line instead (`line`, evenly spaced, already smooth), used as it is.
+   */
+  constructor(
+    route: Route,
+    origin?: { lat0: number; lon0: number },
+    line?: { x: Float64Array; y: Float64Array; z: Float64Array; space: number },
+  ) {
     const p = route.points
-    const n = (this.n = p.length)
+    const n = (this.n = line ? line.x.length : p.length)
     this.loop = !!route.loop && n > 8
-    this.space = p[1].d - p[0].d
+    this.space = line ? line.space : p[1].d - p[0].d
     this.length = route.distance
-    const x = (this.x = new Float64Array(n))
-    const z = (this.z = new Float64Array(n))
-    this.y = Float64Array.from(p, (q) => q.ele)
-    if (p[0].lat !== undefined) {
+    const x = (this.x = line ? line.x : new Float64Array(n))
+    const z = (this.z = line ? line.z : new Float64Array(n))
+    this.y = line ? line.y : Float64Array.from(p, (q) => q.ele)
+    if (line) {
+      // A baked riding line is used as it is.
+    } else if (p[0].lat !== undefined) {
       const o = origin ?? { lat0: p[0].lat, lon0: p[0].lon! }
       p.forEach((q, i) => {
         const [e, north] = project(q.lat!, q.lon!, o.lat0, o.lon0)

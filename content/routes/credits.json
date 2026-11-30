@@ -1,0 +1,20 @@
+{
+ "mount-coot-tha-back": [
+  {
+   "licence": "ODbL 1.0",
+   "source": "OpenStreetMap contributors",
+   "url": "https://download.geofabrik.de/australia-oceania/australia-261116.osm.pbf"
+  },
+  {
+   "licence": "CC BY-SA 4.0",
+   "notice": "In consideration of the State of Queensland permitting use of this data you acknowledge and agree that the State gives no warranty in relation to the data (including accuracy, reliability, completeness, currency or suitability) and accepts no liability (including without limitation, liability in negligence) for any loss, damage or costs (including consequential damage) relating to any use of the data.",
+   "source": "Includes material \u00a9 State of Queensland (Department of Natural Resources and Mines, Manufacturing, and Regional and Rural Development); \u00a9 Commonwealth of Australia (Geoscience Australia, The Australian Hydrographic Office); \u00a9 www.deepreef.org 2025",
+   "url": "https://spatial-img.information.qld.gov.au/arcgis/rest/services/Elevation/QldDem/ImageServer"
+  },
+  {
+   "licence": "CC BY 4.0",
+   "source": "Meta and World Resources Institute, High Resolution Canopy Height Maps",
+   "url": "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm"
+  }
+ ]
+}

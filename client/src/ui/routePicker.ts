@@ -40,7 +40,8 @@ export function miniProfile(pts: number[]) {
 
 /** "✓ offline" for a route this device has kept, or the button that keeps it; nothing without a service worker. */
 function offlineTag(r: RouteSummary, repaint: () => void) {
-  if (!offlineCapable()) return ''
+  // Baked packs are tens of MB of tiles; they ride online only for now.
+  if (!offlineCapable() || r.baked) return ''
   if (offlineRoutes().includes(r.id))
     return h(
       'span',
@@ -141,19 +142,33 @@ export function routePicker(
             ),
           ]
         : []
+    // Finished routes first; the older runtime-built worlds wait under "More routes (rough)".
+    const rough = shown.filter((r) => !r.baked)
+    const more = h(
+      'details',
+      { class: 'route-more' },
+      h('summary', { class: 'route-sec' }, 'More routes (rough)'),
+      ...section(
+        'Real rides',
+        "Cut from the crew's own recordings",
+        rough.filter((r) => r.real),
+      ),
+      ...section(
+        'Classic climbs and roads',
+        'Built from map data',
+        rough.filter((r) => !r.real),
+      ),
+    ) as HTMLDetailsElement
+    more.open = rough.some((r) => r.id === selected()) || !shown.some((r) => r.baked)
     list.replaceChildren(
       ...(shown.length
         ? [
             ...section(
-              'Real rides',
-              "Cut from the crew's own recordings",
-              shown.filter((r) => r.real),
+              'Routes',
+              'Built in full detail, street by street',
+              shown.filter((r) => r.baked),
             ),
-            ...section(
-              'Classic climbs and roads',
-              'Built from map data',
-              shown.filter((r) => !r.real),
-            ),
+            ...(rough.length ? [more] : []),
           ]
         : [
             h(

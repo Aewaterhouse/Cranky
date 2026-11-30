@@ -2,6 +2,7 @@ import { CAM } from './camVis'
 import { BOSS } from './bossVis'
 import { FEEL } from './route/feelVis'
 import { WARN } from './route/warnVis'
+import { PACK } from './pack/packVis'
 import { FLY, ORBIT, PARTY, PODIUM } from './route/shotVis'
 import { PLACE } from './route/placeVis'
 import { MOOD, ROUTE_MOOD_DEFS } from './route/routeMoods'
@@ -248,6 +249,7 @@ export const VIS = {
     place: PLACE,
     feel: FEEL,
     warn: WARN,
+    pack: PACK,
     fly: FLY,
     orbit: ORBIT,
     party: PARTY,

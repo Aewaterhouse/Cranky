@@ -54,7 +54,18 @@ export interface Route {
   lapOf?: Route
   /** Bundled routes only; never stored with imported routes. */
   terrain?: TerrainData
+  /** A baked pack's own segments (one lap); the rest of the app derives them. */
+  segments?: { id: string; kind: 'climb' | 'sprint' | 'other'; name: string; start: number; end: number }[]
+  /** A route from a baked pack (cranky-routes): the 3D world loads its tiles from `url`. */
+  baked?: BakedRef
   features?: RouteFeatures
+}
+/** Where a baked pack lives and how long its road line is (`length` is the pack's `length_m`). */
+export interface BakedRef {
+  course: string
+  version: number
+  url: string
+  length: number
 }
 /** `laps` times round a loop as one long route; the scenery still comes from the single lap. */
 export function withLaps(base: Route, laps: number): Route {
@@ -156,14 +167,17 @@ export function buildRoute(
   raw: RawPoint[],
   desc?: string,
   extra: Partial<Route> = {},
+  /** A baked pack's own spacing (it divides the lap exactly) and smoothing window. */
+  fit: { space?: number; smoothM?: number } = {},
 ): Route {
   const src = raw.filter((p) => p.d !== undefined)
   if (src.length < 2 || src[src.length - 1].d! <= 0) throw new Error('A route needs some distance')
   const ele = fillEle(src)
   const total = src[src.length - 1].d!
   // Very long routes get a wider spacing so they stay under the stored-sample cap.
-  const space = Math.max(R.spacingM, Math.ceil(total / R.maxStored / R.spacingM) * R.spacingM)
-  const n = Math.floor(total / space) + 1
+  const space =
+    fit.space ?? Math.max(R.spacingM, Math.ceil(total / R.maxStored / R.spacingM) * R.spacingM)
+  const n = Math.floor(total / space + 1e-6) + 1
   const hasPos = src.every((p) => p.lat !== undefined && p.lon !== undefined)
   const el: number[] = []
   const lat: number[] = []
@@ -181,7 +195,7 @@ export function buildRoute(
       lon.push(mix(src[j].lon!, src[j + 1].lon!))
     }
   }
-  const half = Math.max(1, Math.round(R.smoothM / space / 2))
+  const half = Math.max(1, Math.round((fit.smoothM ?? R.smoothM) / space / 2))
   const sm = el.map((_, i) => {
     // Symmetric window that shrinks at the ends, so the start and finish heights stay put.
     const w = Math.min(half, i, n - 1 - i)

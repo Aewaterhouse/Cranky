@@ -6,7 +6,7 @@ import { isKey } from '../../core/keys'
 import { ROUTE_INDEX, loadRoute } from '../../core/routeLibrary'
 import type { RoadLobby, RoadMsg } from '../../net/protocol'
 import { VIS } from '../../scene/params'
-import type { RouteWorld } from '../../scene/route/routeWorld'
+import type { RoadScene } from '../../scene/route/roadScene'
 import { clock, h, kmStr, show } from '../../ui/dom'
 import { roadCards } from '../../ui/roadCards'
 import { roadTvEnd, roadTvLobby } from '../../ui/roadResults'
@@ -28,7 +28,7 @@ export function roadSpectate(code: string, leaveTo: () => void) {
   const slot = h('div', { class: 'tv-slot' })
   const status = h('span', { class: 'dim' })
   let lobby: RoadLobby | undefined
-  let world: RouteWorld | undefined
+  let world: RoadScene | undefined
   let worldFor = ''
   let lapDist = 0
   let ended = false
@@ -120,11 +120,13 @@ export function roadSpectate(code: string, leaveTo: () => void) {
     try {
       const [lap, m] = await Promise.all([
         loadRoute(l.route),
-        import('../../scene/route/routeWorld'),
+        import('../../scene/route/roadScene'),
       ])
       if (worldFor !== l.route) return
+      const made = await m.openWorld(stage, lap)
+      if (worldFor !== l.route) return made.dispose()
       world?.dispose()
-      world = new m.RouteWorld(stage, lap)
+      world = made
       lapDist = lap.distance
       world.state = { me: '', riders: [] }
     } catch {

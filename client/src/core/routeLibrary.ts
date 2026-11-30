@@ -4,6 +4,7 @@ import { rideSeconds, totalMass } from './physics'
 import {
   buildRoute,
   haversine,
+  type BakedRef,
   type RawPoint,
   type Route,
   type RouteFeatures,
@@ -27,8 +28,10 @@ export interface RouteSummary {
   loop?: boolean
   /** Cut from one of the crew's own recordings, not drawn from map data. */
   real?: boolean
+  /** A finished, baked route from cranky-routes; the rest are rough. */
+  baked?: boolean
 }
-/** The lazy-loaded pack for one route; `pts` are [lat, lon, ele]. */
+/** The lazy-loaded pack for one route; `pts` are [lat, lon, ele], or [lat, lon, ele, d] for a baked one. */
 export interface RoutePack {
   id: string
   name: string
@@ -36,9 +39,14 @@ export interface RoutePack {
   blurb: string
   published: { km: number | null; gainM: number | null; source: string }
   loop?: boolean
-  pts: [number, number, number][]
+  pts: number[][]
   terrain?: TerrainData
   features?: RouteFeatures
+  /** Baked packs: the sample spacing and smoothing window, segments and where the tiles are. */
+  space?: number
+  smoothM?: number
+  segments?: Route['segments']
+  baked?: BakedRef
 }
 
 export const ROUTE_INDEX: RouteSummary[] = Object.values(
@@ -47,23 +55,44 @@ export const ROUTE_INDEX: RouteSummary[] = Object.values(
     import: 'default',
   }),
 ).flat()
-const packs = import.meta.glob<RoutePack>(['../../../content/routes/*.json', '!**/index.json'], {
-  import: 'default',
-})
+const packs = import.meta.glob<RoutePack>(
+  ['../../../content/routes/*.json', '!**/index.json', '!**/credits.json'],
+  { import: 'default' },
+)
+/** Each baked route's data credits (route.json `attribution`), which the app must show. */
+export const PACK_CREDITS: Record<
+  string,
+  { source: string; licence: string; url: string; notice?: string }[]
+> =
+  Object.values(
+    import.meta.glob<Record<string, []>>('../../../content/routes/credits.json', {
+      eager: true,
+      import: 'default',
+    }),
+  )[0] ?? {}
 
 /** Pack to Route: cumulative haversine distance, then the same resampling as an imported GPX. */
 export function packToRoute(pack: RoutePack): Route {
   let d = 0
-  const raw: RawPoint[] = pack.pts.map(([lat, lon, ele], i) => {
+  const raw: RawPoint[] = pack.pts.map(([lat, lon, ele, at], i) => {
     if (i) d += haversine(pack.pts[i - 1][0], pack.pts[i - 1][1], lat, lon)
-    return { d, lat, lon, ele }
+    return { d: at ?? d, lat, lon, ele }
   })
-  return buildRoute(pack.id, pack.name, raw, pack.blurb, {
-    region: pack.region,
-    loop: pack.loop,
-    terrain: pack.terrain,
-    features: pack.features,
-  })
+  return buildRoute(
+    pack.id,
+    pack.name,
+    raw,
+    pack.blurb,
+    {
+      region: pack.region,
+      loop: pack.loop,
+      terrain: pack.terrain,
+      features: pack.features,
+      segments: pack.segments,
+      baked: pack.baked,
+    },
+    { space: pack.space, smoothM: pack.smoothM },
+  )
 }
 
 export async function loadRoute(id: string): Promise<Route> {

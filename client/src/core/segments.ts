@@ -67,6 +67,20 @@ function sprintStart(r: Route, c = S.sprint): number | undefined {
  */
 export function routeSegments(route: Route): Segment[] {
   const r = baseRoute(route)
+  const kind: SegKind = r.loop ? 'lap' : 'route'
+  const whole: Segment = {
+    id: segId(r.id, kind, 0),
+    kind,
+    name: r.loop ? `${r.name} · one lap` : r.name,
+    start: 0,
+    end: r.distance,
+  }
+  // A baked pack names its own segments; they are used as given.
+  if (r.segments)
+    return [
+      ...r.segments.map((s) => ({ ...s, kind: s.kind === 'sprint' ? s.kind : ('climb' as const) })),
+      whole,
+    ]
   const used = new Map<string, number>()
   const climbs = findClimbs(r).map((c, i): Segment => {
     const poi = poiNear(r, c.end)
@@ -88,14 +102,6 @@ export function routeSegments(route: Route): Segment[] {
             end: s + S.sprint.lenM,
           },
         ]
-  const kind: SegKind = r.loop ? 'lap' : 'route'
-  const whole: Segment = {
-    id: segId(r.id, kind, 0),
-    kind,
-    name: r.loop ? `${r.name} · one lap` : r.name,
-    start: 0,
-    end: r.distance,
-  }
   return [...climbs, ...sprint, whole]
 }
 

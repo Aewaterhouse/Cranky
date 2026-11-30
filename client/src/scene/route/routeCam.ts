@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { clamp } from '../math'
 import { VIS } from '../params'
-import type { HeightField } from './heightField'
+import type { Ground } from './heightField'
 import { bendLead, camRoll, descent, fovKick, shakeAmount } from './riderPose'
 import { newPose, type Pose } from './roadPath'
 
@@ -55,7 +55,7 @@ export class RouteCam {
   /** `t` is the scene clock; `ox, oy, oz` is the floating origin taken off before drawing. */
   update(
     cam: THREE.PerspectiveCamera,
-    field: HeightField,
+    field: Ground,
     who: CamSubject,
     dt: number,
     t: number,

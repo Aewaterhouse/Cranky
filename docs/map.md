@@ -69,6 +69,10 @@
 - `particles.ts` particle pool; `emitters.ts` exhaust, dust, smash bursts; `fxLayer.ts` screen and impact effects.
 - `math.ts` clamp, lerp, smooth, hash and value noise with no three.js import (re-exported by `util.ts`).
 
+### scene/pack/ (worlds from baked route packs, cranky-routes contract 2.x; `docs/decisions.md` 2026-11-30)
+- `packWorld.ts` the world (`PackWorld.open`): tiles, riding line, sky and moods, life, signs; `tiles.ts` tile streaming, hole cutting, ground probe and land cover per tile (ported from the reference viewer, with `holes.ts`); `load.ts` loads and schema-checks a pack (`client/src/schema/`, copied from cranky-routes); `profile.ts` `profile.bin` and `ride.bin` sampling, both directions; `types.ts` pack types; `packLife.ts` birds, roos, magpies and traffic on anchors only; `packFun.ts` the few funny signs, each line once per route; `packVis.ts` tunables (`VIS.route.pack`).
+- `scene/route/roadScene.ts` `openWorld`: the pack world for a baked route, else the runtime one; `RoadScene` is what rides, the TV view and the podium use of either.
+- Packs live in `client/public/packs/<app-id>/v<N>/` (served as `/packs/…`, not cached by the service worker); `scripts/routes/import_pack.py` brings a release in and writes `content/routes/<id>.json` and `credits.json` (each pack's data credits, shown on the free-ride setup screen).
 ### scene/route/ (the free-ride road world; files without three.js are unit-tested)
 - `roadPath.ts` projection to local metres, the centreline curve, `poseAt(d)` with banking, spur removal, the made-up line for routes without coordinates (no three.js).
 - `terrainGrid.ts` decodes a pack's height grid and samples it with a trust weight (no three.js); `roadIndex.ts` spatial hash of centreline segments (no three.js); `heightField.ts` `ground(x, z)`: grid or made-up hills, cut and filled to the nearest road (no three.js).

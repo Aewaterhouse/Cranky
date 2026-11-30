@@ -1,0 +1,187 @@
+{
+ "mount-coot-tha-back": {
+  "distance": 9490,
+  "segs": [
+   {
+    "id": "mount-coot-tha-back:climb:0",
+    "kind": "climb",
+    "name": "The Summit climb",
+    "start": 0,
+    "end": 2440,
+    "a": [
+     -27.46491,
+     152.96643,
+     75.4
+    ],
+    "b": [
+     -27.46349,
+     152.94655,
+     281.2
+    ]
+   },
+   {
+    "id": "mount-coot-tha-back:climb:4300",
+    "kind": "climb",
+    "name": "Constitution Hill climb",
+    "start": 4300,
+    "end": 4790,
+    "a": [
+     -27.47495,
+     152.94566,
+     236.1
+    ],
+    "b": [
+     -27.47737,
+     152.94894,
+     264.8
+    ]
+   },
+   {
+    "id": "mount-coot-tha-back:sprint:8900",
+    "kind": "sprint",
+    "name": "Mount Coot-tha Back \u00b7 sprint",
+    "start": 8900,
+    "end": 9200,
+    "a": [
+     -27.46851,
+     152.97041,
+     73.3
+    ],
+    "b": [
+     -27.46647,
+     152.96848,
+     73.9
+    ]
+   },
+   {
+    "id": "mount-coot-tha-back:lap:0",
+    "kind": "lap",
+    "name": "Mount Coot-tha Back \u00b7 one lap",
+    "start": 0,
+    "end": 9490,
+    "a": [
+     -27.46491,
+     152.96643,
+     75.4
+    ],
+    "b": [
+     -27.46494,
+     152.96643,
+     75.4
+    ]
+   }
+  ]
+ },
+ "nundah-crit": {
+  "distance": 1200,
+  "segs": [
+   {
+    "id": "nundah-crit:sprint:900",
+    "kind": "sprint",
+    "name": "Nundah Crit Track \u00b7 sprint",
+    "start": 900,
+    "end": 1200,
+    "a": [
+     -27.40738,
+     153.07272,
+     2
+    ],
+    "b": [
+     -27.40862,
+     153.07002,
+     2.1
+    ]
+   },
+   {
+    "id": "nundah-crit:lap:0",
+    "kind": "lap",
+    "name": "Nundah Crit Track \u00b7 one lap",
+    "start": 0,
+    "end": 1200,
+    "a": [
+     -27.40862,
+     153.07,
+     2.1
+    ],
+    "b": [
+     -27.40862,
+     153.07002,
+     2.1
+    ]
+   }
+  ]
+ },
+ "full-gas-friday": {
+  "distance": 29980,
+  "segs": [
+   {
+    "id": "full-gas-friday:climb:27000",
+    "kind": "climb",
+    "name": "Full Gas Friday \u00b7 climb 1",
+    "start": 27040,
+    "end": 27620,
+    "a": [
+     -27.4974,
+     153.02245,
+     10.2
+    ],
+    "b": [
+     -27.49537,
+     153.02482,
+     42.1
+    ]
+   },
+   {
+    "id": "full-gas-friday:climb:28300",
+    "kind": "climb",
+    "name": "Full Gas Friday \u00b7 climb 2",
+    "start": 28330,
+    "end": 28680,
+    "a": [
+     -27.49121,
+     153.01949,
+     38.6
+    ],
+    "b": [
+     -27.48837,
+     153.01858,
+     58.1
+    ]
+   },
+   {
+    "id": "full-gas-friday:sprint:29700",
+    "kind": "sprint",
+    "name": "Full Gas Friday \u00b7 sprint",
+    "start": 29680,
+    "end": 29980,
+    "a": [
+     -27.48018,
+     153.01994,
+     11.8
+    ],
+    "b": [
+     -27.47964,
+     153.02233,
+     10.5
+    ]
+   },
+   {
+    "id": "full-gas-friday:route:0",
+    "kind": "route",
+    "name": "Full Gas Friday",
+    "start": 0,
+    "end": 29980,
+    "a": [
+     -27.46933,
+     153.01023,
+     10.2
+    ],
+    "b": [
+     -27.47964,
+     153.02233,
+     10.5
+    ]
+   }
+  ]
+ }
+}

@@ -9,7 +9,7 @@ import {
   withLaps,
   type Route,
 } from '../core/route'
-import { ROUTE_INDEX, loadRoute } from '../core/routeLibrary'
+import { PACK_CREDITS, ROUTE_INDEX, loadRoute } from '../core/routeLibrary'
 import { myRoutes, removeMyRoute, saveMyRoute } from '../core/routeStore'
 import { h } from './dom'
 import { ghostPick } from './ghostPick'
@@ -215,6 +215,7 @@ export function freeRideSetup(
       { class: 'dim credit' },
       'Route data © OpenStreetMap contributors (ODbL); elevation from NASA SRTM',
     ),
+    packCredits(),
     h(
       'section',
       { class: 'panel' },
@@ -227,5 +228,26 @@ export function freeRideSetup(
       joinForm,
     ),
     h('div', { class: 'startbar' }, startLabel, lapsBox, ghosts.el, group, go),
+  )
+}
+
+/** The baked routes' data credits, each source once: required by their licences (ODbL, CC BY-SA, CC BY). */
+function packCredits() {
+  const seen = new Map<string, (typeof PACK_CREDITS)[string][number]>()
+  for (const list of Object.values(PACK_CREDITS)) for (const a of list) seen.set(a.source, a)
+  if (!seen.size) return ''
+  return h(
+    'details',
+    { class: 'dim credit' },
+    h('summary', {}, 'Data credits for the detailed routes'),
+    ...[...seen.values()].map((a) =>
+      h(
+        'p',
+        {},
+        h('a', { href: a.url, target: '_blank', rel: 'noopener' }, a.source),
+        ` (${a.licence})`,
+        a.notice ? h('span', { class: 'credit-note' }, ` ${a.notice}`) : '',
+      ),
+    ),
   )
 }

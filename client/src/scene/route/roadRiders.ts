@@ -88,6 +88,12 @@ export class RoadRiders {
   private list: Entry[] = []
   private pose: Pose = newPose()
 
+  /**
+   * Subtracted from every reported offset. A baked pack's path is already the riding line, so the usual lane
+   * (`VIS.route.lane`) is zero there and only the spread around it shows.
+   */
+  laneZero = 0
+
   constructor(private path: RoadPath) {}
 
   update(riders: RoadRider[], me: string, dt: number) {
@@ -115,7 +121,8 @@ export class RoadRiders {
       e.seen = true
       e.r.tag.visible = s.id !== me
       // Lane changes (the server shuffles a bunch two abreast) slide across rather than jump.
-      e.off = e.off === undefined ? s.offset : e.off + (s.offset - e.off) * clamp(dt * 2)
+      const lane = s.offset - this.laneZero
+      e.off = e.off === undefined ? lane : e.off + (lane - e.off) * clamp(dt * 2)
       // Dead reckoning at the reported speed; each new report's error is paid off smoothly.
       if (s.d !== e.told) {
         e.told = s.d

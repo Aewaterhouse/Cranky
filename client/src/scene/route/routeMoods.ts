@@ -1,3 +1,4 @@
+import { PACK } from '../pack/packVis'
 import { hash } from '../math'
 import type { MoodDef } from '../params'
 
@@ -57,6 +58,23 @@ export const ROUTE_MOODS = [
 
 /** The free ride's skies besides plain midday (`route` in params.ts). */
 export const ROUTE_MOOD_DEFS: Record<string, MoodDef> = {
+  /** Midday on a baked pack: the pack style guide's light (`VIS.route.pack`). */
+  pack: {
+    sky: PACK.skyTop,
+    fog: PACK.skyHorizon,
+    light: PACK.sun,
+    hemi: PACK.hemiSky,
+    ground: PACK.hemiGround,
+    hill: '#5f8a9c',
+    sunI: PACK.sunI,
+    hemiI: PACK.hemiI,
+    sunElev: 40,
+    sunAz: -35,
+    sunSize: 0.035,
+    head: 0,
+    stars: 0,
+    fogFar: 1100,
+  },
   routeDawn: {
     sky: '#7fa8d8',
     fog: '#f3d9c4',

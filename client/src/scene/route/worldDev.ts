@@ -1,16 +1,19 @@
 import { PerfMon } from '../perfMon'
+import type { RoadScene } from './roadScene'
 import type { RouteWorld } from './routeWorld'
 
 /** Starts a world's frame-time monitor and returns a reader for the overlay: frame times, draw calls, triangles, builds. */
-export function watchPerf(world: RouteWorld) {
+export function watchPerf(world: RoadScene) {
   const perf = (world.perf ??= new PerfMon())
-  world.chunks.onBuild = (ms) => perf.build(ms)
+  // A runtime world reports its chunk builds; a baked one has tiles instead.
+  const chunks = 'chunks' in world ? (world as RouteWorld).chunks : undefined
+  if (chunks) chunks.onBuild = (ms) => perf.build(ms)
   return () => ({
     ...perf.stats(),
     calls: world.renderer.info.render.calls,
     triangles: world.renderer.info.render.triangles,
     level: world.quality.level,
-    chunks: world.chunks.count,
+    chunks: chunks?.count ?? 0,
   })
 }
 

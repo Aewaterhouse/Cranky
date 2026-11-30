@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "anchors.schema.json",
+  "title": "Cranky route pack: anchors.json",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["d", "side", "offset_m", "ground_y", "clear_radius_m", "kind"],
+    "properties": {
+      "d": { "type": "number", "minimum": 0, "description": "Forward distance along the road line." },
+      "side": { "enum": ["left", "right"], "description": "Side in the forward direction." },
+      "offset_m": { "type": "number", "minimum": 0, "description": "Lateral distance from the centreline." },
+      "ground_y": { "type": "number", "description": "Ground height in pack metres." },
+      "clear_radius_m": { "type": "number", "exclusiveMinimum": 0 },
+      "kind": { "enum": ["verge", "footpath", "yard", "sky", "water"] }
+    }
+  }
+}

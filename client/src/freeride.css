@@ -311,3 +311,7 @@
   letter-spacing: 0;
   text-transform: none;
 }
+.route-more > summary {
+  display: list-item;
+  cursor: pointer;
+}

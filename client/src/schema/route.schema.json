@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "route.schema.json",
+  "title": "Cranky route pack: route.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "description",
+    "length_m",
+    "loop",
+    "origin_mga56",
+    "profile",
+    "segments",
+    "start_finish",
+    "climbs_published",
+    "attribution",
+    "build"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "pattern": "^2\\.[0-9]+\\.[0-9]+$" },
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "length_m": { "type": "number", "exclusiveMinimum": 0 },
+    "loop": { "type": "boolean" },
+    "origin_mga56": {
+      "description": "Pack origin: MGA zone 56 easting, northing and AHD height.",
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "spacing_m", "count", "columns"],
+      "properties": {
+        "file": { "const": "profile.bin" },
+        "spacing_m": { "type": "number", "exclusiveMinimum": 0 },
+        "count": { "type": "integer", "minimum": 2 },
+        "columns": {
+          "description": "Row layout, float32 little endian. Rows at d = i * spacing_m; the last row is at length_m.",
+          "const": [
+            "d",
+            "x",
+            "y",
+            "z",
+            "grade",
+            "heading",
+            "bank",
+            "width_left",
+            "width_right",
+            "flags"
+          ]
+        }
+      }
+    },
+    "ride": {
+      "description": "Riding line (2.2): ride.bin holds one row per profile.bin row, float32 little endian. Both columns are metres left of the forward direction (the contract's lateral offset): offset_fwd for a rider going forward, offset_rev for a rider going in reverse. Without it, riders follow the centreline.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "columns"],
+      "properties": {
+        "file": { "const": "ride.bin" },
+        "columns": { "const": ["offset_fwd", "offset_rev"] }
+      }
+    },
+    "segments": { "type": "array", "items": { "$ref": "#/$defs/segment" } },
+    "start_finish": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["forward", "reverse"],
+      "properties": {
+        "forward": { "$ref": "#/$defs/startFinish" },
+        "reverse": { "$ref": "#/$defs/startFinish" }
+      }
+    },
+    "climbs_published": { "type": "array", "items": { "$ref": "#/$defs/climb" } },
+    "attribution": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/attribution" } },
+    "view": {
+      "description": "How far this pack's scenery reaches: camera far plane and distance fog (2.1).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["far_m", "fog_near_m", "fog_far_m"],
+      "properties": {
+        "far_m": { "type": "number", "exclusiveMinimum": 0 },
+        "fog_near_m": { "type": "number", "minimum": 0 },
+        "fog_far_m": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit", "date", "inputs"],
+      "properties": {
+        "commit": { "type": "string" },
+        "date": {
+          "description": "Newest input download date, not wall-clock time, so builds stay byte-identical.",
+          "type": "string",
+          "format": "date"
+        },
+        "inputs": {
+          "type": "object",
+          "description": "Dataset id to sha256 checksum.",
+          "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "segment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "direction", "start_m", "end_m", "kind"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "direction": { "enum": ["forward", "reverse"] },
+        "start_m": { "type": "number", "minimum": 0 },
+        "end_m": { "type": "number", "minimum": 0 },
+        "kind": { "enum": ["climb", "sprint", "other"] }
+      }
+    },
+    "startFinish": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start_m", "finish_m"],
+      "properties": {
+        "start_m": { "type": "number", "minimum": 0 },
+        "finish_m": { "type": "number", "minimum": 0 }
+      }
+    },
+    "climb": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "direction", "start_m", "end_m", "avg_grade", "gain_m"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "direction": { "enum": ["forward", "reverse"] },
+        "start_m": { "type": "number", "minimum": 0 },
+        "end_m": { "type": "number", "minimum": 0 },
+        "avg_grade": { "type": "number", "description": "Fraction, e.g. 0.065." },
+        "gain_m": { "type": "number", "minimum": 0 },
+        "source": { "type": "string" }
+      }
+    },
+    "attribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "licence", "url"],
+      "properties": {
+        "source": { "type": "string", "minLength": 1 },
+        "licence": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "minLength": 1 },
+        "notice": {
+          "type": "string",
+          "description": "Text the app must show with this attribution (e.g. a licence disclaimer)."
+        }
+      }
+    }
+  }
+}

@@ -185,13 +185,13 @@ def calibrate(ele: list[float], gain: float | None) -> tuple[list[float], int]:
     return smooth(ele, best), best
 
 
-def stats(ele: list[float]) -> dict:
+def stats(ele: list[float], smooth_m: float = SMOOTH_M) -> dict:
     """Mirrors the client's buildRoute: smoothing, ascent and gradient figures."""
     total = (len(ele) - 1) * SPACING_M
     space = max(SPACING_M, math.ceil(total / MAX_STORED / SPACING_M) * SPACING_M)
     el = ele[:: space // SPACING_M]
     n = len(el)
-    half = max(1, round(SMOOTH_M / space / 2))
+    half = max(1, round(smooth_m / space / 2))
     sm = []
     for i in range(n):
         w = min(half, i, n - 1 - i)
@@ -306,6 +306,10 @@ def main(argv: list[str]) -> int:
     failed = 0
     for spec in specs:
         if want and spec["id"] not in want:
+            continue
+        old = OUT / f"{spec['id']}.json"
+        if old.exists() and '"baked":' in old.read_text():
+            print(f"skip {spec['id']}: a baked pack (import_pack.py) replaces it")
             continue
         try:
             pack, entry, problems = build(spec)

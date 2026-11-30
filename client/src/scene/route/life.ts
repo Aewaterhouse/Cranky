@@ -45,7 +45,7 @@ export class Life {
   private laid = -Infinity
 
   constructor(
-    private plan: LifePlan,
+    private plan: Pick<LifePlan, 'chunk'>,
     private path: RoadPath,
     private height: (x: number, z: number) => number,
   ) {}

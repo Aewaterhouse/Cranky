@@ -15,6 +15,9 @@ const SOFT = 30
 const SLACK = 1.5
 
 /** Ground height everywhere: the pack's grid where known, made-up hills elsewhere, cut and filled to the road. */
+/** What the camera, set pieces and the podium need of the ground: the road line and a height anywhere. */
+export type Ground = Pick<HeightField, 'path' | 'ground'>
+
 export class HeightField {
   readonly fine: RoadIndex
   readonly coarse: RoadIndex
