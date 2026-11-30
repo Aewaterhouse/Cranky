@@ -19,15 +19,27 @@ function herds(id: string, pack: Pack, o: { bush: boolean; traffic: boolean }, w
   return out
 }
 
-/** Where an oncoming car at `d` sits: metres right of the centreline, the road's width there, and its gap to us. */
+/**
+ * Where an oncoming car at `d` sits: metres right of the centreline (and where the oncoming cyclists' line is),
+ * the road's width there, and its gaps to us and to the oncoming cyclists.
+ */
 function oncoming(pack: Pack, d: number) {
   const { profile } = pack
   const c = profile.sample(d, 'forward')
   const me = profile.rideSample(d, 'forward')
+  const them = profile.rideSample(profile.length - d, 'reverse')
   const car = oncomingLane(profile)(d)
-  // The forward rider's right is (cos h, sin h) in x, z.
-  const right = (car.x - c.x) * Math.cos(c.heading) + (car.z - c.z) * Math.sin(c.heading)
-  return { right, width: c.widthRight, gap: Math.hypot(car.x - me.x, car.z - me.z), flags: c.flags }
+  // Metres right of the centreline, facing forward: the forward rider's right is (cos h, sin h) in x, z.
+  const right = (p: { x: number; z: number }) =>
+    (p.x - c.x) * Math.cos(c.heading) + (p.z - c.z) * Math.sin(c.heading)
+  return {
+    right: right(car),
+    lane: right(them),
+    width: c.widthRight,
+    gap: Math.hypot(car.x - me.x, car.z - me.z),
+    cyclists: Math.hypot(car.x - them.x, car.z - them.z),
+    flags: c.flags,
+  }
 }
 
 describe('life on baked routes', () => {
@@ -50,25 +62,32 @@ describe('life on baked routes', () => {
   )
 
   it.each(ids)(
-    '%s: oncoming traffic keeps right of centre, inside the road, clear of us',
+    '%s: oncoming traffic drives mid lane, right of centre, clear of us and of oncoming cyclists',
     async (id) => {
       const pack = await readPack(id)
-      // Everywhere but one-way stretches, where no car drives.
+      // The lane: halfway between the centreline and the oncoming cyclists, inside the road (one-way aside).
       for (let d = 0; d <= pack.profile.length; d += 1) {
         const o = oncoming(pack, d)
         if (o.flags & 32) continue
-        expect(o.right, `at ${d}`).toBeGreaterThan(0)
+        expect(o.right, `at ${d}`).toBeCloseTo(o.lane / 2, 2)
         expect(o.right, `at ${d}`).toBeLessThanOrEqual(o.width + 0.01)
-        expect(o.gap, `at ${d}`).toBeGreaterThanOrEqual(P.passM)
       }
-      // And each planned car's whole drive, from first seen to gone behind, misses every one-way stretch.
+      // Each planned car's whole drive, from first seen to gone behind: never one-way, right of centre, at
+      // least 2.5 m from our line and 1 m short of the oncoming cyclists'. Too narrow, and there is no car.
+      let cars = 0
       for (const h of herds(id, pack, { bush: true, traffic: true }))
-        if (TRAFFIC.includes(h.kind))
+        if (TRAFFIC.includes(h.kind)) {
+          cars++
           for (let d = h.d - L.trafficSee - L.trafficGone; d <= h.d + L.towGap; d += 1) {
             const o = oncoming(pack, d)
-            expect(o.flags & 32, `${h.kind} from ${h.d}, at ${d}`).toBe(0)
-            expect(o.gap, `${h.kind} from ${h.d}, at ${d}`).toBeGreaterThanOrEqual(P.passM)
+            const at = `${h.kind} from ${h.d}, at ${d}`
+            expect(o.flags & 32, at).toBe(0)
+            expect(o.right, at).toBeGreaterThan(0)
+            expect(o.gap, at).toBeGreaterThanOrEqual(2.5)
+            expect(o.cyclists, at).toBeGreaterThanOrEqual(1)
           }
+        }
+      expect(cars).toBeGreaterThan(0)
     },
   )
 

@@ -16,9 +16,15 @@ export function anchorXZ(a: Anchor, profile: Profile): [number, number] {
   return [s.x - Math.cos(s.heading) * left, s.z - Math.sin(s.heading) * left]
 }
 
-/** Where oncoming traffic drives at forward metres `d`: the reverse riders' line, the far side of the road. */
-export const oncomingLane = (profile: Profile) => (d: number) =>
-  profile.rideSample(profile.length - d, 'reverse')
+/**
+ * Where oncoming traffic drives at forward metres `d`: the middle of the oncoming lane, halfway between the
+ * centreline and the reverse riders' line (oncoming cyclists keep to that line, by the far kerb).
+ */
+export const oncomingLane = (profile: Profile) => (d: number) => {
+  const c = profile.sample(d, 'forward')
+  const r = profile.rideSample(profile.length - d, 'reverse')
+  return { x: (c.x + r.x) / 2, y: c.y, z: (c.z + r.z) / 2 }
+}
 
 /**
  * The wildlife and traffic of a baked route, a chunk at a time from the route's seed (everyone meets the same
@@ -81,13 +87,23 @@ export class PackLifePlan {
     }
   }
 
-  /** True when a car seen at `d` can drive all the way past the rider on its own side: not one-way, never too close. */
+  /**
+   * True when a car seen at `d` can drive all the way past the rider in the middle of its own lane: not one-way,
+   * never too close to us (`passM`) or to the oncoming cyclists' line (`cyclistM`). Narrow roads get no cars.
+   */
   drivable(d: number) {
+    const { passM, cyclistM } = R.pack.life
+    const p = this.profile
     for (let x = d - L.trafficSee - L.trafficGone; x < d + L.towGap + 5; x += 2) {
-      if (this.profile.sample(x, 'forward').flags & 32) return false
-      const me = this.profile.rideSample(x, 'forward')
+      const c = p.sample(x, 'forward')
+      if (c.flags & 32) return false
       const car = this.lane(x)
-      if (Math.hypot(car.x - me.x, car.z - me.z) < R.pack.life.passM) return false
+      if ((car.x - c.x) * Math.cos(c.heading) + (car.z - c.z) * Math.sin(c.heading) <= 0)
+        return false
+      const me = p.rideSample(x, 'forward')
+      const them = p.rideSample(p.length - x, 'reverse')
+      if (Math.hypot(car.x - me.x, car.z - me.z) < passM) return false
+      if (Math.hypot(car.x - them.x, car.z - them.z) < cyclistM) return false
     }
     return true
   }
