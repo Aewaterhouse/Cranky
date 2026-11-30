@@ -107,10 +107,10 @@ export function roadLobbyView(c: RoadLobbyCtx) {
   const gameSeg = seg<RoadGame>(
     GAMES.map(([id, name]): [RoadGame, string] => [id, name]),
     'ride',
-    // A crit wants laps: a loop gets at least `critLaps`.
+    // A crit or points race wants laps: a loop gets at least `critLaps`.
     (game) =>
       send(
-        game === 'crit' &&
+        (game === 'crit' || game === 'points') &&
           l &&
           l.laps < CFG.road.critLaps &&
           ROUTE_INDEX.find((r) => r.id === l?.route)?.loop
