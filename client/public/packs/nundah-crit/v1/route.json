@@ -1,0 +1,78 @@
+{
+ "attribution": [
+  {
+   "licence": "ODbL 1.0",
+   "source": "OpenStreetMap contributors",
+   "url": "https://download.geofabrik.de/australia-oceania/australia-261116.osm.pbf"
+  },
+  {
+   "licence": "CC BY-SA 4.0",
+   "notice": "In consideration of the State of Queensland permitting use of this data you acknowledge and agree that the State gives no warranty in relation to the data (including accuracy, reliability, completeness, currency or suitability) and accepts no liability (including without limitation, liability in negligence) for any loss, damage or costs (including consequential damage) relating to any use of the data.",
+   "source": "Includes material © State of Queensland (Department of Natural Resources and Mines, Manufacturing, and Regional and Rural Development); © Commonwealth of Australia (Geoscience Australia, The Australian Hydrographic Office); © www.deepreef.org 2025",
+   "url": "https://spatial-img.information.qld.gov.au/arcgis/rest/services/Elevation/QldDem/ImageServer"
+  },
+  {
+   "licence": "CC BY 4.0",
+   "source": "Meta and World Resources Institute, High Resolution Canopy Height Maps",
+   "url": "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm"
+  }
+ ],
+ "build": {
+  "commit": "43e037e",
+  "date": "2026-11-17",
+  "inputs": {
+   "meta-chm-nundah-crit-1m": "898d34f54830ccd89eaa687f5b4cf99a06ffddaba5c3919d5211f380be3e64fc",
+   "meta-chm-nundah-crit-5m": "407b8cceac25ca89a380a6fa69032d3ae3a12f26610806528adee1f25b24c931",
+   "osm-australia": "1d2edfb2fb53ee3887049150d7e43110721329d960304fa6d50d13b6787b8ce7",
+   "qlddem-nundah-crit-far-5m": "4d88bc3243f2f46b0349b4def04294bd7908eeb6a893d50a4abce21af07a99b0",
+   "qlddem-nundah-crit-mid-1m": "1818399d94f9dfe2ed8a21cd9071684d00624993b518284f9e726945ba8009c8"
+  }
+ },
+ "climbs_published": [],
+ "description": "The Nundah criterium circuit: 1.2 km, a handful of corners, no hills and no excuses. Ride it until someone rings a bell.",
+ "id": "nundah-crit",
+ "length_m": 1201.846,
+ "loop": true,
+ "name": "Nundah Crit",
+ "origin_mga56": [
+  507000.0,
+  6968400.0,
+  2.0
+ ],
+ "profile": {
+  "columns": [
+   "d",
+   "x",
+   "y",
+   "z",
+   "grade",
+   "heading",
+   "bank",
+   "width_left",
+   "width_right",
+   "flags"
+  ],
+  "count": 602,
+  "file": "profile.bin",
+  "spacing_m": 2.0
+ },
+ "ride": {
+  "columns": [
+   "offset_fwd",
+   "offset_rev"
+  ],
+  "file": "ride.bin"
+ },
+ "schema_version": "2.2.0",
+ "segments": [],
+ "start_finish": {
+  "forward": {
+   "finish_m": 1201.846,
+   "start_m": 0.0
+  },
+  "reverse": {
+   "finish_m": 1201.846,
+   "start_m": 0.0
+  }
+ }
+}
