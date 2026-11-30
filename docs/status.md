@@ -70,7 +70,7 @@
 - After a reboot the server is not running until someone starts `scripts/run.sh`.
 
 ## Known issues
-- `tests/test_crew_game.py::test_a_stale_client_shopping_at_the_servo_is_refused_and_the_ride_rolls_on` and `tests/test_multiplayer.py::test_four_riders_five_minutes` fail on master as of 2026-11-30 (before the baked-route work too); not yet looked into. `scripts/e2e.sh` stops at its first step: `e2e/ride.cjs` clicks a rider's name on the login page, which is now a username and password form.
+- `tests/test_crew_game.py::test_a_stale_client_shopping_at_the_servo_is_refused_and_the_ride_rolls_on` and `tests/test_multiplayer.py::test_four_riders_five_minutes` fail on master as of 2026-11-30 (before the baked-route work too); not yet looked into.
 - Baked routes: no offline riding (the 3D view needs the network for tiles; offline it falls back to flat), no reverse direction, and the camera's ground falls back to the road height where no tile has loaded.
 - Only `scripts/run.sh` should rebuild `client/dist` while the live server runs: anything else that rebuilds it breaks open pages (free ride went 2D). Tests use `ZB_CLIENT_DIST` and a scratch build.
 - Free-ride camera: on Mount Coot-tha, the High view zoomed out or orbited shows slivers (under 1.3%) of blank background at the terrain's edge beyond the hill. `/route-dev.html?route=mount-coot-tha&d=2000&camcheck=1` shows them.
