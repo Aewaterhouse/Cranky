@@ -14,7 +14,7 @@ export interface Pack {
   anchors: Anchor[]
 }
 
-const ajv = new Ajv2020({ allErrors: false, strict: false })
+const ajv = new Ajv2020({ allErrors: false, strict: false, validateFormats: false })
 const check = {
   route: ajv.compile(routeSchema),
   tiles: ajv.compile(tilesSchema),
