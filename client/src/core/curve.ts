@@ -44,7 +44,7 @@ export interface Profile {
   /** Every FTP change, oldest first. */
   ftpHistory: { date: string; ftp: number }[]
   /** All-time real bests by duration. */
-  allTime: Record<number, { w: number; date: string }>
+  allTime: Bests
   rides: RideRecord[]
   stats: {
     rides: number
@@ -121,22 +121,42 @@ export interface Curve {
   allTime: Record<number, Point>
   d90: Record<number, Point>
 }
+export type Bests = Record<number, { w: number; date: string }>
+
+/**
+ * A power curve never rises with duration: a shorter best is at least every longer one, with that effort's date (you
+ * cannot hold 350 W for 5 min without holding it for 4). Mends bests merged across rides, which wobble when some
+ * rides lack a duration (those from before the curve had 23 durations) or straddle intervals.
+ */
+export function nonRising<T extends { w: number }>(c: Record<number, T>): Record<number, T> {
+  const out = { ...c }
+  const ds = Object.keys(out)
+    .map(Number)
+    .sort((a, b) => b - a)
+  ds.forEach((d, i) => i && out[ds[i - 1]].w > out[d].w && (out[d] = out[ds[i - 1]]))
+  return out
+}
+
+/** Best by duration over the rides in the last 90 days, with the date each was set. */
+export function recentBests(p: Profile, now = Date.now()): Bests {
+  const cutoff = now - CFG.bestWindowDays * DAY
+  const out: Bests = {}
+  for (const r of p.rides.filter((r) => Date.parse(r.date) >= cutoff))
+    for (const [d, w] of Object.entries(r.best))
+      if (!out[+d] || w > out[+d].w) out[+d] = { w, date: r.date }
+  return nonRising(out)
+}
 
 export function curves(p: Profile, now = Date.now()): Curve {
   const def = defaultCurve(p.ftp)
-  const cutoff = now - CFG.bestWindowDays * DAY
-  const out: Curve = { allTime: {}, d90: {} }
-  for (const d of D) {
-    const a = p.allTime[d]
-    out.allTime[d] = a ? { w: a.w, real: true } : { w: def[d], real: false }
-    const recent = p.rides
-      .filter((r) => Date.parse(r.date) >= cutoff && r.best[d])
-      .map((r) => r.best[d])
-    out.d90[d] = recent.length
-      ? { w: Math.max(...recent), real: true }
-      : a
-        ? { w: a.w, real: true }
-        : { w: def[d], real: false }
+  const all = nonRising(p.allTime)
+  // Durations with no recent effort fall back to all time, so sprints are still graded against a real best.
+  const d90 = { ...all, ...recentBests(p, now) }
+  const pt = (b: Bests, d: number): Point =>
+    b[d] ? { w: b[d].w, real: true } : { w: def[d], real: false }
+  const out: Curve = {
+    allTime: Object.fromEntries(D.map((d) => [d, pt(all, d)])),
+    d90: Object.fromEntries(D.map((d) => [d, pt(d90, d)])),
   }
   fill(out.allTime)
   fill(out.d90)
@@ -200,6 +220,7 @@ export function applyRide(p: Profile, r: RideRecord): Profile {
     const cur = next.allTime[+d]
     if (!cur || w > cur.w) next.allTime[+d] = { w, date: r.date }
   }
+  next.allTime = nonRising(next.allTime)
   next.rides = [...next.rides, { ...r }].slice(-200)
   if (r.legend) next.badges = { ...next.badges, legend: next.badges?.legend ?? r.date }
   const s = next.stats
