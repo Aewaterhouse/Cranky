@@ -23,7 +23,10 @@ export function makeWatchPanel(
     if (v) {
       act('add', v)
       input.value = ''
-      if (!host()) ((body.hidden = true), label())
+      if (!host()) {
+        body.hidden = true
+        label()
+      }
     }
   }
   input.onkeydown = (e) => (e.stopPropagation(), e.key === 'Enter' && add())
