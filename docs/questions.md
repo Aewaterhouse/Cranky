@@ -25,3 +25,20 @@ Items from `docs/ride-notes-plan.md` that need a decision or a real trainer. Eac
 **Question:** the bus no longer parks at a servo, but the easy block is still called "Servo stop" (event card, announcer, workout block labels, the route vote). Rename it?
 **Options:** keep "Servo stop"; rename the event and the bus workouts' block labels (for example "Easy stretch").
 **Recommendation:** keep it until the owner rides it; a rename touches ten workout files for a label.
+
+## One Settings place? (rider review, 2026-12-13)
+**Question:** rider settings (FTP, weight, zones, Strava, intervals.icu) are under Rider → Profile, and app settings (sound, display, gears, keys, account) are in the user menu. Merge them into one Settings page?
+**Options:** keep both (now named Profile and App settings); one Settings page with Rider, Connections, Ride and Controls sections.
+**Recommendation:** keep both for now; the renames removed most of the confusion.
+
+## A Crew tab instead of Ladder? (rider review, 2026-12-13)
+**Question:** the Ladder top tab only shows Zombie Bus results, while crew leaderboards (power, segments, routes) are hidden behind buttons in Passport and free-ride setup. Rename the tab "Crew" and put the season ladder and the leaderboards inside it?
+**Recommendation:** yes, once the owner agrees; it gives races and segments a home.
+
+## First-ride banner target (rider review, 2026-12-13)
+**Question:** "First ride? Jump on the Zombie Bus" sends a new rider into a crew game, often alone. Point it at a free ride on Mount Coot-tha or the ramp test instead?
+**Recommendation:** free ride on Mount Coot-tha Backs.
+
+## Smaller empty bus seats (rider review, 2026-12-13)
+**Question:** on iPad the six empty "waiting…" seats push the lobby's settings below the fold. Shrink empty seats?
+**Recommendation:** yes, a small change.
