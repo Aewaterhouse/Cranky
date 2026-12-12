@@ -11,6 +11,7 @@ import {
   setKey,
 } from '../core/keys'
 import { h } from './dom'
+import { usingSim } from './trainer'
 
 const MODS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn', 'Dead', 'Unidentified'])
 
@@ -25,7 +26,9 @@ export function controlsPanel() {
   const paint = () => {
     stop()
     warn.hidden = true
-    const groups = [...new Set(ACTION_IDS.map((id) => ACTIONS[id].group))]
+    const groups = [...new Set(ACTION_IDS.map((id) => ACTIONS[id].group))].filter(
+      (g) => g !== 'Simulator' || usingSim(),
+    )
     list.replaceChildren(
       ...groups.flatMap((g) => [
         h('h3', {}, g),

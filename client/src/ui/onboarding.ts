@@ -2,7 +2,7 @@ import type { Profile } from '../core/curve'
 import { saveProfile } from '../core/profile'
 import { h } from './dom'
 import { modal } from './toast'
-import { currentTrainer, openTrainer, useSim } from './trainer'
+import { btBrowser, currentTrainer, openTrainer, useSim } from './trainer'
 
 const SEEN = (id: string) => `cranky.welcomed.${id}`
 
@@ -19,7 +19,7 @@ export function maybeWelcome(p: Profile, refresh: () => void) {
       h('label', { class: 'field' }, h('span', {}, 'Your FTP (watts)'), ftp),
     ],
     () => [
-      h('p', {}, 'Close Zwift, MyWhoosh and the Wahoo app first. Use Chrome or Edge.'),
+      h('p', {}, `Close Zwift, MyWhoosh and the Wahoo app first. Use ${btBrowser()}.`),
       h(
         'button',
         { class: 'ghost', onclick: () => (useSim(Number(ftp.value) || p.ftp), close(), refresh()) },

@@ -9,7 +9,7 @@ import { api, type Me } from '../core/api'
 import { changeMyPassword, changeUsername } from './password'
 import { ZONE_COLOURS } from './planGraph'
 
-/** Per-device preferences (sound, graphics, HUD size, colours, ride keys) and the rider's password. */
+/** App settings: per-device preferences (sound, display, free ride, gears, keys) and the rider's account. */
 export function settingsTab(id: string) {
   const row = (title: string, control: Node, note?: string | Node) =>
     h(
@@ -18,11 +18,17 @@ export function settingsTab(id: string) {
       h('div', {}, h('b', {}, title), note ? h('p', { class: 'dim' }, note) : ''),
       control,
     )
-  const vol = h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: settings.volume })
-  vol.addEventListener('change', () => {
-    saveSettings({ volume: +vol.value })
-    SFX.GREAT()
-  })
+  /** A 0..1 slider; 0 is off. */
+  const slider = (
+    label: string,
+    key: 'volume' | 'mixRide' | 'mixAmbience' | 'mixVoice',
+    then?: () => void,
+  ) => {
+    const i = h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: settings[key] })
+    i.setAttribute('aria-label', label)
+    i.addEventListener('change', () => (saveSettings({ [key]: +i.value }), then?.()))
+    return i
+  }
   const ring = h('input', { type: 'number', min: 20, max: 60, step: 1, value: settings.chainring })
   ring.addEventListener('change', () => {
     const v = Math.round(+ring.value)
@@ -38,13 +44,6 @@ export function settingsTab(id: string) {
       on ? 'on' : 'off',
       (v) => set(v === 'on'),
     )
-  /** One slider of the sound mix. */
-  const mix = (label: string, key: 'mixRide' | 'mixAmbience' | 'mixVoice') => {
-    const i = h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: settings[key] })
-    i.setAttribute('aria-label', label)
-    i.addEventListener('change', () => saveSettings({ [key]: +i.value }))
-    return h('label', {}, h('span', {}, label), i)
-  }
   const swatches = h('div', { class: 'set-zones' })
   // Zones, then the gradient bands with their numerals: colour is never the only signal.
   const paint = () =>
@@ -56,24 +55,24 @@ export function settingsTab(id: string) {
       ),
     )
   paint()
+  const card = (title: string, ...rows: Node[]) =>
+    h('section', { class: 'card' }, h('h2', {}, title), ...rows)
   return h(
     'div',
     { class: 'settings' },
-    h('h1', {}, 'Settings'),
-    h(
-      'section',
-      { class: 'card' },
-      row('Sound', vol),
+    h('h1', {}, 'App settings'),
+    card(
+      'Sound',
       row(
-        'Sound mix',
-        h(
-          'div',
-          { class: 'set-mix' },
-          mix('Ride sounds', 'mixRide'),
-          mix('Ambience', 'mixAmbience'),
-          mix('Voice', 'mixVoice'),
-        ),
+        'Volume',
+        slider('Volume', 'volume', () => SFX.GREAT()),
       ),
+      row('Ride sounds', slider('Ride sounds', 'mixRide'), 'Free ride.'),
+      row('Ambience', slider('Ambience', 'mixAmbience')),
+      row('Voice', slider('Voice', 'mixVoice'), 'The announcer.'),
+    ),
+    card(
+      'Display',
       row(
         'Units',
         seg<Settings['units']>(
@@ -84,14 +83,6 @@ export function settingsTab(id: string) {
           settings.units,
           (units) => saveSettings({ units }),
         ),
-      ),
-      row(
-        'Announcer',
-        onOff(settings.announcer, (announcer) => saveSettings({ announcer })),
-      ),
-      row(
-        'Free ride remarks',
-        onOff(settings.quips, (quips) => saveSettings({ quips })),
       ),
       row(
         'Graphics',
@@ -108,8 +99,44 @@ export function settingsTab(id: string) {
           'gfx',
         ),
       ),
+      row('In-ride display size', hudSizeSeg()),
       row(
-        'Free ride view',
+        'Reduced motion',
+        seg<Settings['reducedMotion']>(
+          [
+            ['auto', 'Auto'],
+            ['on', 'On'],
+            ['off', 'Off'],
+          ],
+          settings.reducedMotion,
+          (reducedMotion) => saveSettings({ reducedMotion }),
+        ),
+      ),
+      row(
+        'Cinematics',
+        onOff(settings.cinematics, (cinematics) => saveSettings({ cinematics })),
+      ),
+      row(
+        'Zone and gradient colours',
+        h(
+          'div',
+          { class: 'set-cb' },
+          seg(
+            [
+              ['off', 'Standard'],
+              ['on', 'Colour-blind'],
+            ],
+            settings.colourBlind ? 'on' : 'off',
+            (v) => (saveSettings({ colourBlind: v === 'on' }), paint()),
+          ),
+          swatches,
+        ),
+      ),
+    ),
+    card(
+      'Free ride',
+      row(
+        'View',
         seg<Settings['freeRideView']>(
           [
             ['3d', '3D world'],
@@ -120,15 +147,7 @@ export function settingsTab(id: string) {
         ),
       ),
       row(
-        'Free ride sounds',
-        onOff(settings.rideSounds, (rideSounds) => saveSettings({ rideSounds })),
-      ),
-      row(
-        'Cinematics',
-        onOff(settings.cinematics, (cinematics) => saveSettings({ cinematics })),
-      ),
-      row(
-        'Free ride camera',
+        'Camera',
         h(
           'div',
           { class: 'set-cb' },
@@ -155,19 +174,7 @@ export function settingsTab(id: string) {
         ),
       ),
       row(
-        'Reduced motion',
-        seg<Settings['reducedMotion']>(
-          [
-            ['auto', 'Auto'],
-            ['on', 'On'],
-            ['off', 'Off'],
-          ],
-          settings.reducedMotion,
-          (reducedMotion) => saveSettings({ reducedMotion }),
-        ),
-      ),
-      row(
-        'Free ride sky',
+        'Sky',
         seg<Settings['sky']>(
           [
             ['clock', 'By the clock'],
@@ -179,7 +186,7 @@ export function settingsTab(id: string) {
         ),
       ),
       row(
-        'Free ride wind',
+        'Wind',
         seg<Settings['wind']>(
           [
             ['off', 'Off'],
@@ -190,25 +197,15 @@ export function settingsTab(id: string) {
           (wind) => saveSettings({ wind }),
         ),
       ),
-      row('In-ride display size', hudSizeSeg()),
-      row('Chainring (teeth)', ring, 'With a 14T Zwift Cog.'),
-      row('Shift strength', strengthSlider()),
       row(
-        'Zone and gradient colours',
-        h(
-          'div',
-          { class: 'set-cb' },
-          seg(
-            [
-              ['off', 'Standard'],
-              ['on', 'Colour-blind'],
-            ],
-            settings.colourBlind ? 'on' : 'off',
-            (v) => (saveSettings({ colourBlind: v === 'on' }), paint()),
-          ),
-          swatches,
-        ),
+        'Remarks',
+        onOff(settings.quips, (quips) => saveSettings({ quips })),
       ),
+    ),
+    card(
+      'Gears',
+      row('Chainring (teeth)', ring, 'With a 14T Zwift Cog.'),
+      row('Shift strength', strengthSlider(false)),
     ),
     h('section', { class: 'card' }, h('h2', {}, 'Controls'), controlsPanel()),
     h(

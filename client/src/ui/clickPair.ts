@@ -1,9 +1,10 @@
 import { BleClick, clickSource, onClickChange, setClick } from '../trainer/zwiftClick'
 import { h } from './dom'
 import { toast } from './toast'
+import { noBt } from './trainer'
 
 async function connectClick() {
-  if (!navigator.bluetooth) return toast('Web Bluetooth needs Chrome or Edge over HTTPS.', 'bad')
+  if (!navigator.bluetooth) return noBt()
   try {
     const c = new BleClick()
     await c.connect()

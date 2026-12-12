@@ -42,3 +42,13 @@ describe('the Graphics setting', () => {
     expect(migrate({})).toEqual({})
   })
 })
+
+describe('the sound switches', () => {
+  it('turn into sliders at 0, and drop away', () => {
+    const old = { announcer: false, rideSounds: false, mixVoice: 1 } as Record<string, unknown>
+    expect(migrate(old)).toEqual({ mixVoice: 0, mixRide: 0, mixAmbience: 0 })
+    expect(migrate({ announcer: true, mixVoice: 0.5 } as Record<string, unknown>)).toEqual({
+      mixVoice: 0.5,
+    })
+  })
+})

@@ -173,7 +173,7 @@ export function rideSound() {
       const now = c.currentTime
       const dt = Math.min(1, now - lastAt)
       lastAt = now
-      set(master.gain, settings.rideSounds ? settings.volume * L.master : 0)
+      set(master.gain, settings.volume * L.master)
       set(bike.gain, settings.mixRide)
       set(place.gain, settings.mixAmbience)
       const v = s.paused ? 0 : s.speed
@@ -197,7 +197,7 @@ export function rideSound() {
     },
     /** A virtual gear change: the chain drops onto the next sprocket. */
     clunk() {
-      if (stopped || !settings.rideSounds) return
+      if (stopped || !settings.mixRide) return
       const at = c.currentTime + 0.01
       note(at, S.clunk.hz, S.clunk.hz * 0.45, S.clunk.thunkS, L.clunk, 'sine', bike)
       tick(at, L.clunk * 0.9, 0.6)

@@ -43,6 +43,7 @@ export function icuPanel(pull: (ftp: number | null, kg: number | null) => void) 
         )
       key.addEventListener('keydown', (e) => e.key === 'Enter' && go())
       return box.replaceChildren(
+        h('p', {}, 'Uploads your rides. Can set your FTP and weight.'),
         h('div', { class: 'row' }, key, h('button', { onclick: go }, 'Connect')),
         h(
           'p',

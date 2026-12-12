@@ -1,4 +1,3 @@
-import { keyHint } from '../core/keys'
 import { FtmsTrainer } from '../trainer/ftms'
 import { BleHr, currentHr, hrSource, onHrChange, setHr, SimHr } from '../trainer/heartRate'
 import { bindKeys, SimTrainer } from '../trainer/simTrainer'
@@ -15,6 +14,8 @@ let last: Data | null = null
 let status: TrainerStatus = 'connected'
 const subs = new Set<() => void>()
 export const currentTrainer = () => trainer
+/** True while riding the simulator. */
+export const usingSim = () => !!sim && trainer === sim
 
 const notify = () => subs.forEach((f) => f())
 onHrChange(notify)
@@ -99,9 +100,17 @@ export function trainerCheck() {
   })
 }
 
+/** iPhone and iPad browsers have no Web Bluetooth except Bluefy (an iPad reports itself as a Mac with touch). */
+const ios = () =>
+  /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+/** Which browser to pair from on this device. */
+export const btBrowser = () => (ios() ? 'Bluefy' : 'Chrome or Edge')
+export const noBt = () => toast(`Bluetooth needs ${btBrowser()}.`, 'bad')
+
 async function connectBt() {
   if (!navigator.bluetooth) {
-    toast('Web Bluetooth needs Chrome or Edge over HTTPS (or localhost).', 'bad')
+    noBt()
     return false
   }
   try {
@@ -114,7 +123,7 @@ async function connectBt() {
     const msg = (e as Error).message
     if (/globally disabled/i.test(msg))
       toast(
-        'Bluetooth is switched off in this browser. In Brave: open brave://flags/#brave-web-bluetooth-api, set Enabled, relaunch. Or use Chrome or Edge.',
+        `Bluetooth is switched off in this browser. In Brave: open brave://flags/#brave-web-bluetooth-api, set Enabled, relaunch. Or use ${btBrowser()}.`,
         'bad',
       )
     else if (!/cancel/i.test(msg)) toast(`Could not connect: ${msg}`, 'bad')
@@ -136,7 +145,7 @@ export function useSim(ftp: number) {
 }
 
 async function connectHr() {
-  if (!navigator.bluetooth) return toast('Web Bluetooth needs Chrome or Edge over HTTPS.', 'bad')
+  if (!navigator.bluetooth) return noBt()
   try {
     const s = new BleHr()
     await s.connect()
@@ -163,11 +172,7 @@ function hrSection() {
             h('b', {}, src.name),
             h('span', { class: 'num' }, bpm ? `${bpm} bpm` : 'waiting for data…'),
           )
-        : h(
-            'p',
-            {},
-            'Pair a Bluetooth chest strap or armband to record your heart rate. On the bus your crew sees your bpm, and your % of max once you set a max heart rate under Rider settings.',
-          ),
+        : h('p', {}, 'Chest strap or armband.'),
       h(
         'div',
         { class: 'row' },
@@ -197,15 +202,6 @@ function hrSection() {
 let ftpNow = 200
 /** Remembers the FTP the sim's sprint and easy keys should use. */
 export const setSimFtp = (ftp: number) => (ftpNow = ftp)
-
-/** The simulator's keys as the rider has them (Settings → Controls). */
-const simKeyList = (): [string, string][] => [
-  [`${keyHint('simUp', 1)} ${keyHint('simDown', 1)}`, 'free-ride watts'],
-  [`${keyHint('simCadUp', 1)} ${keyHint('simCadDown', 1)}`, 'cadence'],
-  [`${keyHint('simEffortUp', 1)} ${keyHint('simEffortDown', 1)}`, 'ERG effort'],
-  [keyHint('simSprint', 1), 'sprint power'],
-  [keyHint('simEasy', 1), 'easy power'],
-]
 
 /** Trainer picker. With `then`, runs it once a trainer is ready (used by "start riding" buttons). */
 export function openTrainer(then?: () => void) {
@@ -237,21 +233,16 @@ export function openTrainer(then?: () => void) {
           'ul',
           { class: 'hints' },
           h('li', {}, 'Close Zwift, MyWhoosh and the Wahoo app first.'),
-          h('li', {}, 'Chrome or Edge only.'),
+          h('li', {}, `${btBrowser()} only.`),
         ),
         h('button', { class: 'primary', onclick: async () => done(await connectBt()) }, 'Connect'),
       ),
-      h(
-        'section',
-        {},
-        h('h3', {}, 'Simulated trainer'),
-        h(
-          'dl',
-          { class: 'keys' },
-          ...simKeyList().flatMap(([k, v]) => [h('dt', {}, h('kbd', {}, k)), h('dd', {}, v)]),
-        ),
-        h('button', { onclick: () => (useSim(ftpNow), done(true)) }, 'Use simulator'),
-      ),
+    ),
+    h(
+      'p',
+      { class: 'dim sim-link' },
+      'No trainer? ',
+      h('button', { class: 'link', onclick: () => (useSim(ftpNow), done(true)) }, 'Use simulator'),
     ),
     hrSection(),
     clickSection(),

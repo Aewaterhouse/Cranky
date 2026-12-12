@@ -4,7 +4,6 @@ import { settingsTab } from './settings'
 import { me } from '../core/api'
 import type { Profile } from '../core/curve'
 import { adminTab } from './admin'
-import { changeMyPassword } from './password'
 import { avatar, h, show } from './dom'
 import { rideTab, type HomeActions } from './home'
 import { logo } from './login'
@@ -22,13 +21,8 @@ function riderChip(p: Profile, act: HomeActions, admin: boolean) {
   const menu = h(
     'div',
     { class: 'menu', hidden: true },
-    h('a', { href: '#settings' }, 'App settings (sound, graphics, units, keys)'),
+    h('a', { href: '#settings' }, 'App settings'),
     admin ? h('a', { href: '#admin' }, 'Riders (admin)') : '',
-    h(
-      'button',
-      { onclick: () => ((menu.hidden = true), changeMyPassword(p.id)) },
-      'Change my password',
-    ),
     h('button', { onclick: act.logout }, 'Log out'),
   )
   const close = (e: Event) => {

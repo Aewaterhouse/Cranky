@@ -24,6 +24,8 @@ const num = (value: number | undefined, min: number, max: number, placeholder = 
   h('input', { type: 'number', value: value ?? '', min, max, placeholder, inputmode: 'decimal' })
 const field = (input: HTMLElement, unit: string) =>
   h('label', { class: 'ftp' }, input, h('span', {}, unit))
+const panel = (title: string, ...kids: (Node | string)[]) =>
+  h('section', { class: 'panel' }, h('h2', { class: 'label' }, title), ...kids)
 const day = (t: number) =>
   new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })
 
@@ -185,11 +187,12 @@ export function riderSettings(p: Profile, changed: () => void) {
     save()
     suggest()
     hist.replaceChildren(ftpChart(p))
+    showHist()
   }
   ftp.addEventListener('change', setFtp)
   const wu = settings.units
   const shown = (kg?: number) => (kg ? +weightIn(kg, wu).toFixed(1) : undefined)
-  const weight = num(shown(p.weightKg), 30, 560, 'optional')
+  const weight = num(shown(p.weightKg), 30, 560, 'Optional')
   weight.setAttribute('step', '0.1')
   weight.addEventListener('change', () => {
     const v = Math.round(weightToKg(+weight.value, wu) * 10) / 10
@@ -199,7 +202,7 @@ export function riderSettings(p: Profile, changed: () => void) {
     save()
   })
   const hrInput = (key: 'maxHr' | 'restHr', min: number, max: number) => {
-    const i = num(p[key], min, max, 'optional')
+    const i = num(p[key], min, max)
     i.addEventListener('change', () => {
       const v = Math.round(+i.value)
       p[key] = v >= min && v <= max ? v : undefined
@@ -211,14 +214,19 @@ export function riderSettings(p: Profile, changed: () => void) {
   }
   const hrBox = h('div', {}, hrTable(p))
   const hist = h('div', {}, ftpChart(p))
+  const histPanel = panel('FTP history', hist)
+  const showHist = () => (histPanel.hidden = new Set(ftpSeries(p).map((q) => q.ftp)).size < 2)
+  showHist()
+  const strava = panel(
+    'Strava',
+    stravaPanel(() => strava.remove()),
+  )
   const tiers = seg(
     TIERS.map((t) => [t, `${TIER_NAME[t]} · ${Math.round(CFG.tierFactor[t] * 100)}%`]),
     p.tier,
     (t) => ((p.tier = t), saveProfile(p)),
   )
   suggest()
-  const panel = (title: string, ...kids: (Node | string)[]) =>
-    h('section', { class: 'panel' }, h('h2', { class: 'label' }, title), ...kids)
   return h(
     'div',
     { class: 'cols' },
@@ -242,7 +250,7 @@ export function riderSettings(p: Profile, changed: () => void) {
     h(
       'div',
       {},
-      panel('Strava', stravaPanel()),
+      strava,
       panel(
         'intervals.icu',
         icuPanel((f, kgs) => {
@@ -258,7 +266,7 @@ export function riderSettings(p: Profile, changed: () => void) {
         }),
       ),
       panel('Power zones', zoneTables(p)),
-      panel('FTP history', hist),
+      histPanel,
     ),
   )
 }
