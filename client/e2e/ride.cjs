@@ -1,5 +1,5 @@
-// End-to-end smoke test in headless Chromium: a solo workout, a two-rider Zombie Bus ride and the three road
-// races, the last ones with bots.
+// End-to-end smoke test in headless Chromium: a solo workout, a two-rider Zombie Bus ride and the four road
+// races from the home screen's Race card, with bots.
 // Run with scripts/e2e.sh, which starts a sped-up server on E2E_URL.
 const { chromium } = require('playwright')
 
@@ -18,7 +18,12 @@ async function rider(browser, name) {
   await page.keyboard.press('Enter')
   // A fresh database: every rider's first login sets their own password.
   const setPw = page.locator('input[placeholder^="New password ("]')
-  if (await setPw.waitFor({ timeout: 3000 }).then(() => true, () => false)) {
+  if (
+    await setPw.waitFor({ timeout: 3000 }).then(
+      () => true,
+      () => false,
+    )
+  ) {
     await setPw.fill(`${name}-e2e-pass`)
     await page.fill('input[placeholder="New password again"]', `${name}-e2e-pass`)
     await page.keyboard.press('Enter')
@@ -73,18 +78,28 @@ async function crew(host, guest) {
     if (!new RegExp(want, 'i').test(text)) throw new Error(`crew results missing "${want}"`)
 }
 
-// A road race with three bots on Nundah: the game picked in the group-ride lobby, the podium, then the results.
-async function race(page, game, laps, want) {
-  await page.click('.home-mode:has-text("Free ride")')
-  // Rough routes wait folded under "More routes (rough)".
-  if (!(await page.locator('text=Nundah').first().isVisible()))
-    await page.click('summary:has-text("More routes")')
-  await page.click('text=Nundah')
-  await page.click('button:text-is("Group ride")')
+// A road race from the home screen's Race card (Nundah, Race picked, bots on the line): the game, the podium, the
+// results. A `guest` joins by code, reloads and rejoins from the home screen's Rejoin card, then races too.
+async function race(page, game, laps, want, guest) {
+  await page.click('.home-mode:has(b:text-is("Race"))')
   await useSim(page).catch(() => {})
-  await page.waitForSelector('.road-lobby')
-  for (let i = 0; i < 3; i++)
-    (await page.click('[aria-label="One more bot"]'), await page.waitForTimeout(400))
+  await page.waitForSelector('.road-lobby h1:has-text("Race")')
+  if (!(await page.locator('.road-opts select').inputValue()).includes('nundah'))
+    throw new Error('the Race card did not open on Nundah')
+  if (guest) {
+    const code = (await page.innerText('.code-letters')).replace(/\s/g, '')
+    await guest.goto(`${URL}/?fast=60`)
+    await guest.waitForSelector('.home-games')
+    await guest.fill('input[placeholder="ABCD"]', code)
+    await guest.keyboard.press('Enter')
+    await useSim(guest).catch(() => {})
+    await guest.waitForSelector('.road-lobby')
+    await guest.reload()
+    await guest.click('.resume button:text-is("Rejoin")', { timeout: 15000 })
+    await useSim(guest).catch(() => {})
+    await guest.waitForSelector('.road-lobby')
+    await page.waitForSelector(`.road-rider:has-text("Luke")`)
+  }
   await page.click(`.road-opts .seg >> text=${game}`)
   await page.waitForTimeout(500)
   const lapText = laps === 1 ? '1 lap' : `${laps} laps`
@@ -94,12 +109,19 @@ async function race(page, game, laps, want) {
     i++
   )
     (await page.click('[aria-label="One lap fewer"]'), await page.waitForTimeout(500))
-  await page.click('text=Start the ride')
-  await page.waitForSelector('text=Back to the lobby', { timeout: 180000 })
-  const text = await page.innerText('body')
-  for (const w of want)
-    if (!new RegExp(w, 'i').test(text)) throw new Error(`${game} results missing "${w}"`)
-  await page.click('text=Back to the lobby')
+  await page.click('text=Start the race')
+  for (const p of guest ? [page, guest] : [page]) {
+    await p.waitForSelector('text=Back to the lobby', { timeout: 240000 })
+    const text = await p.innerText('body')
+    for (const w of want)
+      if (!new RegExp(w, 'i').test(text)) throw new Error(`${game} results missing "${w}"`)
+    await p.click('text=Back to the lobby')
+  }
+  if (guest) {
+    await guest.click('text=Leave the ride')
+    await guest.waitForSelector('.home-games')
+  }
+  await page.waitForSelector('text=Race again')
   await page.click('text=Leave the ride')
   await page.waitForSelector('.home-games')
 }
@@ -116,9 +138,10 @@ async function race(page, game, laps, want) {
     await crew(alex, luke)
     console.log('crew ride: ok')
     const racer = await rider(browser, 'Kat')
-    await race(racer, 'Race', 1, ['Nundah', 'race'])
+    await race(racer, 'Race', 1, ['Nundah', 'race'], luke)
     await race(racer, 'Points race', 2, ['points race', 'won on points'])
     await race(racer, 'Crit', 2, ['crit', 'won the prime'])
+    await race(racer, 'Handicap', 1, ['handicap race'])
     console.log('road races: ok')
     if (errors.length) throw new Error(`page errors:\n${errors.join('\n')}`)
     console.log('e2e passed')

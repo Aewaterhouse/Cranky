@@ -147,6 +147,7 @@ export function roadLobbyView(c: RoadLobbyCtx) {
   )
   let bots = 0
   const startSlot = h('div', { class: 'start-slot' })
+  const title = h('span', {}, 'Group ride')
   const hostOnly = [routeSel, lapRow, styleSeg, botRow, gameSeg]
 
   const update = (m: RoadLobby) => {
@@ -197,6 +198,8 @@ export function roadLobbyView(c: RoadLobbyCtx) {
     gameSeg.set(game[0])
     gameNote.textContent = isHost ? game[2] : `${game[1]}. ${game[2]}`
     keepRow.hidden = game[0] !== 'ride'
+    title.textContent = game[0] === 'ride' ? 'Group ride' : game[1]
+    const what = game[0] === 'ride' ? 'Ride' : 'Race'
     keep.checked = m.together
     draftSeg.set(m.draft ?? 'strong')
     draftSeg.hidden = !isHost
@@ -212,7 +215,7 @@ export function roadLobbyView(c: RoadLobbyCtx) {
         ? h(
             'button',
             { class: 'primary mega-go', onclick: c.start },
-            m.state === 'done' ? 'Ride again' : 'Start the ride',
+            m.state === 'done' ? `${what} again` : `Start the ${what.toLowerCase()}`,
           )
         : h(
             'div',
@@ -226,7 +229,7 @@ export function roadLobbyView(c: RoadLobbyCtx) {
   const el = h(
     'div',
     { class: 'lobby page road-lobby' },
-    h('h1', {}, 'Group ride ', c.status),
+    h('h1', {}, title, ' ', c.status),
     h(
       'div',
       { class: 'lobby-cols' },

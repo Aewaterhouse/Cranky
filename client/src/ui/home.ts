@@ -8,6 +8,7 @@ import { clearSnap, loadSnap, rememberedBus, soloKey, type SoloSnap } from '../c
 import type { Profile } from '../core/curve'
 import type { Route } from '../core/route'
 import type { Plan } from '../types'
+import type { RoadGame } from '../net/protocol'
 import { avatar, fmt, h } from './dom'
 import { toast } from './toast'
 import { freeRideSetup } from './freeRideSetup'
@@ -25,7 +26,7 @@ export interface HomeActions {
   /** `ghosts` are the best efforts picked to ride along. */
   freeRide(route: Route, ghosts?: GhostSpec[]): void
   /** Make a group-ride room on a bundled route. Joining one by code is `join`. */
-  groupRide(route: string, laps: number): void
+  groupRide(route: string, laps: number, game?: RoadGame): void
   resume(snap: SoloSnap): void
   /** Opens a new Zombie Bus room. */
   create(): void
@@ -37,6 +38,7 @@ interface Room {
   code: string
   /** `road` is a group ride on a route; `plan` is then the route's name. */
   kind?: 'bus' | 'road'
+  game?: string | null
   state: string
   plan: string
   host: string | null
@@ -47,17 +49,15 @@ const POLL_MS = 3000
 
 export const planFor = (id: string): Plan => parsePlan(PLANS.find((p) => p.id === id)!)
 
+const what = (r: Room) =>
+  r.kind !== 'road' ? 'bus' : r.game && r.game !== 'ride' ? 'race' : 'group ride'
+
 function rejoinCard(r: Room, join: (code: string) => void) {
   return h(
     'section',
     { class: 'resume' },
     h('span', { class: 'big-emoji' }, r.kind === 'road' ? '🚴' : '🚌'),
-    h(
-      'span',
-      {},
-      h('b', {}, `Rejoin ${r.kind === 'road' ? 'ride' : 'bus'} ${r.code}`),
-      h('small', {}, r.plan),
-    ),
+    h('span', {}, h('b', {}, `Rejoin ${what(r)} ${r.code}`), h('small', {}, r.plan)),
     h('button', { class: 'primary', onclick: needTrainer(() => join(r.code)) }, 'Rejoin'),
   )
 }
@@ -73,7 +73,7 @@ function busCard(r: Room, act: HomeActions) {
     h(
       'header',
       {},
-      h('h3', {}, `${r.host ?? 'Someone'}’s ${road ? 'group ride' : 'bus'}`),
+      h('h3', {}, `${r.host ?? 'Someone'}’s ${what(r)}`),
       h(
         'span',
         { class: `state${running ? ' run' : ''}` },
@@ -234,6 +234,9 @@ export function rideTab(p: Profile, act: HomeActions) {
         'div',
         { class: 'home-games home-modes' },
         mode('🏔️', 'Free ride', () => open(freeRideSetup(p, act, home))),
+        mode('🏁', 'Race', () =>
+          needTrainer(() => act.groupRide(CFG.road.race.route, CFG.road.critLaps, 'race'))(),
+        ),
         mode('🚴', 'Solo workout', () => open(soloSetup(p, act, home))),
         mode('📈', 'Training plan', openPlan),
       ),
