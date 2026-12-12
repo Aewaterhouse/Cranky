@@ -63,7 +63,8 @@ async def handle(room: Room, rid: str, ws: WebSocket, raw: dict) -> None:
         if room.paused:
             room.paused = False
             room.task = asyncio.create_task(room.run())
-        if room.host is None or not room.riders[room.host].connected:
+        room.owner = room.owner or rid
+        if room.host is None or not room.riders[room.host].connected or rid == room.owner:
             room.host = rid
         await room.lobby()
         if room.state == "done" and room.summary:
