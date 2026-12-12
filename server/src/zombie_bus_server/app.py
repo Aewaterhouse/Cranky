@@ -12,7 +12,7 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from . import config, discord, efforts, files, ladder, strava_api
+from . import config, discord, efforts, files, ladder, presence, strava_api
 from .accounts import accounts
 from .avatars import clean_look
 from .plan import flatten, load_plans, total
@@ -264,6 +264,19 @@ def list_rooms(u: User) -> list[dict]:
         for r in rooms.values()
         if any(x.connected for x in r.humans())
     ]
+
+
+def room_name(code: str) -> str | None:
+    """What a live room is riding, for Riding now: the Zombie Bus, or a race or group ride on its route."""
+    r = rooms.get(code.upper())
+    if not r:
+        return None
+    if r.kind != "road":
+        return "Zombie Bus"
+    return f"{'Group ride' if r.game == 'ride' else 'Race'} · {r.plan['name']}"
+
+
+app.include_router(presence.router(User, room_name))
 
 
 @app.websocket("/ws/{code}")

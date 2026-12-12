@@ -18,6 +18,7 @@ MAX_RIDERS = 6
 TARGET_CAP = 1.5  # no target or band edge is ever over this share of FTP
 ACT_LIMIT = (8, 4.0)  # a rider's game inputs (`act`): at most this many in this many seconds
 ROOM_IDLE_S = 600
+PRESENCE_TTL_S = 40  # a rider drops off "Riding now" this long after their last heartbeat
 DISCORD_WEBHOOK = os.environ.get("ZB_DISCORD_WEBHOOK", "")
 BACKUP_DIR = Path(os.environ.get("ZB_BACKUPS", DB_PATH.parent / "backups"))
 BACKUP_EVERY_S = 24 * 3600  # a backup older than this is replaced at startup
