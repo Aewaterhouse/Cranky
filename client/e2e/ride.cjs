@@ -82,7 +82,7 @@ async function crew(host, guest) {
 // `again`: the crew is back in the lobby after a bus ride, and the driver switches the game there.
 async function watchParty(host, guest, again = false) {
   if (again) {
-    for (const p of [host, guest]) await p.click('text=Ride again with this crew')
+    for (const p of [host, guest]) await p.click('button:text-is("Ride again")')
     await host.click('.game-card:has-text("Watch Party")')
   } else {
     await host.click('.home-game:has-text("Watch Party")')
@@ -168,11 +168,11 @@ async function race(page, game, laps, want, guest) {
     (await page.click('[aria-label="One lap fewer"]'), await page.waitForTimeout(500))
   await page.click('text=Start the race')
   for (const p of guest ? [page, guest] : [page]) {
-    await p.waitForSelector('text=Back to the lobby', { timeout: 240000 })
+    await p.waitForSelector('text=Back to lobby', { timeout: 240000 })
     const text = await p.innerText('body')
     for (const w of want)
       if (!new RegExp(w, 'i').test(text)) throw new Error(`${game} results missing "${w}"`)
-    await p.click('text=Back to the lobby')
+    await p.click('text=Back to lobby')
   }
   if (guest) {
     await guest.click('text=Leave the ride')

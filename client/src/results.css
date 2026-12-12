@@ -483,10 +483,13 @@ tr.me td {
   font-variant-numeric: tabular-nums;
 }
 
-/* Keep this ride? Discard, and the Strava countdown. */
-.res-keep {
+/* Keep this ride? Discard, and the Strava countdown, at the left of the results' button row. */
+.res-actions {
   align-items: center;
-  margin-top: 8px;
+}
+.res-keep {
+  margin-right: auto;
+  color: var(--dim);
 }
 .res-keep .linkish {
   background: none;
