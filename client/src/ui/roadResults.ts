@@ -66,7 +66,7 @@ export function podium(g: RoadSummary, myId = '') {
       avatar(r.name),
       h('b', {}, r.name),
       h('small', {}, clock(r.time!)),
-      h('div', { class: 'block' }, String(r.place)),
+      h('div', { class: 'block' }, h('span', {}, String(r.place))),
     )
   return h('div', { class: 'podium' }, ...[top[1], top[0], top[2]].filter(Boolean).map(step))
 }
