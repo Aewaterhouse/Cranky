@@ -1,7 +1,7 @@
 import { TRAINING_PLANS } from '../content'
 import { api } from '../core/api'
 import type { Profile } from '../core/curve'
-import { dayKey } from '../core/fitness'
+import { dayKey } from '../core/day'
 import { saveProfile } from '../core/profile'
 import {
   addDays,

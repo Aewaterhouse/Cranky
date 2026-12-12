@@ -63,7 +63,6 @@ export const CFG = {
   crewColours: ['#c77dff', '#ff7a59', '#ff6fb5', '#d8dee9', '#8ab4ff', '#d4a373'],
   bestWindowDays: 90,
   ftpSuggestThreshold: 0.03,
-  trends: { ctlDays: 42, atlDays: 7, fitnessDays: 90, weeks: 12, heatWeeks: 26 },
   /** Weekly streak: a freeze forgives one missed week; one is earned every `freezeEvery` weeks, up to `freezeMax`. */
   streak: { freezeEvery: 4, freezeMax: 2 },
   /** Rider Overview: kJ per meat pie and per Tim Tam (a kJ at the pedals is about a kcal burned). */
