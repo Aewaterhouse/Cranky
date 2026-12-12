@@ -248,6 +248,11 @@ button.hl-row:hover {
 .ride-detail .res-actions {
   margin-top: 16px;
 }
+.rd-json {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 13px;
+}
 button.danger {
   color: var(--bad);
   border-color: var(--bad);

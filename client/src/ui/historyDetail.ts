@@ -38,8 +38,11 @@ const tile = (label: string, value: string, sub = '', cls = '') =>
     sub ? h('small', {}, sub) : '',
   )
 
-/** Rides recorded before later fields existed may lack any of the optional ones. */
-function body(s: RideSummary) {
+/**
+ * Rides recorded before later fields existed may lack any of the optional ones. The ride's own numbers and
+ * chart lead; a crew ride's game block (`game`) follows them.
+ */
+function body(s: RideSummary, game: Node | string = '') {
   const secs = s.record.secs
   const zones = s.zones ?? s.record.zones ?? []
   const blocks = s.blocks ?? []
@@ -89,6 +92,8 @@ function body(s: RideSummary) {
       ...(hasHr ? [tile('Avg HR', `${s.avgHr} bpm`), tile('Max HR', `${s.maxHr} bpm`)] : []),
       tile('Compliance', s.compliance ? pctStr(s.compliance) : '–', `FTP ${s.ftp ?? '–'} W`),
     ),
+    power.length > 1 ? card('Power vs target', h('div', { class: 'res-chart' }, chart.el)) : '',
+    game,
     s.route
       ? card(
           s.route.laps ? `${s.route.name} · ${s.route.laps} laps` : s.route.name,
@@ -107,7 +112,6 @@ function body(s: RideSummary) {
         )
       : '',
     segmentSection(s.segments),
-    power.length > 1 ? card('Power vs target', h('div', { class: 'res-chart' }, chart.el)) : '',
     moreNumbers(power, s.hr ?? [], s.cadence ?? [], s.ftp ?? 200),
     h(
       'div',
@@ -237,12 +241,13 @@ export function rideDetail(p: Profile, n: number, back: () => void) {
           ),
         )
       }
-      // A crew ride's story (the game's result, awards and crew) leads, as on the results screen.
       const g = (s as RideSummary & { group?: GroupSummary }).group
+      // One compliance figure per rider: a crew ride's is the one the crew table and awards use.
+      const mine = g?.riders.find((r) => r.id === p.id)
+      if (mine) s.compliance = mine.compliance
       root.replaceChildren(
         head(s),
-        g ? groupSection(g, p.id) : '',
-        ...body(s),
+        ...body(s, g ? groupSection(g, p.id) : ''),
         h(
           'div',
           { class: 'row res-actions' },
@@ -251,12 +256,20 @@ export function rideDetail(p: Profile, n: number, back: () => void) {
             { disabled: !s.power?.length, onclick: () => void downloadFit(s) },
             'Download .fit',
           ),
-          h('button', { onclick: () => downloadJson(s) }, 'Export JSON'),
           h('button', { onclick: () => void savePostcard(p, s) }, 'Save postcard'),
           h('button', { class: 'ghost danger', onclick: del }, 'Delete'),
         ),
         stravaRow(p, s, n),
         icuRow(s, n),
+        h(
+          'a',
+          {
+            class: 'dim rd-json',
+            href: '#',
+            onclick: (e: Event) => (e.preventDefault(), downloadJson(s)),
+          },
+          'Export JSON',
+        ),
       )
     },
     () => root.replaceChildren(head(), h('p', { class: 'dim' }, "Couldn't load that ride.")),

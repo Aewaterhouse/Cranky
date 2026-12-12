@@ -74,6 +74,9 @@ export function finishRide(
     toast('Ride binned. Nothing was saved.')
     return onDone(profile)
   }
+  // One compliance figure per rider: a crew ride's is the one the crew table and awards use.
+  const mine = group?.riders.find((r) => r.id === profile.id)
+  if (mine) s = { ...s, compliance: mine.compliance }
   const before = nonRising(profile.allTime)
   const { p: earned, unlocked, week } = rideRewards(profile, s, group)
   let p = earned
