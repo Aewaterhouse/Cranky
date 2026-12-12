@@ -778,11 +778,6 @@
 .game-card .gc-icon {
   font-size: 1.8rem;
 }
-.game-card small {
-  font-size: 0.72rem;
-  line-height: 1.25;
-  opacity: 0.8;
-}
 /* The lobby's action bar: always in view at the top while the host sets up below. */
 .lobby-bar {
   position: sticky;

@@ -177,7 +177,6 @@ export function rideTab(p: Profile, act: HomeActions) {
               { class: 'empty' },
               h('span', { class: 'big-emoji' }, '🛣️'),
               h('b', {}, 'Nobody is riding yet'),
-              h('span', {}, 'Start the bus above and it shows up here for your mates to join.'),
             ),
           ]),
     )
@@ -238,25 +237,11 @@ export function rideTab(p: Profile, act: HomeActions) {
       h(
         'div',
         { class: 'home-games home-modes' },
-        mode('🏔️', 'Free ride', 'Real roads, solo or with the crew', () =>
-          open(freeRideSetup(p, act, home)),
-        ),
-        mode('🚴', 'Solo workout', 'A structured workout on ERG', () =>
-          open(soloSetup(p, act, home)),
-        ),
-        mode(
-          '📈',
-          'Training plan',
-          p.plan ? 'Your calendar and what is next' : 'A few weeks, your riding days',
-          openPlan,
-        ),
+        mode('🏔️', 'Free ride', () => open(freeRideSetup(p, act, home))),
+        mode('🚴', 'Solo workout', () => open(soloSetup(p, act, home))),
+        mode('📈', 'Training plan', openPlan),
       ),
       h('h2', { class: 'label' }, 'Crew games'),
-      h(
-        'p',
-        { class: 'lede' },
-        'Everyone rides at their own FTP. Start the bus, share the code, bots fill the empty seats.',
-      ),
       h(
         'div',
         { class: 'home-games' },
@@ -265,7 +250,6 @@ export function rideTab(p: Profile, act: HomeActions) {
           { class: 'home-game', onclick: () => needTrainer(() => act.create())() },
           h('span', { class: 'gc-icon' }, GAMES.bus.icon),
           h('b', {}, GAMES.bus.name),
-          h('small', {}, GAMES.bus.tag),
         ),
       ),
       h(
