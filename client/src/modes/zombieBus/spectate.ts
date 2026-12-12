@@ -7,6 +7,7 @@ import type { Lobby, ServerMsg, Tick } from '../../net/protocol'
 import { WsClient } from '../../net/wsClient'
 import type { Mood } from '../../scene/params'
 import { World } from '../../scene/world'
+import { videoStage } from '../../scene/videoStage'
 import { mood as moodAudio, SFX, stopAudio } from '../../ui/audio'
 import { h, show } from '../../ui/dom'
 import { makeBusPanel } from '../../ui/hudBus'
@@ -59,6 +60,7 @@ export function spectate(code: string, leaveTo: () => void) {
     net.close()
     stopAudio()
     world.dispose()
+    video?.dispose()
   }
   const leave = () => {
     stop()
@@ -114,14 +116,24 @@ export function spectate(code: string, leaveTo: () => void) {
   let lastI = -2
   let lastEv = ''
   let lastCount = 0
+  // A watch party: the room's video over the road, under the HUD, and no bus panel.
+  let video: ReturnType<typeof videoStage> | null = null
   function tick(m: Tick) {
     if (!l) return
+    if (l.game === 'watch' && !video) {
+      const holder = h('div')
+      stage.insertBefore(holder, root)
+      video = videoStage(holder, (t) => toast(t, 'bad'))
+      bus.root.hidden = true
+    }
+    video?.update(m.game, m.el, false)
     screen()
     root.classList.remove('idle')
     root.classList.toggle('pre', m.i < 0)
     const lk = looks()
     const f = m.i >= 0 ? frameAt(l.plan.blocks, m.el, 'hard', 100) : null
-    if (m.i < 0) sp.splash('sp-count sp-pre', `${Math.ceil(-m.el)}`, GAMES.bus.countdown, 1100, 0)
+    if (m.i < 0)
+      sp.splash('sp-count sp-pre', `${Math.ceil(-m.el)}`, GAMES[l.game ?? 'bus'].countdown, 1100, 0)
     if (f) {
       if (f.next) f.next.tgt = null
       header.update(f, m.ev, f.el, total, m.bus.rb)

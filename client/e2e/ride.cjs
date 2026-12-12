@@ -1,5 +1,5 @@
-// End-to-end smoke test in headless Chromium: a solo workout, a two-rider Zombie Bus ride and the three road
-// races, the last ones with bots.
+// End-to-end smoke test in headless Chromium: a solo workout, a two-rider Zombie Bus ride then a Watch Party, and
+// the three road races, the last ones with bots. E2E_ONLY=watch runs only a Watch Party.
 // Run with scripts/e2e.sh, which starts a sped-up server on E2E_URL.
 const { chromium } = require('playwright')
 
@@ -18,7 +18,12 @@ async function rider(browser, name) {
   await page.keyboard.press('Enter')
   // A fresh database: every rider's first login sets their own password.
   const setPw = page.locator('input[placeholder^="New password ("]')
-  if (await setPw.waitFor({ timeout: 3000 }).then(() => true, () => false)) {
+  if (
+    await setPw.waitFor({ timeout: 3000 }).then(
+      () => true,
+      () => false,
+    )
+  ) {
     await setPw.fill(`${name}-e2e-pass`)
     await page.fill('input[placeholder="New password again"]', `${name}-e2e-pass`)
     await page.keyboard.press('Enter')
@@ -73,6 +78,56 @@ async function crew(host, guest) {
     if (!new RegExp(want, 'i').test(text)) throw new Error(`crew results missing "${want}"`)
 }
 
+// A watch party: the first video pasted in the lobby, the driver's pause holding the workout, a guest's queued video.
+// `again`: the crew is back in the lobby after a bus ride, and the driver switches the game there.
+async function watchParty(host, guest, again = false) {
+  if (again) {
+    for (const p of [host, guest]) await p.click('text=Ride again with this crew')
+    await host.click('.game-card:has-text("Watch Party")')
+  } else {
+    await host.click('.home-game:has-text("Watch Party")')
+    await useSim(host).catch(() => {})
+  }
+  await host.waitForSelector('h1:has-text("Watch Party lobby")')
+  const code = (await host.innerText('.code-letters')).replace(/\s/g, '')
+  await host.fill('.first-video input', 'https://youtu.be/dQw4w9WgXcQ')
+  if (!again) {
+    await guest.fill('input[placeholder="ABCD"]', code)
+    await guest.keyboard.press('Enter')
+    await useSim(guest)
+  }
+  await host.waitForSelector('text=Luke')
+  await host.click('.plan-card:has-text("Bus Quick 30")').catch(() => {})
+  await host.waitForTimeout(500)
+  await host.click('text=Start the show')
+  await guest.waitForFunction(
+    () => /dQw4w9WgXcQ|Never|Rick/i.test(document.querySelector('.wp-now')?.textContent ?? ''),
+    null,
+    { timeout: 60000 },
+  )
+  await guest
+    .waitForSelector('text=SHOW STARTS IN', { state: 'detached', timeout: 60000 })
+    .catch(() => {})
+  await host.waitForTimeout(3000)
+  await host.click('.wp-remote button:nth-child(2)')
+  await guest.waitForSelector('text=Paused by the driver', { timeout: 10000 })
+  if (process.env.E2E_SHOTS)
+    for (const [p, n] of [
+      [guest, 'guest'],
+      [host, 'driver'],
+    ])
+      await p.screenshot({ path: `${process.env.E2E_SHOTS}/Watch-Party-${n}.png`, timeout: 120000 })
+  await host.click('.wp-remote button:nth-child(2)')
+  await guest.waitForSelector('text=Back on', { timeout: 10000 })
+  await guest.fill('.wp-in', 'https://www.youtube.com/watch?v=aqz-KE-bpKQ')
+  await guest.click('.wp-add button')
+  await host.waitForSelector('.wp-q', { timeout: 10000 })
+  for (const p of [host, guest]) await p.waitForSelector('.res-hero', { timeout: 240000 })
+  const text = await host.innerText('body')
+  for (const want of ['Watch Party', 'Programme Director'])
+    if (!new RegExp(want, 'i').test(text)) throw new Error(`watch party results missing "${want}"`)
+}
+
 // A road race with three bots on Nundah: the game picked in the group-ride lobby, the podium, then the results.
 async function race(page, game, laps, want) {
   await page.click('.home-mode:has-text("Free ride")')
@@ -109,12 +164,20 @@ async function race(page, game, laps, want) {
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   })
   try {
+    if (process.env.E2E_ONLY === 'watch') {
+      await watchParty(await rider(browser, 'Alex'), await rider(browser, 'Luke'))
+      console.log('watch party: ok')
+      if (errors.length) throw new Error(`page errors:\n${errors.join('\n')}`)
+      return
+    }
     const alex = await rider(browser, 'Alex')
     await solo(alex)
     console.log('solo workout: ok')
     const luke = await rider(browser, 'Luke')
     await crew(alex, luke)
     console.log('crew ride: ok')
+    await watchParty(alex, luke, true)
+    console.log('watch party: ok')
     const racer = await rider(browser, 'Kat')
     await race(racer, 'Race', 1, ['Nundah', 'race'])
     await race(racer, 'Points race', 2, ['points race', 'won on points'])

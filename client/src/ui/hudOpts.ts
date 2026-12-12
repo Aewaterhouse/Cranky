@@ -1,4 +1,5 @@
 import type { RideRecorder } from '../core/ride'
+import type { Game, Tick } from '../net/protocol'
 import type { Plan, Tier } from '../types'
 
 export interface HudOpts {
@@ -21,4 +22,13 @@ export interface HudOpts {
     tile: HTMLElement
     slider: HTMLElement
   }
+  /** A crew game other than the bus: its id, its panel in place of the bus's and its reactions. */
+  game?: Game
+  panel?: GamePanel
+  emojis?: string[]
+}
+/** A crew game's own HUD panel, fed the whole tick (its state is `tick.game`). */
+export interface GamePanel {
+  root: HTMLElement
+  update(m: Tick): void
 }

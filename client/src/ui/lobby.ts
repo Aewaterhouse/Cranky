@@ -1,7 +1,8 @@
 import { keyHint } from '../core/keys'
 import { CFG } from '../config'
 import type { Profile } from '../core/curve'
-import type { Difficulty, Lobby, TrainerMode } from '../net/protocol'
+import type { Difficulty, Game, Lobby, TrainerMode } from '../net/protocol'
+import { FIRST_VIDEO, videoSource } from '../core/watchSync'
 import { GAMES } from '../modes/crew/games'
 import { campaignRow } from './campaignRow'
 import { seat } from './lobbySeat'
@@ -26,6 +27,8 @@ export interface LobbyCtx {
   trainers(mode: TrainerMode): void
   bots(n: number): void
   difficulty(level: Difficulty): void
+  /** Host: Zombie Bus or Watch Party. */
+  game(game: Game): void
   start(): void
   /** Host: this bus ride is the crew's next campaign leg. */
   campaign(on: boolean): void
@@ -115,18 +118,28 @@ export function lobbyView(c: LobbyCtx) {
   )
   const mutRow = h('div', { class: 'bot-row mut-row' })
   const camp = campaignRow(c.campaign)
-  const info = GAMES.bus
-  const gameRow = h(
+  let info = GAMES.bus
+  const gameRow = h('div', { class: 'game-cards' })
+  // Watch Party: a link pasted here goes on as the countdown starts.
+  const firstNote = h('span', { class: 'dim' })
+  const firstIn = h('input', {
+    placeholder: 'Paste a YouTube link',
+    value: sessionStorage.getItem(FIRST_VIDEO) ?? '',
+    oninput: () => {
+      const v = videoSource(firstIn.value)
+      if (v) sessionStorage.setItem(FIRST_VIDEO, v)
+      else sessionStorage.removeItem(FIRST_VIDEO)
+      firstNote.textContent = !firstIn.value ? '' : v ? '✓' : 'Not a video link'
+    },
+  }) as HTMLInputElement
+  const firstRow = h(
     'div',
-    { class: 'game-cards' },
-    h(
-      'button',
-      { class: 'game-card on', disabled: true },
-      h('span', { class: 'gc-icon' }, info.icon),
-      h('b', {}, info.name),
-      h('small', {}, info.blurb),
-    ),
+    { class: 'bot-row first-video' },
+    h('span', {}, '📺 First video'),
+    firstIn,
+    firstNote,
   )
+  let pickerGame = ''
   const startSlot = h('div', { class: 'start-slot' })
   const pickerBox = h('section', { class: 'panel', hidden: true })
   let picker: ReturnType<typeof planPicker> | null = null
@@ -139,6 +152,27 @@ export function lobbyView(c: LobbyCtx) {
     const mine = l.riders.find((r) => r.id === me.id)
     const tier = mine?.tier ?? me.tier
     const driver = l.riders.find((r) => r.id === l.host)?.name ?? 'the driver'
+    const game = l.game ?? 'bus'
+    info = GAMES[game]
+    gameRow.replaceChildren(
+      ...(isHost ? (Object.keys(GAMES) as Game[]) : [game]).map((g) =>
+        h(
+          'button',
+          {
+            class: `game-card${g === game ? ' on' : ''}`,
+            disabled: !isHost,
+            onclick: () => c.game(g),
+          },
+          h('span', { class: 'gc-icon' }, GAMES[g].icon),
+          h('b', {}, GAMES[g].name),
+          h('small', {}, GAMES[g].blurb),
+        ),
+      ),
+    )
+    diffRow.hidden = game === 'watch'
+    firstRow.hidden = game !== 'watch'
+    title.textContent = `${info.name} lobby`
+    roof.textContent = info.name.toUpperCase()
 
     bots = l.riders.filter((r) => r.bot).length
     botN.textContent = String(bots)
@@ -197,11 +231,12 @@ export function lobbyView(c: LobbyCtx) {
 
     pickerBox.hidden = !isHost
     if (isHost) {
-      if (!picker) {
+      if (!picker || pickerGame !== game) {
+        pickerGame = game
         picker = planPicker({
           plan: l.plan.id,
           minutes: l.minutes,
-          first: 'bus',
+          first: game === 'bus' ? 'bus' : 'workout',
           onChange: c.setup,
         })
         pickerBox.replaceChildren(h('h2', { class: 'label' }, 'Choose the run'), picker)
@@ -274,6 +309,7 @@ export function lobbyView(c: LobbyCtx) {
           seats,
           botRow,
           gameRow,
+          firstRow,
           diffRow,
           trainRow,
           mutRow,

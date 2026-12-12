@@ -28,7 +28,7 @@ import { VIS } from '../scene/params'
 import { makeStats } from './hudStats'
 import type { HudOpts } from './hudOpts'
 
-export type { HudOpts } from './hudOpts'
+export type { GamePanel, HudOpts } from './hudOpts'
 
 /** Events whose title card replaces a feed line. */
 const CARD_FX = new Set(['surge', 'longhaul', 'rampup', 'roadblock', 'servo'])
@@ -47,7 +47,7 @@ export function makeHud(onTier: (t: Tier) => void, onQuit: () => void, o: HudOpt
   const sheet = choiceSheet((k, v) => o.onAct?.(k, v))
   // The bus: quick reactions and the horn, for riders and anyone who has fallen off to heckle with.
   const emoji = emojiFloat(
-    ['📯', '😂', '🔥', '💀', '👏', '🧟'],
+    o.emojis ?? ['📯', '😂', '🔥', '💀', '👏', '🧟'],
     (e) => o.onAct?.('emoji', e),
     () => root,
   )
@@ -86,7 +86,7 @@ export function makeHud(onTier: (t: Tier) => void, onQuit: () => void, o: HudOpt
   }
   paintErg()
   m.el.append(
-    h('h2', {}, o.plan?.name ?? 'Zombie Bus'),
+    h('h2', {}, o.plan?.name ?? GAMES[o.game ?? 'bus'].name),
     h('label', {}, 'Your tier', tier),
     m.grid(
       m.item('Stats', keyHint('stats', 1), () => toggle('stats')),
@@ -137,7 +137,7 @@ export function makeHud(onTier: (t: Tier) => void, onQuit: () => void, o: HudOpt
     h(
       'div',
       { class: 'hud' },
-      h('div', { class: 'hud-left' }, bus.root),
+      h('div', { class: 'hud-left' }, o.panel?.root ?? bus.root),
       h('div', { class: 'hud-right' }, sp.feed, o.onAct ? emoji.tray : ''),
       sheet.root,
       sp.flash,
@@ -240,13 +240,14 @@ export function makeHud(onTier: (t: Tier) => void, onQuit: () => void, o: HudOpt
       root.classList.add('pre')
       fit()
       setPower(null, live)
-      sp.splash('sp-count sp-pre', `${n}`, GAMES.bus.countdown, 1100, 0)
+      sp.splash('sp-count sp-pre', `${n}`, GAMES[o.game ?? 'bus'].countdown, 1100, 0)
     },
     /** Everything that comes from the server tick: bus, roster, fx. */
     tick(m: Tick) {
       const meId = o.meId ?? ''
       rbProg = m.bus.rb
       bus.update(m.bus, m.riders, meId)
+      o.panel?.update(m)
       sheet.update(m.riders[meId]?.ask)
       // A question on screen: splashes go small and high so they never sit on the card.
       root.classList.toggle('asking', !!m.riders[meId]?.ask)
