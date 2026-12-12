@@ -274,7 +274,7 @@ export function rideTab(p: Profile, act: HomeActions) {
           h(
             'form',
             { class: 'by-code', onsubmit: joinCode },
-            h('span', {}, 'Got a code?'),
+            h('span', {}, 'Code'),
             code,
             h('button', {}, 'Join'),
             h(

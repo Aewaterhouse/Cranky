@@ -3,6 +3,23 @@
   font-size: clamp(1.8rem, 4.5vw, 2.8rem);
   margin: 12px 0 8px;
 }
+.hero {
+  margin-bottom: 18px;
+}
+/* Home's code row: "Code [ABCD] Join" on one line, the TV button under it. */
+.start .by-code {
+  flex-wrap: wrap;
+}
+.start .by-code span {
+  margin-right: 0;
+}
+.start .by-code input {
+  flex: 1;
+  min-width: 0;
+}
+.start .by-code > [type='button'] {
+  flex: 1 0 100%;
+}
 .hero-grid {
   display: grid;
   grid-template-columns: 1fr 340px;
