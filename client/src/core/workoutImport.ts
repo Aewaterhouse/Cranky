@@ -45,7 +45,7 @@ function fromZwo(text: string): { name?: string; desc?: string; blocks: Block[] 
         blocks.push({ type: 'ramp', dur, pct: [pct(a.powerlow), pct(a.powerhigh)], label: 'Ramp' })
         break
       case 'steadystate':
-        blocks.push(steady(dur, a.power))
+        blocks.push(steady(dur, a.power ?? (a.powerlow + a.powerhigh) / 2))
         break
       case 'intervalst':
         blocks.push({

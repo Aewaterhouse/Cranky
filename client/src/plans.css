@@ -5,6 +5,21 @@
 .today-plan {
   margin-bottom: 16px;
 }
+/* intervals.icu's planned ride for today, on the Ride tab and the solo setup */
+.icu-today:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  margin-bottom: 12px;
+}
+.icu-today > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .today-plan .tp-row {
   display: flex;
   align-items: center;
