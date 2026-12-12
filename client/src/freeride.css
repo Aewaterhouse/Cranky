@@ -283,7 +283,7 @@
   font-size: 1.25rem;
 }
 
-/* Route cards: kept on this device for riding with no network (production builds only) */
+/* Start bar: the picked route kept on this device for riding with no network (production builds only) */
 .off-tag {
   align-self: flex-start;
   padding: 1px 8px;
@@ -395,4 +395,12 @@
   margin-bottom: 8px;
   color: var(--dim);
   cursor: pointer;
+}
+
+.rr-name .feat-tag {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border: 1px solid var(--acc);
+  border-radius: 99px;
+  vertical-align: 2px;
 }

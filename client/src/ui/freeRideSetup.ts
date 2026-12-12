@@ -16,10 +16,9 @@ import { ghostPick } from './ghostPick'
 import { openLeaderboards } from './leaderboards'
 import type { HomeActions } from './home'
 import { toast } from './toast'
-import { routePicker } from './routePicker'
+import { offlineTag, routePicker } from './routePicker'
 import { needTrainer } from './trainer'
 import { UNIT } from './units'
-import { weekCard } from './weekCard'
 import '../passport.css'
 
 const km = (m: number) => UNIT.dist(m, m < 10000 ? 1 : 0)
@@ -113,22 +112,6 @@ export function freeRideSetup(
     },
     'Group ride',
   )
-  const codeIn = h('input', { maxlength: 4, placeholder: 'CODE', 'aria-label': 'Ride code' })
-  const joinForm = h(
-    'form',
-    {
-      class: 'by-code',
-      onsubmit: (e: Event) => {
-        e.preventDefault()
-        const code = codeIn.value.trim().toUpperCase()
-        if (code.length === 4) needTrainer(() => act.join(code))()
-        else toast('A ride code is four letters')
-      },
-    },
-    h('span', {}, 'Have a ride code?'),
-    codeIn,
-    h('button', { class: 'ghost' }, 'Join'),
-  )
   const paint = () => {
     const mine = myRoutes()
     if (!sel) sel = mine[0]
@@ -146,7 +129,11 @@ export function freeRideSetup(
           )
         : []),
     )
-    startLabel.replaceChildren(sel ? h('b', {}, sel.name) : 'Pick a route')
+    const card = ROUTE_INDEX.find((r) => r.id === sel?.id)
+    startLabel.replaceChildren(
+      sel ? h('b', {}, sel.name) : 'Pick a route',
+      card ? offlineTag(card, paint) : '',
+    )
     ghosts.set(sel)
     lapsBox.hidden = !sel?.loop
     if (sel?.loop) lapsFor(sel)
@@ -195,7 +182,6 @@ export function freeRideSetup(
       ),
       lib.el,
     ),
-    weekCard(p, pickBundled),
     h(
       'section',
       { class: 'panel' },
@@ -210,7 +196,6 @@ export function freeRideSetup(
       'Route data © OpenStreetMap contributors (ODbL); elevation from NASA SRTM',
     ),
     packCredits(),
-    h('section', { class: 'panel' }, h('h2', { class: 'label' }, 'Ride together'), joinForm),
     h('div', { class: 'startbar' }, startLabel, lapsBox, ghosts.el, group, go),
   )
 }
