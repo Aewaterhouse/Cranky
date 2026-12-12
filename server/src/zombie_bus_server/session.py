@@ -40,6 +40,7 @@ class Room:
         self.riders: dict[str, Rider] = {}
         self.watchers: list[WebSocket] = []  # TV spectators: no seat, never counted
         self.host: str | None = None
+        self.owner: str | None = None  # who made the room: back from a dropout, they take the wheel again
         self.state = "lobby"
         self.plan_id = "bus-crew-45"
         self.difficulty = "normal"
@@ -85,6 +86,7 @@ class Room:
             "kind": "bus",
             "code": self.code,
             "host": self.host,
+            "owner": self.owner,
             "state": self.state,
             "plan_id": self.plan_id,
             "difficulty": self.difficulty,
@@ -104,6 +106,7 @@ class Room:
         if d.get("game", "bus") not in MODES:  # a room of a game that has gone: an empty bus lobby
             return room
         room.host, room.state, room.plan_id = d["host"], d["state"], d["plan_id"]
+        room.owner = d.get("owner", room.host)
         room.plan, room.el = d["plan"], d["el"]
         room.difficulty = d.get("difficulty", "normal")
         room.campaign = d.get("campaign", False)

@@ -1028,3 +1028,4 @@ Phase B2 item 3: the solo workout player and the Zombie Bus ride now read like t
 - Rode outside counts as done for the week tally and the Plan Graduate badge. It can't be set on a future day, and a done session can't be moved or marked.
 - Move to… offers the session's week and the next one, within the plan.
 - No auto "Rode outside" from intervals.icu or Strava: the client only has the rider's own Cranky rides and today's planned intervals.icu workout, so it would need a new API call.
+- The driver gets the wheel back (2026-12-13): a crew room remembers who made it (`owner`). A dropout still hands the wheel to the next connected rider, but when the maker rejoins they drive again. Before, a Wi-Fi blip mid-ride left the maker a passenger for good, so they could not switch to Watch Party or start the next ride.

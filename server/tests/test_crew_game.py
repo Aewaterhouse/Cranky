@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 from pydantic import ValidationError
-from test_bots import lobby_with
+from test_bots import join, lobby_with
 
 from zombie_bus_server import config as C
 from zombie_bus_server import session
@@ -116,3 +116,16 @@ def test_titles_of_games_that_have_gone_are_not_worn(tmp_path):
         store.db.execute("INSERT INTO titles VALUES (?, ?, ?)", ("🚑 Paramedic of the Week", "a", "Al"))
     store.take_titles([{"award": "Fell Off King", "id": "a", "name": "Al"}])
     assert store.titles_of("a") == ["👑 Fell Off King"]
+
+
+def test_the_driver_back_from_a_dropout_takes_the_wheel_again(monkeypatch):
+    async def main():
+        room, ws = await riding(monkeypatch, "DROP")
+        await room.disconnect("h0", ws)
+        assert room.host == "h1"  # the ride keeps a driver while h0 is away
+        await room.handle("h0", ws, join("H0"))
+        assert room.host == "h0"
+        await room.handle("h1", ws, join("H1"))  # a guest's reconnect leaves it be
+        assert room.host == "h0" and session.Room.from_dict(room.to_dict()).owner == "h0"
+
+    asyncio.run(main())
