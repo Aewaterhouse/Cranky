@@ -292,6 +292,9 @@ kbd {
   color: var(--acc);
   padding: 8px 12px;
 }
+.ftp input::placeholder {
+  font: 0.9rem var(--ui);
+}
 .ftp span {
   font: 1.2rem var(--display);
   color: var(--dim);
