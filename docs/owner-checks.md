@@ -216,7 +216,7 @@ Everything in free ride was built on a PC with no graphics driver, no speakers, 
 - [ ] Usernames: after deploying, open the site logged out and check no names or faces show. Log in as `LUKE` / your password (any case works). Change your username in Settings → Account, log out, log back in with the new one, and check your History, the Ladder and your Strava connection are all still there and your name on the ride screen hasn't changed.
 
 ## Don't keep this ride, 2026-11-16 (unit tests only)
-- [ ] Ride a short solo workout, End ride → Discard ride → Bin it: you land back home, and History, the crew feed and Trends show nothing new.
+- [ ] Ride a short solo workout, End ride → Discard ride → Bin it: you land back home, and History and the crew feed show nothing new.
 - [ ] Finish a ride with Strava connected: the results screen says "Posting to Strava in 60 s" and counts down. Tap Don't post: History shows "Not posted", and its Upload button posts it. Finish another and wait out the minute: it appears on Strava, and Discard is gone.
 - [ ] On the bus with a mate: Discard ride on your results; their ride and the crew result are still there.
 

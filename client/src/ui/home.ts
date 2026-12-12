@@ -21,6 +21,8 @@ import { hello, mode } from './homeCards'
 import { soloSetup } from './solo'
 import { planScreen, todayCard } from './planCalendar'
 import { needTrainer } from './trainer'
+import type { Riding } from '../core/presence'
+import { ridingNow } from './ridingNow'
 
 export interface HomeActions {
   drill(plan: Plan): void
@@ -137,12 +139,13 @@ function resumeCard(p: Profile, act: HomeActions) {
 
 export function rideTab(p: Profile, act: HomeActions) {
   const list = h('div', { class: 'buses' })
+  const now = h('div', { class: 'riding-now' })
   const rejoin = h('div')
   // A mate's ride that is still boarding goes to the very top, loud, so nobody scrolls past it.
   const boarding = h('div')
   let seen = ''
-  const render = (rooms: Room[] | null) => {
-    const key = JSON.stringify(rooms)
+  const render = (rooms: Room[] | null, riding: Riding[] = []) => {
+    const key = JSON.stringify([rooms, riding])
     if (key === seen) return
     seen = key
     const mine = rooms?.find((r) => r.code === rememberedBus(p.id))
@@ -164,9 +167,10 @@ export function rideTab(p: Profile, act: HomeActions) {
           )
         : '',
     )
+    now.replaceChildren(...ridingNow(riding))
     if (!rooms) return list.replaceChildren(h('p', { class: 'dim' }, 'Looking for buses…'))
     list.replaceChildren(
-      ...(rooms.length
+      ...(rooms.length || riding.length
         ? rooms.map((r) => busCard(r, act))
         : [
             h(
@@ -179,9 +183,15 @@ export function rideTab(p: Profile, act: HomeActions) {
     )
   }
   const poll = async () => {
-    const rooms = await api<Room[]>('/api/rooms').catch(() => [])
+    const [rooms, riding] = await Promise.all([
+      api<Room[]>('/api/rooms').catch(() => []),
+      api<Riding[]>('/api/presence').catch(() => []),
+    ])
     if (!list.isConnected) return clearInterval(timer)
-    render(rooms)
+    render(
+      rooms,
+      riding.filter((r) => r.id !== p.id),
+    )
   }
   const timer = setInterval(poll, POLL_MS)
   render(null)
@@ -257,7 +267,7 @@ export function rideTab(p: Profile, act: HomeActions) {
       h(
         'div',
         { class: 'hero-grid' },
-        h('div', {}, h('h2', { class: 'label' }, 'Open rides'), list),
+        h('div', {}, h('h2', { class: 'label' }, 'Riding now'), now, list),
         h(
           'div',
           { class: 'start' },

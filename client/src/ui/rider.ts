@@ -13,13 +13,11 @@ import { historyTab } from './historyList'
 import { passportTab } from './passport'
 import { badgeGrid, prTimelinePanel } from './riderBadges'
 import { powerTab } from './riderPower'
-import { trendsTab } from './riderTrends'
 import { history, zoneBar } from './riderStats'
 
 const SUBS = {
   overview: 'Overview',
   power: 'Power',
-  trends: 'Trends',
   history: 'History',
   passport: 'Passport',
   body: 'Body',
@@ -147,7 +145,6 @@ export function riderTab(p: Profile) {
     const views: Record<Sub, () => Node> = {
       overview: () => overview(p, () => ((sub = 'history'), draw())),
       power: () => h('div', {}, powerTab(p), prTimelinePanel(p)),
-      trends: () => trendsTab(p),
       history: () => historyTab(p),
       passport: () => (stickBadges(p) && saveProfile(p), passportTab(p)),
       body: () => bodyCreator(p),

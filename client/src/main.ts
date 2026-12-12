@@ -15,6 +15,9 @@ import { logout, me, type Me } from './core/api'
 import type { Profile } from './core/curve'
 import type { RideSummary } from './core/ride'
 import { flushEfforts } from './core/efforts'
+import { startPresence, stopPresence } from './core/presence'
+import { ROUTE_INDEX } from './core/routeLibrary'
+import { rememberedBus } from './core/snapshot'
 import { flushRides, onRideSaved } from './core/rideQueue'
 import { loadProfile, syncProfile } from './core/profile'
 import { runDrill } from './modes/drill/drill'
@@ -37,22 +40,35 @@ let profile: Profile
 /** A ride (or its lobby) keeps the screen on and stops the page zooming. */
 const keepAwake = (on: boolean) => (stayAwake(on), lockZoom(on), simNote(on))
 
+/** Starts a ride: screen on, and Riding now on everyone's home screen. `room` reads a group ride's code. */
+const ride = (what: string, room = false) => (
+  keepAwake(true),
+  startPresence(what, currentTrainer()!, room ? () => rememberedBus(profile.id) : undefined)
+)
+
 function home(p: Profile = profile) {
   keepAwake(false)
+  stopPresence()
   profile = p
   showHome(profile, {
-    drill: (plan) => (keepAwake(true), runDrill(plan, profile, currentTrainer()!, home)),
+    drill: (plan) => (ride(plan.name), runDrill(plan, profile, currentTrainer()!, home)),
     freeRide: (r, ghosts) => (
-      keepAwake(true),
+      ride(`Free ride · ${r.name}`),
       runFreeRide(r, profile, currentTrainer()!, home, undefined, ghosts)
     ),
     groupRide: (route, laps, game) => (
-      keepAwake(true),
+      ride(
+        `${game && game !== 'ride' ? 'Race' : 'Group ride'} · ${ROUTE_INDEX.find((r) => r.id === route)?.name ?? route}`,
+        true,
+      ),
       groupRide(null, { route, laps, game }, profile, currentTrainer()!, home)
     ),
-    resume: (s) => (keepAwake(true), runDrill(s.plan, profile, currentTrainer()!, home, s)),
-    create: (game) => (keepAwake(true), crew(null, profile, currentTrainer()!, home, game)),
-    join: (code) => (keepAwake(true), crew(code, profile, currentTrainer()!, home)),
+    resume: (s) => (ride(s.plan.name), runDrill(s.plan, profile, currentTrainer()!, home, s)),
+    create: (game) => (
+      ride(game === 'watch' ? 'Watch Party' : 'Zombie Bus', true),
+      crew(null, profile, currentTrainer()!, home, game)
+    ),
+    join: (code) => (ride('Group ride', true), crew(code, profile, currentTrainer()!, home)),
     watch: (code) => (lockZoom(true), spectate(code, () => home())),
     logout: () => {
       logout()

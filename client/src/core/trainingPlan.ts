@@ -1,6 +1,6 @@
 import { CFG } from '../config'
 import { planById } from '../content'
-import { dayKey } from './fitness'
+import { dayKey } from './day'
 import { parsePlan, planStats } from './plan'
 
 /** A bundled multi-week plan: each week is its sessions in order, as workout ids. */

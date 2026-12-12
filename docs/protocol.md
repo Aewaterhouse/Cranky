@@ -30,6 +30,9 @@ TypeScript: `client/src/net/protocol.ts`. Keep all three in step.
 | GET | `/api/segments/{segment}/ghost/{rider}` | → that rider's best traced effort `{id, name, secs, watts, wkg, date, ride, trace}`; 404 if none |
 | POST | `/api/rooms` | Optional `{kind: 'bus' \| 'road'}` (default `bus`) → `{code}`: new 4-letter room code |
 | GET | `/api/rooms` | → open rooms `[{code, kind, state, plan, host, riders: [names]}]`; for a road room `plan` is the route's name |
+| POST | `/api/presence` | Heartbeat while riding (every `CFG.presence.beatMs`): `{ride, code?, watts?, secs, sim?}`. `ride` is what the rider is on ("Sweet Spot 2x20", "Free ride · Mount Coot-tha"); `code` is the room of a group ride, and while that room lives the server names the ride from it. Kept in memory only, dropped `PRESENCE_TTL_S` after the last beat |
+| DELETE | `/api/presence` | The rider has stopped riding |
+| GET | `/api/presence` | → riding now `[{id, name, ride, code, watts, secs, sim}]`, longest ride first; `secs` counts on since the last beat |
 | GET | `/api/plans` | → `[{id, name, desc, secs}]` |
 
 Every endpoint except health, riders and login needs `Authorization: Bearer <token>` (401 otherwise). Riders are seeded from `config.SEED_USERS`; the rider id is the lower-case name. Security is deliberately light (friends only, Tailscale).
