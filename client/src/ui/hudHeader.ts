@@ -36,7 +36,7 @@ export function makeHeader(plan: Plan | undefined, tier: Tier) {
     tl,
     setTier: build,
     update(f: Frame, ev: string, elapsedS: number, totalS: number, rbProg: number | null) {
-      const e = eventOf(ev)
+      const e = ev ? eventOf(ev) : { name: f.label, icon: '', col: '#f2b705' }
       root.style.setProperty('--ev', e.col)
       set(icon, e.icon)
       set(name, e.name)

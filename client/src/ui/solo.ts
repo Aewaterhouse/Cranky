@@ -149,7 +149,6 @@ export function soloSetup(p: Profile, act: HomeActions, back: () => void) {
   }
   const picker = planPicker({
     plan: id,
-    first: 'workout',
     mineFtp: p.ftp,
     onChange: (i) => ((id = i), paint()),
   })

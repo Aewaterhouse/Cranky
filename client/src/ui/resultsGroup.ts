@@ -27,8 +27,8 @@ export function groupSection(g: GroupSummary, myId: string, context = '') {
   }
   // An old ride from a crew game that has gone shows its name and the plain numbers.
   const bus = (g.mode ?? 'bus') === 'bus'
-  // No sprints in the ride, no Sprints column.
-  const sprinted = g.riders.some((r) => r.sprints.length)
+  // Falls and sprint grades are the bus's: no sprints in the ride, or no bus, no columns for them.
+  const sprinted = bus && g.riders.some((r) => r.sprints.length)
   return h(
     'div',
     { class: 'res-group' },
@@ -83,7 +83,7 @@ export function groupSection(g: GroupSummary, myId: string, context = '') {
             'Rider',
             'Compliance',
             'Time in zone',
-            BUS_VIEW.col,
+            ...(bus ? [BUS_VIEW.col] : []),
             ...(sprinted ? ['Sprints'] : []),
           ].map((x) => h('th', {}, x)),
         ),
@@ -94,7 +94,7 @@ export function groupSection(g: GroupSummary, myId: string, context = '') {
             h('td', {}, r.name, h('small', { class: 'mvp' }, mvpLine(r, g.riders))),
             h('td', {}, pctStr(r.compliance)),
             h('td', {}, fmt(r.inBandSecs)),
-            h('td', {}, BUS_VIEW.cell(r)),
+            bus ? h('td', {}, BUS_VIEW.cell(r)) : '',
             sprinted ? h('td', {}, r.sprints.join(' ') || '–') : '',
           ),
         ),

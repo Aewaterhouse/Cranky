@@ -188,18 +188,18 @@ export function lobbyView(c: LobbyCtx) {
     tierSeg.set(tier)
     tierNote.textContent = `${mainWatts(l.plan, tier, me.ftp)} on the big block at ${me.ftp} W FTP.`
 
-    const key = `${l.plan.id}|${l.plan.blocks.length}|${tier}|${isHost}`
+    const key = `${l.plan.id}|${l.plan.blocks.length}|${tier}|${isHost}|${game}`
     if (key !== runKey) {
       runKey = key
       run.replaceChildren(
-        h('h2', { class: 'label' }, 'The run'),
+        h('h2', { class: 'label' }, game === 'bus' ? 'The run' : 'Workout'),
         h(
           'div',
           { class: 'run-top' },
           h('h3', {}, l.plan.name),
           h('span', { class: 'dur-big' }, minsLabel(l.plan.blocks)),
         ),
-        h('div', { class: 'tags' }, ...tagEls(l.plan)),
+        h('div', { class: 'tags' }, ...tagEls(l.plan, { bus: game === 'bus' })),
         planGraph(l.plan.blocks, tier),
         h('p', { class: 'dim' }, l.plan.desc ?? ''),
       )
@@ -211,10 +211,13 @@ export function lobbyView(c: LobbyCtx) {
         pickerGame = game
         picker = planPicker({
           plan: l.plan.id,
-          first: game === 'bus' ? 'bus' : 'workout',
+          game,
           onChange: c.setup,
         })
-        pickerBox.replaceChildren(h('h2', { class: 'label' }, 'Choose the run'), picker)
+        pickerBox.replaceChildren(
+          h('h2', { class: 'label' }, game === 'bus' ? 'Choose the run' : 'Choose the workout'),
+          picker,
+        )
       } else picker.set(l.plan.id)
     }
 

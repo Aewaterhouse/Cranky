@@ -10,19 +10,38 @@ import { toast } from './toast'
 const mid = (b: Block, tier: Tier = 'hard') => blockTarget(b, tier, b.dur / 2)
 export const minsLabel = (blocks: Block[]) => `${Math.round(planTotal(blocks) / 60)} min`
 
+/** Tag text → the goal group it names, so a card under that group's heading need not repeat it. */
+const TAG_GOAL: Record<string, string> = {
+  'sweet spot': 'sweet-spot',
+  threshold: 'threshold',
+  VO2: 'vo2',
+  tempo: 'tempo',
+  endurance: 'endurance',
+}
+
+export interface TagOpts {
+  /** A Zombie Bus ride: sprints are roadblocks and free blocks are servo stops. */
+  bus?: boolean
+  /** Leave out a tag that only repeats the plan's goal group. */
+  inGroup?: boolean
+}
+
 /** Small badges derived from the blocks: intensity first, then what is in the plan. */
-export function planTags(p: Plan): { t: string; c?: string }[] {
+export function planTags(p: Plan, o: TagOpts = {}): { t: string; c?: string }[] {
   const bl = p.blocks
   const work = bl.filter((b) => mid(b) != null)
   const wsum = work.reduce((s, b) => s + b.dur, 0) || 1
   const avg = work.reduce((s, b) => s + mid(b)! * b.dur, 0) / wsum
+  const rb = bl.filter((b) => b.type === 'sprint').length
   // Fourth-power mean (like normalised power) so hard efforts count for more than easy time.
   const np = (work.reduce((s, b) => s + mid(b)! ** 4 * b.dur, 0) / wsum) ** 0.25
-  const score = np + (bl.filter((b) => b.type === 'sprint').length >= 5 ? 0.1 : 0)
+  // Sprints carry no target, so the goal sets a floor: all-out work is never easy, recovery never hard.
+  const floor = p.goal === 'sprint' || p.goal === 'vo2' ? 0.85 : 0
+  const score =
+    p.goal === 'recovery' ? Math.min(np, 0.69) : Math.max(np + (rb >= 5 ? 0.1 : 0), floor)
   const level = score < 0.7 ? 'Easy' : score < 0.85 ? 'Moderate' : score < 0.95 ? 'Hard' : 'Brutal'
   const tags: { t: string; c?: string }[] = [{ t: `${level} workout`, c: zoneColour(score + 0.05) }]
-  const rb = bl.filter((b) => b.type === 'sprint').length
-  if (rb) tags.push({ t: `${rb} roadblock${rb > 1 ? 's' : ''}` })
+  if (rb) tags.push({ t: `${rb} ${o.bus ? 'roadblock' : 'sprint'}${rb > 1 ? 's' : ''}` })
   const has = (lo: number, hi: number, dur: number) =>
     bl.some((b) => {
       const m = mid(b)
@@ -33,13 +52,13 @@ export function planTags(p: Plan): { t: string; c?: string }[] {
   if (has(0.97, 1.1, 180)) tags.push({ t: 'threshold' })
   if (has(1.1, 9, 60)) tags.push({ t: 'VO2' })
   if (has(0.75, 0.84, 300)) tags.push({ t: 'tempo' })
-  if (avg < 0.7) tags.push({ t: 'endurance' })
-  if (bl.some((b) => b.type === 'free')) tags.push({ t: 'servo stop' })
-  return tags
+  if (avg < 0.7 && score < 0.7 && tags.length === 1) tags.push({ t: 'endurance' })
+  if (o.bus && bl.some((b) => b.type === 'free')) tags.push({ t: 'servo stop' })
+  return tags.filter((x, i) => !i || !o.inGroup || TAG_GOAL[x.t] !== p.goal)
 }
 
-export const tagEls = (p: Plan) =>
-  planTags(p).map((x, i) =>
+export const tagEls = (p: Plan, o?: TagOpts) =>
+  planTags(p, o).map((x, i) =>
     h('span', { class: `tag${i ? '' : ' lvl'}`, style: x.c ? `--c:${x.c}` : undefined }, x.t),
   )
 
@@ -67,8 +86,8 @@ const GOALS = [
 
 export interface PickerOpts {
   plan: string
-  /** Which group sits on top. */
-  first?: 'bus' | 'workout'
+  /** The crew game: Zombie Bus puts bus runs on top, a Watch Party leaves them out. Solo has them last. */
+  game?: 'bus' | 'watch'
   /** Show imported workouts and the import button (solo only). Needs the rider's FTP for .erg files. */
   mineFtp?: number
   onChange(plan: string): void
@@ -91,7 +110,7 @@ export function planPicker(o: PickerOpts) {
         h('span', { class: 'dur' }, minsLabel(p.blocks)),
       ),
       h('p', {}, p.desc ?? ''),
-      h('div', { class: 'tags' }, ...tagEls(p)),
+      h('div', { class: 'tags' }, ...tagEls(p, { bus: o.game === 'bus', inGroup: true })),
       h('span', { class: 'tick' }, '✓'),
     )
     cards.set(id, el)
@@ -118,7 +137,7 @@ export function planPicker(o: PickerOpts) {
   const ids = PLANS.filter((p) => p.goal !== 'test' && !isMine(p.id)).map((p) => p.id)
   const goalOf = (id: string) =>
     isMine(id) ? 'mine' : (PLANS.find((p) => p.id === id)?.goal ?? 'endurance')
-  const order = o.first === 'workout' ? [...GOALS.slice(1), GOALS[0]] : GOALS
+  const order = o.game === 'bus' ? GOALS : o.game ? GOALS.slice(1) : [...GOALS.slice(1), GOALS[0]]
   const groups = new Map(
     order.map(
       ([g, title]) =>
@@ -131,7 +150,8 @@ export function planPicker(o: PickerOpts) {
         ] as const,
     ),
   )
-  let filter = goalOf(plan) === 'mine' ? 'all' : goalOf(plan)
+  const shown = (g: string) => (groups.has(g as never) ? g : 'all')
+  let filter = shown(goalOf(plan))
   const filterChips = h(
     'div',
     { class: 'chips', role: 'radiogroup', 'aria-label': 'Goal' },
@@ -229,7 +249,7 @@ export function planPicker(o: PickerOpts) {
   return Object.assign(el, {
     set(id: string) {
       if (id === plan) return
-      if (id !== plan && goalOf(id) !== 'mine' && filter !== 'all') filter = goalOf(id)
+      if (filter !== 'all') filter = shown(goalOf(id))
       plan = id
       showGroups()
       paint()

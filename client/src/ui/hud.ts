@@ -205,7 +205,11 @@ export function makeHud(onTier: (t: Tier) => void, onQuit: () => void, o: HudOpt
     /** Per-frame update from the plan clock (server tick or local). */
     frame(f: Frame | null, live: Live, total: number, ev?: string) {
       if (!f) return
-      const e = ev ?? (f.type === 'sprint' ? 'roadblock' : (f.event ?? 'longhaul'))
+      // A watch party has no bus: its blocks go by their own names, with no event cards.
+      const e =
+        o.game === 'watch'
+          ? ''
+          : (ev ?? (f.type === 'sprint' ? 'roadblock' : (f.event ?? 'longhaul')))
       root.classList.remove('pre')
       fit()
       setPower(f, live)
@@ -217,7 +221,7 @@ export function makeHud(onTier: (t: Tier) => void, onQuit: () => void, o: HudOpt
         lastI = f.i
         if (f.type === 'sprint')
           sp.splash('sp-go', 'SPRINT!', 'ERG off. Everything you have!', 1600, 2)
-        else {
+        else if (e) {
           const s = eventOf(e)
           sp.splash(
             'sp-title',
