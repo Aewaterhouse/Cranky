@@ -68,7 +68,6 @@ export const CFG = {
   /** Weekly streak: a freeze forgives one missed week; one is earned every `freezeEvery` weeks, up to `freezeMax`. */
   streak: { freezeEvery: 4, freezeMax: 2 },
   /** Rider Overview: kJ per meat pie and per Tim Tam (a kJ at the pedals is about a kcal burned). */
-  funStats: { pieKj: 420, timTamKj: 95 },
   /** Riding now: a riding client tells the server what it is on this often. */
   presence: { beatMs: 12000 },
   /** Rider level: XP is kJ plus `perRide` a ride; level n starts at base × (n − 1)². */

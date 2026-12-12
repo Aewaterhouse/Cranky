@@ -45,7 +45,7 @@ export const STATES: Record<string, LL> = {
   QLD: [144.5, -23],
   NSW: [146.5, -32.3],
   VIC: [143.8, -37.1],
-  TAS: [146.6, -42.3],
+  TAS: [143.4, -42.2],
 }
 /** Where each bundled route starts (`tests/passport.test.ts` fails if a pack moves or a new route is missing). */
 export const ROUTE_AT: Record<string, LL> = {

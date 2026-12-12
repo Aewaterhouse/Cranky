@@ -36,9 +36,7 @@ type Row = GroupSummary['riders'][number]
 /** The bus's tiles after distance and its own table column. */
 export const BUS_VIEW = {
   tiles: (g: GroupSummary) => [
-    g.armour <= 0
-      ? tile('Armour', 'Wrecked, but home')
-      : tile('Armour', String(Math.round(g.armour))),
+    tile('Armour', g.armour <= 0 ? 'Wrecked' : String(Math.round(g.armour))),
     tile('Sync', `${Math.round(g.syncPct)}%`),
   ],
   col: 'Falls',

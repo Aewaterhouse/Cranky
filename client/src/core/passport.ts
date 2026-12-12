@@ -73,15 +73,15 @@ export function passportBadges(p: Profile, routes: RouteSummary[]): Def[] {
   const [r1, r2] = P.repeatTiers
   // prettier-ignore
   return [
-    ['pp1', 'First Stamp', 'Finish any bundled route. The passport has to start somewhere.', 'P1', 'bronze', done.length >= 1, firsts[0]],
-    ['pp5', 'Frequent Flyer', 'Finish five different routes. Still no lounge access.', 'P5', 'silver', done.length >= 5, firsts[4]],
-    ['ppStates', 'Interstate Incident', `Finish a route in every state on the map (${states.length}). Mind the fruit fly bins.`, 'AUS', 'silver', states.length > 0 && states.every((s) => stateDone.has(s)), undefined],
-    ['ppBris', 'All of Brisbane', 'Finish every Brisbane route. The river is still brown.', 'BNE', 'silver', all(brisbane), undefined],
-    ['ppAll', 'Grand Tour', 'Finish every route in the passport. Go outside, perhaps.', 'ALL', 'gold', all(routes), undefined],
-    ['ppRep1', `Regular at ${most >= r1 ? haunt : 'the local'}`, `Finish one route ${r1} times. They know your order.`, `×${r1}`, 'bronze', most >= r1, undefined],
-    ['ppRep2', `Part of the furniture at ${most >= r2 ? haunt : 'the local'}`, `Finish one route ${r2} times. Council may fit a plaque.`, `×${r2}`, 'silver', most >= r2, undefined],
-    ['ppVert1', `Hill Regular: ${vert >= v1 ? hill : 'one hill'}`, `Climb ${v1.toLocaleString('en-AU')} m in total on one route.`, '2k', 'bronze', vert >= v1, undefined],
-    ['ppVert2', `Base Camp ${vert >= v2 ? hill : ''}`.trim(), `Climb ${v2.toLocaleString('en-AU')} m in total on one route: half an Everest, none of the frostbite.`, '½E', 'silver', vert >= v2, undefined],
-    ['ppVert3', `Everested ${vert >= v3 ? hill : 'something'}`, `Climb ${v3.toLocaleString('en-AU')} m in total on one route. Took a while. Still counts.`, 'EV', 'gold', vert >= v3, undefined],
+    ['pp1', 'First Stamp', 'Finish any route', 'P1', 'bronze', done.length >= 1, firsts[0]],
+    ['pp5', 'Frequent Flyer', 'Finish five different routes', 'P5', 'silver', done.length >= 5, firsts[4]],
+    ['ppStates', 'Interstate Incident', `Finish a route in every state on the map (${states.length})`, 'AUS', 'silver', states.length > 0 && states.every((s) => stateDone.has(s)), undefined],
+    ['ppBris', 'All of Brisbane', 'Finish every Brisbane route', 'BNE', 'silver', all(brisbane), undefined],
+    ['ppAll', 'Grand Tour', 'Finish every route in the passport', 'ALL', 'gold', all(routes), undefined],
+    ['ppRep1', `Regular at ${most >= r1 ? haunt : 'the local'}`, `Finish one route ${r1} times`, `×${r1}`, 'bronze', most >= r1, undefined],
+    ['ppRep2', `Part of the furniture at ${most >= r2 ? haunt : 'the local'}`, `Finish one route ${r2} times`, `×${r2}`, 'silver', most >= r2, undefined],
+    ['ppVert1', `Hill Regular: ${vert >= v1 ? hill : 'one hill'}`, `Climb ${v1.toLocaleString('en-AU')} m in total on one route`, '2k', 'bronze', vert >= v1, undefined],
+    ['ppVert2', `Base Camp ${vert >= v2 ? hill : ''}`.trim(), `Climb ${v2.toLocaleString('en-AU')} m in total on one route`, '½E', 'silver', vert >= v2, undefined],
+    ['ppVert3', `Everested ${vert >= v3 ? hill : 'something'}`, `Climb ${v3.toLocaleString('en-AU')} m in total on one route`, 'EV', 'gold', vert >= v3, undefined],
   ]
 }

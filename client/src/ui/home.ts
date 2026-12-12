@@ -112,7 +112,7 @@ function busCard(r: Room, act: HomeActions) {
           title: 'Watch on this screen',
           onclick: () => watch(r.code),
         },
-        full ? 'Full · Watch' : '📺 Watch',
+        full ? 'Full · Watch' : '🖥️ Watch',
       ),
     ),
   )
@@ -168,7 +168,9 @@ export function rideTab(p: Profile, act: HomeActions) {
           )
         : '',
     )
-    now.replaceChildren(...ridingNow(riding))
+    // A rider on a live crew ride can be watched from their row.
+    const live = new Set(rooms?.map((r) => r.code))
+    now.replaceChildren(...ridingNow(riding, (c) => live.has(c), act.watch))
     if (!rooms) return list.replaceChildren(h('p', { class: 'dim' }, 'Looking for buses…'))
     list.replaceChildren(
       ...(rooms.length || riding.length
@@ -207,12 +209,24 @@ export function rideTab(p: Profile, act: HomeActions) {
       sessionStorage.getItem('zombiebus.code') ??
       '',
   })
+  const tvBtn = h(
+    'button',
+    {
+      type: 'button',
+      class: 'ghost tv-btn',
+      title: 'Show a crew ride on the telly: type its code first',
+      disabled: code.value.trim().length !== 4,
+    },
+    '🖥️ Watch on TV',
+  )
+  code.addEventListener('input', () => (tvBtn.disabled = code.value.trim().length !== 4))
   const withCode = (go: (c: string) => void) => (e: Event) => {
     e.preventDefault()
     const c = code.value.trim().toUpperCase()
     if (c.length === 4) go(c)
     else code.focus()
   }
+  tvBtn.onclick = withCode(act.watch)
   // Check the code before asking for a trainer, so a typo is caught straight away and the letters stay put.
   const joinCode = withCode((c) =>
     api(`/api/rooms/${c}`).then(
@@ -281,16 +295,7 @@ export function rideTab(p: Profile, act: HomeActions) {
             h('span', {}, 'Code'),
             code,
             h('button', {}, 'Join'),
-            h(
-              'button',
-              {
-                type: 'button',
-                class: 'ghost',
-                title: 'Show a crew ride on the telly: type its code, then tap here',
-                onclick: withCode(act.watch),
-              },
-              '📺 Watch on a TV',
-            ),
+            tvBtn,
           ),
         ),
       ),

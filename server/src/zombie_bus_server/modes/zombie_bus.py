@@ -256,10 +256,13 @@ class ZombieBus(Boosts, BusView, Servo, CrewPlay, CrewGame):
         cads = [r.cad for r in active if r.cad >= C.SYNC_MIN_CADENCE]
         self.ticks += 1
         self.sync = len(active) >= 2 and len(cads) == len(active)
+        # A rider's sync share counts every tick of the ride, as the crew's does, so neither reads higher by
+        # leaving out the ticks nobody could be in sync.
+        for r in active:
+            r.sync_n += 1
         if self.sync:
             med = statistics.median(cads)
             for r in active:
-                r.sync_n += 1
                 r.sync_hits += abs(r.cad - med) <= C.SYNC_RPM
             self.sync = all(abs(c - med) <= C.SYNC_RPM for c in cads)
         self.sync_ticks += self.sync

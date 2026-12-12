@@ -46,6 +46,8 @@ export interface Profile {
   /** All-time real bests by duration. */
   allTime: Bests
   rides: RideRecord[]
+  /** Has ridden on the simulator: test rides count nowhere, but the rider is no longer new. */
+  rodeTest?: boolean
   stats: {
     rides: number
     secs: number

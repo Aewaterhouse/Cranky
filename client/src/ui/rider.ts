@@ -1,6 +1,5 @@
 import { portrait } from './portrait'
 import { monthWrap } from '../core/wrap'
-import { CFG } from '../config'
 import { level, liveStreak, type Profile } from '../core/curve'
 import { stickBadges } from '../core/badges'
 import { saveProfile } from '../core/profile'
@@ -31,7 +30,7 @@ export const openRiderSettings = () => (sub = 'settings')
 const panel = (title: string, ...kids: (Node | string)[]) =>
   h('section', { class: 'panel' }, h('h2', { class: 'label' }, title), ...kids)
 
-function overview(p: Profile, toHistory: () => void) {
+function overview(p: Profile, openRide: (n: number) => void) {
   if (stickBadges(p)) saveProfile(p)
   const s = p.stats
   const stat = (v: string | number, l: string) =>
@@ -50,25 +49,14 @@ function overview(p: Profile, toHistory: () => void) {
       stat(liveStreak(p), 'week streak'),
     ),
     wrapCard(p),
-    // A kJ of work at the pedals is about a kilocalorie burned: in pies and Tim Tams.
-    s.kj >= CFG.funStats.pieKj
-      ? h(
-          'p',
-          { class: 'dim fun-stats' },
-          `That is about ${Math.round(s.kj / CFG.funStats.pieKj).toLocaleString('en-AU')} meat pies, or ${Math.round(s.kj / CFG.funStats.timTamKj).toLocaleString('en-AU')} Tim Tams, burned off.`,
-        )
-      : '',
     h(
       'div',
       { class: 'cols' },
       panel('Time in zone', zoneBar(s.zones)),
-      panel(
-        'Recent rides',
-        history(p),
-        h('button', { class: 'link', onclick: toHistory }, 'Open any ride in History →'),
-      ),
+      panel('Recent rides', history(openRide)),
     ),
-    badgeGrid(p),
+    // The passport's badges live on the Passport tab.
+    badgeGrid(p, 'Badges', (b) => !b.id.startsWith('pp')),
   )
 }
 
@@ -130,6 +118,8 @@ export function riderTab(p: Profile) {
       ),
     )
   const body = h('div', { class: 'rider-body' })
+  // A ride picked on Overview, for History to open.
+  let ride: number | undefined
   const nav = h('nav', { class: 'subtabs', role: 'tablist' })
   const root = h('div', { class: 'rider' }, head(), nav, body)
   const draw = () => {
@@ -143,14 +133,15 @@ export function riderTab(p: Profile) {
       ),
     )
     const views: Record<Sub, () => Node> = {
-      overview: () => overview(p, () => ((sub = 'history'), draw())),
+      overview: () => overview(p, (n) => ((sub = 'history'), (ride = n), draw())),
       power: () => h('div', {}, powerTab(p), prTimelinePanel(p)),
-      history: () => historyTab(p),
+      history: () => historyTab(p, ride),
       passport: () => (stickBadges(p) && saveProfile(p), passportTab(p)),
       body: () => bodyCreator(p),
       settings: () => riderSettings(p, () => root.firstElementChild!.replaceWith(head())),
     }
     body.replaceChildren(views[sub]())
+    ride = undefined
   }
   draw()
   return root

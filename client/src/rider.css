@@ -248,6 +248,11 @@ button.hl-row:hover {
 .ride-detail .res-actions {
   margin-top: 16px;
 }
+.rd-json {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 13px;
+}
 button.danger {
   color: var(--bad);
   border-color: var(--bad);
@@ -367,6 +372,16 @@ button.danger {
 .chip.on {
   color: #111;
   background: var(--c);
+}
+.seg.durs {
+  grid-template-columns: repeat(4, auto);
+}
+.seg.durs button {
+  white-space: nowrap;
+  padding-inline: 14px;
+}
+table.board {
+  max-width: 420px;
 }
 .board tr.me {
   color: var(--acc);

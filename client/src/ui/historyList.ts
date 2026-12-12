@@ -105,7 +105,7 @@ function waiting(rider: string) {
 }
 
 /** History tab: every ride, newest first; a click opens the full ride. */
-export function historyTab(p: Profile) {
+export function historyTab(p: Profile, open?: number) {
   const box = h('section', { class: 'panel' })
   const showList = () => {
     box.replaceChildren(h('h2', { class: 'label' }, 'Rides'), h('p', { class: 'dim' }, 'Loading…'))
@@ -143,6 +143,7 @@ export function historyTab(p: Profile) {
           ),
       )
   }
-  showList()
+  if (open == null) showList()
+  else box.replaceChildren(rideDetail(p, open, showList))
   return box
 }

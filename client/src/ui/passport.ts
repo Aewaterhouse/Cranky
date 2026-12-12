@@ -8,6 +8,7 @@ import {
   STATES,
   TASMANIA,
   mapXY,
+  kmBetween,
   spread,
 } from '../core/ausMap'
 import type { Profile } from '../core/curve'
@@ -19,7 +20,6 @@ import { openLeaderboards } from './leaderboards'
 import { badgeGrid } from './riderBadges'
 import { svgEl } from './svg'
 import { UNIT } from './units'
-import { weekCard } from './weekCard'
 
 const line = (pts: [number, number][], close = false) =>
   pts
@@ -48,11 +48,43 @@ function ausMap(stamps: Record<string, Stamp>) {
       return svgEl('text', { x, y, class: 'state' }, s)
     }),
   )
-  const routes = ROUTE_INDEX.filter((r) => ROUTE_AT[r.id])
-  const home = routes.map((r) => mapXY(ROUTE_AT[r.id]))
-  const at = spread(home, CFG.passport.dotGap)
+  const P = CFG.passport
+  const gap = P.dotGap
+  const bris = P.brisbane.at as [number, number]
+  const near = (id: string) => kmBetween(ROUTE_AT[id], bris) <= P.inset.km
+  const all = ROUTE_INDEX.filter((r) => ROUTE_AT[r.id])
+  const city = all.filter((r) => near(r.id))
+  const rest = all.filter((r) => !near(r.id))
+  const home = rest.map((r) => mapXY(ROUTE_AT[r.id]))
+  // Brisbane's routes are a few kilometres apart: they get a zoomed-in box of their own.
+  const [bx, by] = mapXY(bris)
+  const inCity = spread(
+    city.map((r) => {
+      const [x, y] = mapXY(ROUTE_AT[r.id])
+      return [P.inset.at[0] + (x - bx) * P.inset.zoom, P.inset.at[1] + (y - by) * P.inset.zoom]
+    }),
+    gap,
+  )
+  const xs = inCity.map((q) => q[0])
+  const ys = inCity.map((q) => q[1])
+  const width = Math.max(64, Math.max(...xs) - Math.min(...xs) + 2 * gap)
+  const box = {
+    x: (Math.max(...xs) + Math.min(...xs) - width) / 2,
+    y: Math.min(...ys) - gap - 6,
+    width,
+    height: Math.max(...ys) - Math.min(...ys) + 2 * gap + 6,
+  }
+  const routes = [...rest, ...city]
+  const at = [...spread(home, gap), ...inCity]
+  if (city.length)
+    svg.append(
+      svgEl('line', { x1: bx, y1: by, x2: box.x, y2: box.y + box.height, class: 'lead' }),
+      svgEl('circle', { cx: bx, cy: by, r: 1.6, class: 'bris' }),
+      svgEl('rect', { ...box, rx: 6, class: 'inset' }),
+      svgEl('text', { x: box.x + width / 2, y: box.y + 10, class: 'state' }, 'Brisbane'),
+    )
   // Leader lines first, so every dot sits on top of every line.
-  routes.forEach((_, i) =>
+  rest.forEach((_, i) =>
     svg.append(
       svgEl('line', { x1: home[i][0], y1: home[i][1], x2: at[i][0], y2: at[i][1], class: 'lead' }),
     ),
@@ -78,7 +110,7 @@ function ausMap(stamps: Record<string, Stamp>) {
   return svg
 }
 
-/** Route passport: where you have ridden, how often, how fast and how far up, with this week's goals and the badges. */
+/** Route passport: where you have ridden, how often, how fast and how far up, and its badges. */
 export function passportTab(p: Profile) {
   const stamps = p.passport ?? {}
   const done = ROUTE_INDEX.filter((r) => stamps[r.id]?.n)
@@ -87,7 +119,6 @@ export function passportTab(p: Profile) {
   return h(
     'div',
     { class: 'passport' },
-    weekCard(p),
     h(
       'section',
       { class: 'panel' },

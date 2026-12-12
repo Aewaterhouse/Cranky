@@ -570,12 +570,29 @@
 }
 .hrow {
   display: grid;
-  grid-template-columns: 1.2fr 1fr 0.8fr 1fr 1fr 1fr;
+  grid-template-columns: 4.5em 1fr 4.5em 4.5em 3em;
+  width: 100%;
+  align-items: center;
+  text-align: left;
+  background: none;
+  border-radius: 0;
+  border-width: 1px 0 0;
+  color: inherit;
+  font-weight: inherit;
   gap: 6px;
   padding: 8px 0;
   border-top: 1px solid var(--line);
   font-variant-numeric: tabular-nums;
   font-size: 0.9rem;
+}
+.hrow .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left !important;
+}
+button.hrow:hover {
+  background: var(--bg2);
 }
 .hrow span:not(:first-child) {
   text-align: right;
