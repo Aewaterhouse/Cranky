@@ -21,7 +21,7 @@ export function hello(p: Profile, act: HomeActions) {
         'span',
         {},
         h('b', {}, `G'day ${p.name}.`),
-        h('small', {}, "Only test rides so far. They don't count towards your stats."),
+        h('small', {}, "Only test rides so far."),
       ),
     )
   if (!last)
