@@ -1029,3 +1029,4 @@ Phase B2 item 3: the solo workout player and the Zombie Bus ride now read like t
 - Move to… offers the session's week and the next one, within the plan.
 - No auto "Rode outside" from intervals.icu or Strava: the client only has the rider's own Cranky rides and today's planned intervals.icu workout, so it would need a new API call.
 - The driver gets the wheel back (2026-12-13): a crew room remembers who made it (`owner`). A dropout still hands the wheel to the next connected rider, but when the maker rejoins they drive again. Before, a Wi-Fi blip mid-ride left the maker a passenger for good, so they could not switch to Watch Party or start the next ride.
+- Watch Party captions off (2026-12-13): a YouTube video's default captions sat in the strip the player crops at the bottom, half hidden behind Add a video. The player unloads YouTube's captions module; riders cannot reach YouTube's own controls to turn them back on anyway.

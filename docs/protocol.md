@@ -80,7 +80,7 @@ All messages are JSON objects with a `t` field. Times are seconds of session tim
 
 `join` and `data` (bus and road rooms alike) may carry `sim: true`: the rider is on the simulated trainer, a test rider. In the lobby the join's value is the trainer now; once riding it only sticks. Lobby riders carry `sim`, and the `end` summary marks a test rider's row `test: true`. Test riders count for nothing: the ladder, crew best, campaign, titles and Discord see the result without them, and nothing at all when no real rider rode. A saved ride (`POST /api/rides`) carries `test: true` when the simulator was used; it is kept but counted nowhere.
 
-When the host drops out the next connected rider drives; the rider who made the room takes the wheel back when they rejoin.
+When the host drops out (bus and road rooms alike) the next connected rider takes over; the rider who made the room takes it back when they rejoin.
 
 The crew games are Zombie Bus and Watch Party (the others went on 17/11/2026); the lobby carries `game: 'bus' | 'watch'`. The host's `{t:'game', game}` switches it outside a ride; any other id gets `error` "That game has gone. Zombie Bus is the crew game now." and the room keeps its game. A saved room of a game that has gone comes back as an empty bus lobby.
 

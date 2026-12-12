@@ -62,10 +62,17 @@ export const tagEls = (p: Plan, o?: TagOpts) =>
     h('span', { class: `tag${i ? '' : ' lvl'}`, style: x.c ? `--c:${x.c}` : undefined }, x.t),
   )
 
-/** Watts for the plan's biggest block, e.g. "228–252 W". */
+/** Watts for the plan's main effort, e.g. "228–252 W": the target block that weighs most
+ *  once its repeats are added up, with hard time counting for more (fourth power, like NP). */
 export function mainWatts(p: Plan, tier: Tier, ftp: number) {
-  const long = p.blocks.filter((b) => mid(b) != null && b.dur >= 180)
-  const b = long.sort((x, y) => mid(y)! * y.dur - mid(x)! * x.dur)[0]
+  if (p.goal === 'sprint' && p.blocks.some((b) => b.type === 'sprint')) return 'All out'
+  const load = new Map<string, { b: Block; w: number }>()
+  for (const b of p.blocks.filter((b) => mid(b) != null)) {
+    const k = JSON.stringify([b.type, b.pct, b.step])
+    const e = load.get(k) ?? { b, w: 0 }
+    load.set(k, { b: e.b, w: e.w + mid(b)! ** 4 * b.dur })
+  }
+  const b = [...load.values()].sort((x, y) => y.w - x.w)[0]?.b
   if (!b) return '–'
   const at = b.type === 'ramp' ? [0, b.dur] : b.type === 'over-under' ? [0, b.step!] : [0]
   const w = at.map((s) => Math.round(blockTarget(b, tier, s)! * ftp))

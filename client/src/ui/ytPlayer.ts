@@ -13,6 +13,7 @@ interface YtPlayer {
   getVideoData?(): { title?: string }
   getVolume(): number
   setVolume(v: number): void
+  unloadModule?(m: string): void
   destroy(): void
 }
 interface YtNs {
@@ -53,6 +54,7 @@ export function ytPlayer(host: HTMLElement, onError: (code: number) => void = ()
   let restore = 100
   const slot = document.createElement('div')
   host.append(slot)
+  const noCaptions = () => ['captions', 'cc'].forEach((m) => p?.unloadModule?.(m))
   void loadApi().then((YT) => {
     p = new YT.Player(slot, {
       host: 'https://www.youtube-nocookie.com',
@@ -69,7 +71,12 @@ export function ytPlayer(host: HTMLElement, onError: (code: number) => void = ()
         modestbranding: 1,
         cc_load_policy: 0,
       },
-      events: { onError: (e: { data: number }) => onError(e.data) },
+      events: {
+        onError: (e: { data: number }) => onError(e.data),
+        // cc_load_policy 0 does not stop a video's own default captions, and they sit in the cropped strip.
+        onApiChange: noCaptions,
+        onStateChange: noCaptions,
+      },
     })
   })
   return {
