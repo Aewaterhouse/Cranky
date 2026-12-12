@@ -248,5 +248,7 @@ export const ROAD_CFG = {
     bannerS: 4,
     /** Picking a crit on a loop sets at least this many laps. */
     critLaps: 8,
+    /** The home screen's Race card: a race on this route, with this many bots on the line. */
+    race: { route: 'nundah-crit', bots: 7 },
   },
 }

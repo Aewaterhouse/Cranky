@@ -8,6 +8,7 @@ import { clearSnap, loadSnap, rememberedBus, soloKey, type SoloSnap } from '../c
 import type { Profile } from '../core/curve'
 import type { Route } from '../core/route'
 import type { Plan } from '../types'
+import type { RoadGame } from '../net/protocol'
 import { avatar, fmt, h } from './dom'
 import { toast } from './toast'
 import { freeRideSetup } from './freeRideSetup'
@@ -25,7 +26,7 @@ export interface HomeActions {
   /** `ghosts` are the best efforts picked to ride along. */
   freeRide(route: Route, ghosts?: GhostSpec[]): void
   /** Make a group-ride room on a bundled route. Joining one by code is `join`. */
-  groupRide(route: string, laps: number): void
+  groupRide(route: string, laps: number, game?: RoadGame): void
   resume(snap: SoloSnap): void
   /** Opens a new Zombie Bus room. */
   create(): void
@@ -240,6 +241,9 @@ export function rideTab(p: Profile, act: HomeActions) {
         { class: 'home-games home-modes' },
         mode('🏔️', 'Free ride', 'Real roads, solo or with the crew', () =>
           open(freeRideSetup(p, act, home)),
+        ),
+        mode('🏁', 'Race', 'Mates or bots', () =>
+          needTrainer(() => act.groupRide(CFG.road.race.route, CFG.road.critLaps, 'race'))(),
         ),
         mode('🚴', 'Solo workout', 'A structured workout on ERG', () =>
           open(soloSetup(p, act, home)),

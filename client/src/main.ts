@@ -46,9 +46,9 @@ function home(p: Profile = profile) {
       keepAwake(true),
       runFreeRide(r, profile, currentTrainer()!, home, undefined, ghosts)
     ),
-    groupRide: (route, laps) => (
+    groupRide: (route, laps, game) => (
       keepAwake(true),
-      groupRide(null, { route, laps }, profile, currentTrainer()!, home)
+      groupRide(null, { route, laps, game }, profile, currentTrainer()!, home)
     ),
     resume: (s) => (keepAwake(true), runDrill(s.plan, profile, currentTrainer()!, home, s)),
     create: () => (keepAwake(true), crew(null, profile, currentTrainer()!, home)),

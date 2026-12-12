@@ -5,7 +5,8 @@ import type { Profile } from '../../core/curve'
 import { withLaps } from '../../core/route'
 import { loadRoute } from '../../core/routeLibrary'
 import { forgetBus, rememberBus } from '../../core/snapshot'
-import type { RoadLobby, RoadMsg } from '../../net/protocol'
+import { CFG } from '../../config'
+import type { RoadGame, RoadLobby, RoadMsg } from '../../net/protocol'
 import { WsClient } from '../../net/wsClient'
 import { h, show } from '../../ui/dom'
 import { roadLobbyView } from '../../ui/roadLobby'
@@ -20,6 +21,8 @@ import { RoadLink } from './roadLink'
 export interface GroupSetup {
   route: string
   laps: number
+  /** A race from the home screen's Race card: that game, with bots on the line. */
+  game?: RoadGame
 }
 
 /**
@@ -66,7 +69,11 @@ export async function groupRide(
       look: profile.look,
       sim: usesSim(trainer),
     })
-    if (pending) net.send({ t: 'road', ...pending, style: 'social' })
+    if (pending) {
+      const race = !!pending.game && pending.game !== 'ride'
+      net.send({ t: 'road', ...pending, style: race ? 'race' : 'social' })
+      if (race) net.send({ t: 'bots', n: CFG.road.race.bots })
+    }
     pending = null
   }
   const leave = (p: Profile = profile) => {
