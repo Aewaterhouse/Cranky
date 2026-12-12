@@ -184,6 +184,17 @@ Everything in free ride was built on a PC with no graphics driver, no speakers, 
 - [ ] An older ride (from before connecting) shows Upload to Strava in History, and uploads.
 - [ ] Disconnect in Settings: Cranky disappears from strava.com → Settings → My Apps.
 
+## intervals.icu
+Nothing to register or set on Railway: each rider pastes their own API key.
+- [ ] Rider → Settings → intervals.icu: "Your API key" opens intervals.icu Settings; under Developer Settings, copy the API key (generate one if there is none), paste it and tap Connect: it says "Connected as <your name>".
+- [ ] A wrong key says "intervals.icu didn't accept that key".
+- [ ] "Use my intervals.icu FTP and weight" fills FTP and Weight with intervals.icu's (the indoor FTP if you set one there).
+- [ ] Ride over 30 s: within a minute it is on intervals.icu as a Virtual Ride with the same title and description as on Strava, with power, HR, cadence (and the map and laps on a free ride).
+- [ ] History tags the ride "intervals.icu"; the ride shows View on intervals.icu, which opens the activity.
+- [ ] With Strava connected too, the results screen says "Posting to Strava and intervals.icu in 60 s"; Don't post keeps it off both.
+- [ ] An older ride shows Upload to intervals.icu and uploads. If intervals.icu already has it (synced from Strava or Garmin), check whether you get a duplicate: intervals.icu de-dupes identical files only.
+- [ ] Regenerate the API key on intervals.icu, ride again: History shows "intervals.icu: retry"; Connect again with the new key and Retry uploads it.
+
 ## Rider bodies on an iPad (Bluefy) and a phone
 - [ ] Rider → Body opens with your rider pedalling. One finger on the preview turns them; two fingers pinch to zoom; the page doesn't scroll or zoom while you do.
 - [ ] Every tab (Body, Skin, Hair, Face, Fun) works with a finger: sliders drag smoothly and the rider changes as you drag; pickers and colour dots are easy to hit.

@@ -1009,3 +1009,8 @@ Phase B2 item 3: the solo workout player and the Zombie Bus ride now read like t
 ## 2026-12-13 Workouts run as written
 - Owner: a workout is exactly what its name says. The length chips (15 to 90 min) rescaled a plan's first set, so "Sweet Spot 2x20" at 30 min became one 20 minute block under the same name. The chips, the client and server generators and the `minutes` field of `setup` and `lobby` are gone; short versions are their own workouts with honest names.
 - Owner: the Full / Medium / Easy effort tier is for Zombie Bus only. Solo workouts (picker, training plan, FTP and fatigue tests) always run at 100%; the in-ride tier menu is gone. The in-ride intensity stepper stays. The tier setting on the rider screen is now labelled for Zombie Bus.
+
+## 2026-12-13 intervals.icu sign-in
+- A personal API key per rider, not OAuth: OAuth needs the owner to apply for an app at intervals.icu/oauth/apply and wait for approval, and its default limit is 100 calls per rider per day. The key works today. The rider pastes only the key: athlete id `0` means the key's owner, so the server reads the real id and name from `GET /api/v1/athlete/0`. OAuth later only changes how `intervals.send` signs in (a bearer token) and the connect flow; intervals.icu has no refresh tokens.
+- One "Don't post" covers both services (the ride's `noStrava` flag).
+- The description has no postcard link (the postcard page only exists once the Strava upload is done).
