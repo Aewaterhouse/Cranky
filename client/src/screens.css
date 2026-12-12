@@ -150,6 +150,7 @@
 }
 .by-code button {
   padding: 8px 14px;
+  white-space: nowrap;
 }
 .solo {
   display: flex;
