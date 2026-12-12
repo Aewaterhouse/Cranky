@@ -193,9 +193,7 @@ export function curveChart(p: Profile, mates: CrewRider[] = []) {
       h(
         'span',
         { class: 'dim' },
-        p.weightKg
-          ? 'Hover or tap the chart for details.'
-          : 'Add your weight in Profile for W/kg.',
+        p.weightKg ? 'Hover or tap the chart for details.' : 'Add your weight in Profile for W/kg.',
       ),
       unit,
     ),

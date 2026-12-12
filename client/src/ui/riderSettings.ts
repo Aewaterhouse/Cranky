@@ -217,7 +217,10 @@ export function riderSettings(p: Profile, changed: () => void) {
   const histPanel = panel('FTP history', hist)
   const showHist = () => (histPanel.hidden = new Set(ftpSeries(p).map((q) => q.ftp)).size < 2)
   showHist()
-  const strava = panel('Strava', stravaPanel(() => strava.remove()))
+  const strava = panel(
+    'Strava',
+    stravaPanel(() => strava.remove()),
+  )
   const tiers = seg(
     TIERS.map((t) => [t, `${TIER_NAME[t]} · ${Math.round(CFG.tierFactor[t] * 100)}%`]),
     p.tier,
