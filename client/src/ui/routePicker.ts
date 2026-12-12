@@ -1,20 +1,11 @@
 import type { Profile } from '../core/curve'
 import { CFG } from '../config'
-import {
-  ROUTE_INDEX,
-  loadRoute,
-  difficulty,
-  estimateSeconds,
-  lengthClass,
-  type RouteSummary,
-} from '../core/routeLibrary'
+import { ROUTE_INDEX, loadRoute, estimateSeconds, type RouteSummary } from '../core/routeLibrary'
 import { keepShell, offlineCapable, offlineRoutes } from '../core/offline'
 import { featuredRoute } from '../core/weekly'
-import { h, seg } from './dom'
+import { h } from './dom'
 import { svgEl } from './svg'
 import { UNIT } from './units'
-
-const LENGTHS = { all: 'Any length', short: 'Short', medium: 'Medium', long: 'Long' }
 
 const hm = (s: number) =>
   `${Math.floor(s / 3600)}:${String(Math.round((s % 3600) / 60) % 60).padStart(2, '0')}`
@@ -77,119 +68,67 @@ function offlineTag(r: RouteSummary, repaint: () => void) {
   return b
 }
 
-function card(
-  p: Profile,
-  r: RouteSummary,
-  on: boolean,
-  pick: () => void,
-  feat: boolean,
-  repaint: () => void,
-) {
-  const power = p.ftp * CFG.freeRide.ftpFrac
-  const d = difficulty(r.gainM, r.avgGrade)
+/** One route as a row: name and region, the elevation profile, then distance, climb and a rough time. */
+function row(p: Profile, r: RouteSummary, on: boolean, pick: () => void, repaint: () => void) {
+  const feat = r.id === featuredRoute(ROUTE_INDEX)?.id
+  const pct = Math.round(CFG.freeRide.ftpFrac * 100)
+  const stat = (v: string, unit: string, title?: string) =>
+    h('span', { class: 'rr-stat', title }, h('b', {}, v), h('small', {}, unit))
   return h(
     'div',
-    { class: `route-card${on ? ' on' : ''}${feat ? ' feat' : ''}`, onclick: pick },
-    feat ? h('span', { class: 'feat-tag' }, 'Route of the week') : '',
-    h('b', {}, r.name),
-    h('span', { class: 'dim' }, r.region),
+    { class: `route-row${on ? ' on' : ''}`, onclick: pick },
+    h(
+      'span',
+      { class: 'rr-name' },
+      h('b', {}, r.name),
+      h('small', {}, r.region, feat ? h('span', { class: 'feat-tag' }, 'Route of the week') : ''),
+      offlineTag(r, repaint),
+    ),
     miniProfile(r.profile),
     h(
       'span',
-      { class: 'dim' },
-      `${UNIT.dist(r.km * 1000, r.km < 10 ? 1 : 0)}${r.loop ? ' lap' : ''} · ${UNIT.climb(r.gainM)} up${r.loop ? '' : ` · avg ${r.avgGrade}%`}`,
+      { class: 'rr-stats' },
+      stat(UNIT.dist(r.km * 1000, r.km < 10 ? 1 : 0), r.loop ? 'lap' : 'distance'),
+      stat(UNIT.climb(r.gainM), 'climb'),
+      stat(
+        hm(estimateSeconds(r.km, r.gainM, p.ftp * CFG.freeRide.ftpFrac, p.weightKg)),
+        'h',
+        `Rough time at ${pct}% FTP`,
+      ),
     ),
-    h(
-      'span',
-      { class: 'dim', title: 'Difficulty from climb and steepness' },
-      `${'●'.repeat(d)}${'○'.repeat(5 - d)}`,
-    ),
-    h(
-      'span',
-      { class: 'dim' },
-      `About ${hm(estimateSeconds(r.km, r.gainM, power, p.weightKg))} h at ${Math.round(CFG.freeRide.ftpFrac * 100)}% FTP`,
-    ),
-    offlineTag(r, repaint),
   )
 }
 
-/** Bundled route cards with state and length filters. `pick` lazy-loads the chosen pack. */
+/** The finished (baked) routes as a list, with the rough ones folded under "More routes". `pick` lazy-loads a pack. */
 export function routePicker(
   p: Profile,
   selected: () => string | undefined,
   pick: (r: RouteSummary) => void,
 ) {
-  let state = 'all'
-  let len = 'all'
   const list = h('div', {})
-  const feat = featuredRoute(ROUTE_INDEX)?.id
-  const paint = () => {
-    const shown = ROUTE_INDEX.filter(
-      (r) =>
-        (state === 'all' || r.region === state) && (len === 'all' || lengthClass(r.km) === len),
+  const rows = (rs: RouteSummary[]) =>
+    h(
+      'div',
+      { class: 'route-list' },
+      ...rs.map((r) => row(p, r, r.id === selected(), () => pick(r), paint)),
     )
+  function paint() {
+    const baked = ROUTE_INDEX.filter((r) => r.baked)
     // The crew's own recordings first, then the routes drawn from map data.
-    const section = (title: string, note: string, rs: RouteSummary[]) =>
-      rs.length
-        ? [
-            h('h3', { class: 'route-sec' }, title, h('span', { class: 'dim' }, note)),
-            h(
-              'div',
-              { class: 'route-grid' },
-              ...rs.map((r) =>
-                card(p, r, r.id === selected(), () => pick(r), r.id === feat, paint),
-              ),
-            ),
-          ]
-        : []
-    // Finished routes first; the older runtime-built worlds wait under "More routes (rough)".
-    const rough = shown.filter((r) => !r.baked)
+    const rough = ROUTE_INDEX.filter((r) => !r.baked).sort((a, b) => +!!b.real - +!!a.real)
     const more = h(
       'details',
       { class: 'route-more' },
-      h('summary', { class: 'route-sec' }, 'More routes (rough)'),
-      ...section(
-        'Real rides',
-        "Cut from the crew's own recordings",
-        rough.filter((r) => r.real),
-      ),
-      ...section(
-        'Classic climbs and roads',
-        'Built from map data',
-        rough.filter((r) => !r.real),
-      ),
+      h('summary', {}, 'More routes'),
+      rows(rough),
     ) as HTMLDetailsElement
-    more.open = rough.some((r) => r.id === selected()) || !shown.some((r) => r.baked)
+    more.open = rough.some((r) => r.id === selected()) || !baked.length
     list.replaceChildren(
-      ...(shown.length
-        ? [
-            ...section(
-              'Routes',
-              'Built in full detail, street by street',
-              shown.filter((r) => r.baked),
-            ),
-            ...(rough.length ? [more] : []),
-          ]
-        : [
-            h(
-              'p',
-              { class: 'dim' },
-              ROUTE_INDEX.length ? 'No routes match those filters.' : 'No bundled routes yet.',
-            ),
-          ]),
+      ...(ROUTE_INDEX.length
+        ? [rows(baked), rough.length ? more : '']
+        : [h('p', { class: 'dim' }, 'No routes yet.')]),
     )
   }
-  const states = [...new Set(ROUTE_INDEX.map((r) => r.region))].sort()
   paint()
-  const filters = ROUTE_INDEX.length
-    ? [
-        seg<string>(
-          [['all', 'All states'], ...states.map((s): [string, string] => [s, s])],
-          state,
-          (v) => ((state = v), paint()),
-        ),
-        seg<string>(Object.entries(LENGTHS), len, (v) => ((len = v), paint())),
-      ]
-    : []
-  return { el: h('div', {}, ...filters, list), paint }
+  return { el: list, paint }
 }

@@ -95,13 +95,7 @@ export function lobbyView(c: LobbyCtx) {
   ]
   const diffSeg = seg(DIFF, 'normal', (v) => c.difficulty(v), 'diff')
   const diffNote = h('span', { class: 'dim' })
-  const diffRow = h(
-    'div',
-    { class: 'bot-row' },
-    h('span', {}, '💀 Horde'),
-    diffSeg,
-    diffNote,
-  )
+  const diffRow = h('div', { class: 'bot-row' }, h('span', {}, '💀 Horde'), diffSeg, diffNote)
   const mutRow = h('div', { class: 'bot-row mut-row' })
   const camp = campaignRow(c.campaign)
   const info = GAMES.bus
