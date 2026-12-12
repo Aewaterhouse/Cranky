@@ -46,13 +46,13 @@ const GAMES: [RoadGame, string, string][] = [
 export function roadLobbyView(c: RoadLobbyCtx) {
   let l: RoadLobby | undefined
   const send = (
-    over: Partial<Pick<RoadLobby, 'route' | 'laps' | 'style' | 'together' | 'draft' | 'game'>>,
+    over: Partial<Pick<RoadLobby, 'route' | 'laps' | 'together' | 'draft' | 'game'>>,
   ) => {
     if (!l) return
     const next = { ...l, ...over }
-    // Picking a race makes it a race; changing the style resets keep-together to that style's usual setting.
+    // The game sets the style: Ride is social (kept together), every other game is a race.
     if (over.game) next.style = over.game === 'ride' ? 'social' : 'race'
-    const together = over.style || over.game ? next.style === 'social' : next.together
+    const together = over.game ? next.style === 'social' : next.together
     c.setup(
       next.route,
       next.laps,
@@ -108,15 +108,6 @@ export function roadLobbyView(c: RoadLobbyCtx) {
     'diff',
   )
   const gameNote = h('span', { class: 'dim' })
-  const styleSeg = seg<RoadStyle>(
-    [
-      ['social', 'Social'],
-      ['race', 'Race'],
-    ],
-    'social',
-    (style) => send({ style }),
-    'diff',
-  )
   const keep = h('input', { type: 'checkbox', onchange: () => send({ together: keep.checked }) })
   const keepRow = h('label', { class: 'bot-row' }, keep, h('span', {}, 'Keep together'))
   const draftSeg = seg<DraftLevel>(
@@ -148,7 +139,7 @@ export function roadLobbyView(c: RoadLobbyCtx) {
   let bots = 0
   const startSlot = h('div', { class: 'start-slot' })
   const title = h('span', {}, 'Group ride')
-  const hostOnly = [routeSel, lapRow, styleSeg, botRow, gameSeg]
+  const hostOnly = [routeSel, lapRow, botRow, gameSeg]
 
   const update = (m: RoadLobby) => {
     l = m
@@ -193,7 +184,6 @@ export function roadLobbyView(c: RoadLobbyCtx) {
     routeText.textContent = card?.name ?? m.route
     lapN.textContent = `${m.laps} ${m.laps === 1 ? 'lap' : 'laps'}`
     total.textContent = `${(m.distance / 1000).toFixed(1)} km in all`
-    styleSeg.set(m.style)
     const game = GAMES.find((g) => g[0] === (m.game ?? 'ride')) ?? GAMES[0]
     gameSeg.set(game[0])
     gameNote.textContent = isHost ? game[2] : `${game[1]}. ${game[2]}`
@@ -267,7 +257,6 @@ export function roadLobbyView(c: RoadLobbyCtx) {
           total,
           h('div', { class: 'bot-row' }, h('span', {}, 'Game'), gameSeg),
           gameNote,
-          h('div', { class: 'bot-row' }, h('span', {}, 'Style'), styleSeg),
           keepRow,
           h('div', { class: 'bot-row' }, h('span', {}, 'Drafting'), draftSeg, draftNote),
         ),
