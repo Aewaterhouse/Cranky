@@ -12,6 +12,7 @@ from fastapi import WebSocket
 from . import bots, discord, room_handle, room_tick
 from . import config as C
 from .modes.common import counted, mark_test
+from .modes.watch import Watch
 from .modes.zombie_bus import ZombieBus, roll_weather, weekly_mutator
 from .plan import expand, load_plans, total
 from .rider import Rider
@@ -20,7 +21,7 @@ if TYPE_CHECKING:
     from .store import Store
 
 __all__ = ["MODES", "Rider", "Room"]
-MODES = {"bus": ZombieBus}
+MODES: dict[str, type[ZombieBus] | type[Watch]] = {"bus": ZombieBus, "watch": Watch}
 
 
 class Room:
@@ -108,7 +109,8 @@ class Room:
         room.campaign = d.get("campaign", False)
         room.trainers = d.get("trainers", "choose")
         room.riders = {x["id"]: Rider.from_dict(x) for x in d["riders"]}
-        room.mode = ZombieBus.from_dict(d["mode"])
+        room.game = d.get("game", "bus")
+        room.mode = MODES[room.game].from_dict(d["mode"])
         room.paused = room.state == "running"
         for r in room.riders.values():
             r.connected = r.bot
@@ -132,11 +134,11 @@ class Room:
             "host": self.host,
             "state": self.state,
             "plan": self.plan,
-            "mutator": weekly_mutator() if self.difficulty != "easy" else None,
+            "mutator": weekly_mutator() if self.difficulty != "easy" and self.game == "bus" else None,
             "difficulty": self.difficulty,
             "trainers": self.trainer_mode,
             "game": self.game,
-            "trophies": self.store.legends() if hasattr(self.store, "legends") else 0,
+            "trophies": self.store.legends() if hasattr(self.store, "legends") and self.game == "bus" else 0,
             "campaign": self.campaign_view(),
             "riders": [
                 {
@@ -158,7 +160,7 @@ class Room:
 
     def campaign_view(self) -> dict | None:
         """The campaign leg this bus ride counts as, for the lobby, or None when it is a one-off."""
-        if not (self.campaign and hasattr(self.store, "campaign")):
+        if not (self.campaign and self.game == "bus" and hasattr(self.store, "campaign")):
             return None
         c, stops = self.store.campaign(), C.CAMPAIGN_STOPS
         return {
@@ -225,10 +227,12 @@ class Room:
         self.plan = expand(load_plans()[self.plan_id])
 
     def start(self) -> None:
-        mode = ZombieBus(self.difficulty, weekly_mutator() if self.difficulty != "easy" else None)
-        mode.weather = roll_weather(random.Random())
-        if self.campaign_view():
-            mode.armour = float(self.store.campaign()["armour"])
+        mode: ZombieBus | Watch = Watch()
+        if self.game == "bus":
+            mode = ZombieBus(self.difficulty, weekly_mutator() if self.difficulty != "easy" else None)
+            mode.weather = roll_weather(random.Random())
+            if self.campaign_view():
+                mode.armour = float(self.store.campaign()["armour"])
         self.state, self.el, self.mode, self.summary = ("running", -float(C.COUNTDOWN_S), mode, None)
         for r in self.riders.values():
             r.reset_stats()
@@ -239,11 +243,12 @@ class Room:
         total_s = total(self.plan["blocks"])
         while self.state == "running":
             await asyncio.sleep(dt / C.TIME_SCALE)
-            self.el += dt
+            held = self.mode.holds(self)
+            self.el += 0 if held else dt
             if self.el >= total_s:
                 await self.finish()
                 return
-            await self.broadcast(self.step(dt))
+            await self.broadcast(self.step(0 if held else dt))
             if time.monotonic() - self.saved_at >= C.SNAPSHOT_S:
                 self.save()
 
@@ -268,7 +273,7 @@ class Room:
         await self.broadcast({"t": "end", "summary": self.summary})
         if not real:
             return await self.lobby()
-        if self.store:  # the season ladder
+        if self.store and self.game == "bus":  # the season ladder
             self.store.add_result(self.plan["name"], {**real, "game": self.game})
         text = discord.format_summary(self.plan["name"], real)
         self.chat = asyncio.create_task(asyncio.to_thread(discord.post, text))

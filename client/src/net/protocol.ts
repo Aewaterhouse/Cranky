@@ -6,7 +6,7 @@ import type { Grade, Plan, Tier } from '../types'
 
 export type TrainerMode = 'erg' | 'gears' | 'choose'
 export type Difficulty = 'easy' | 'normal' | 'hard' | 'nightmare'
-export type Game = 'bus'
+export type Game = 'bus' | 'watch'
 
 export type ClientMsg =
   | { t: 'join'; name: string; ftp: number; tier: Tier; look: Look; sim?: boolean }
@@ -14,6 +14,7 @@ export type ClientMsg =
   | { t: 'setup'; plan: string }
   | { t: 'bots'; n: number }
   | { t: 'difficulty'; level: Difficulty }
+  | { t: 'game'; game: Game }
   | { t: 'start' }
   | { t: 'end' }
   | { t: 'tier'; tier: Tier }
@@ -153,6 +154,21 @@ export interface Tick {
   load?: number
   /** Each rider's ride so far, at most once a second (absent on the ticks in between, and from older servers). */
   stats?: Record<string, RideStats>
+  /** The crew game's own state: a watch party's video and queue. */
+  game?: WatchState | null
+  /** The game has stopped the clock (a watch party paused by its driver): the workout waits. */
+  hold?: boolean
+}
+/** Watch party state (`tick.game`): the room's video is `pos` seconds in at ride time `at`. */
+export interface WatchState {
+  g: 'watch'
+  vid: string | null
+  title: string | null
+  playing: boolean
+  pos: number
+  at: number
+  /** Videos waiting their turn, with who added them. */
+  queue: { vid: string; title: string | null; by: string }[]
 }
 /** A rider's ride so far, worked out on the server from the power it has received. */
 export interface RideStats {

@@ -24,6 +24,18 @@ export const GAMES: Record<Game, GameInfo> = {
     countdown: 'BUS LEAVES IN',
     score: 'Bus score',
   },
+  watch: {
+    icon: '📺',
+    name: 'Watch Party',
+    how: [
+      'The driver picks the workout and holds the remote.',
+      'Anyone can paste a YouTube link.',
+      'Pause the video and the workout waits.',
+    ],
+    start: 'Start the show',
+    countdown: 'THE SHOW STARTS IN',
+    score: 'Crew score',
+  },
 }
 
 /** Crew games that have gone (icon, name), so old rides and scheduled rides still show what they were. */
@@ -32,7 +44,6 @@ const GONE: Record<string, [string, string]> = {
   ambo: ['🚑', 'Kidney Stone Express'],
   date: ['💘', 'Speed Dating'],
   climate: ['🌊', 'Climate Lawsuit'],
-  watch: ['📺', 'Watch Party'],
   last: ['🏁', 'Last Rider Standing'],
   ttt: ['⏱', 'Team Time Trial'],
   quiz: ['🍺', 'Pub Quiz'],
@@ -42,7 +53,7 @@ const GONE: Record<string, [string, string]> = {
 
 /** A crew game's icon, name and score label by id, the bus or one that has gone; undefined for anything else. */
 export function gameOf(id?: string | null): Pick<GameInfo, 'icon' | 'name' | 'score'> | undefined {
-  if (id === 'bus') return GAMES.bus
+  if (id === 'bus' || id === 'watch') return GAMES[id]
   const gone = id ? GONE[id] : undefined
   return gone && { icon: gone[0], name: gone[1], score: 'Score' }
 }

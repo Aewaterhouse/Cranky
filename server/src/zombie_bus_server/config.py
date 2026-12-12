@@ -395,3 +395,11 @@ TITLES = {
     "Fell Off King": "👑 Fell Off King",
     "Roadblock MVP": "🔨 Roadblock MVP",
 }
+
+CREW_GAMES = ("bus", "watch")  # the crew games a lobby can pick (`session.MODES`)
+# Watch Party: queue length, the biggest remote jump (s), a pretend speed for the results' distance (m/s)
+# and the reactions anyone can float over the video.
+WATCH_QUEUE_MAX = 20
+WATCH_SEEK_MAX = 600
+WATCH_SPEED = 8.0
+WATCH_EMOJI = ("😂", "🔥", "😱", "👏", "🥵", "💀")

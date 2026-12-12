@@ -59,7 +59,7 @@ class Difficulty(BaseModel):
 
 class Game(BaseModel):
     t: Literal["game"]
-    game: str = Field(max_length=20)  # only "bus" is left; an old client's other games are refused
+    game: str = Field(max_length=20)  # "bus" or "watch"; an old client's other games are refused
 
 
 class RoadSetup(BaseModel):
@@ -221,3 +221,5 @@ class Tick(BaseModel):
     fx: list[Fx]
     load: float = 1.0  # targets of riders still on the bus are multiplied by this while others have fallen
     stats: dict[str, RideStatsMsg] | None = None  # the ride so far, once a second at most
+    game: dict | None = None  # the crew game's own state (a watch party's video and queue)
+    hold: bool = False  # the game has stopped the clock (a watch party paused by its driver)

@@ -16,6 +16,7 @@ import { weekCard } from './weekCard'
 import { crewFeed } from './crewFeed'
 import { comingUp } from './comingUp'
 import { GAMES } from '../modes/crew/games'
+import type { Game } from '../net/protocol'
 import { hello, mode } from './homeCards'
 import { soloSetup } from './solo'
 import { planScreen, todayCard } from './planCalendar'
@@ -28,8 +29,8 @@ export interface HomeActions {
   /** Make a group-ride room on a bundled route. Joining one by code is `join`. */
   groupRide(route: string, laps: number, game?: RoadGame): void
   resume(snap: SoloSnap): void
-  /** Opens a new Zombie Bus room. */
-  create(): void
+  /** Opens a new crew room, set to `game` if given (Zombie Bus otherwise). */
+  create(game?: Game): void
   join(code: string): void
   watch(code: string): void
   logout(): void
@@ -244,11 +245,13 @@ export function rideTab(p: Profile, act: HomeActions) {
       h(
         'div',
         { class: 'home-games' },
-        h(
-          'button',
-          { class: 'home-game', onclick: () => needTrainer(() => act.create())() },
-          h('span', { class: 'gc-icon' }, GAMES.bus.icon),
-          h('b', {}, GAMES.bus.name),
+        ...(['bus', 'watch'] as const).map((g) =>
+          h(
+            'button',
+            { class: 'home-game', onclick: () => needTrainer(() => act.create(g))() },
+            h('span', { class: 'gc-icon' }, GAMES[g].icon),
+            h('b', {}, GAMES[g].name),
+          ),
         ),
       ),
       h(
