@@ -752,13 +752,33 @@
   align-items: center;
   gap: 2px;
   padding: 10px 8px;
+  border: 2px solid transparent;
+  background: rgb(0 0 0 / 0.14);
+  color: var(--acc-ink);
   text-align: center;
   white-space: normal;
-  opacity: 0.6;
 }
 .game-card.on {
+  border-color: var(--acc-ink);
+  background: #fff8dc;
+  box-shadow: 0 3px 0 var(--acc-ink);
+}
+.game-card:disabled {
   opacity: 1;
-  outline: 2px solid var(--acc);
+}
+/* Rows on the yellow bus: dark ink, not the page's light text. */
+.bus > .bot-row {
+  color: var(--acc-ink);
+  font-weight: 600;
+}
+.bus > .bot-row .dim {
+  color: rgb(27 21 0 / 0.75);
+  font-weight: 500;
+}
+.bus > .bot-row input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--acc-ink);
 }
 .game-card .gc-icon {
   font-size: 1.8rem;
