@@ -4,9 +4,22 @@
   inset: 0;
   background: #000;
 }
+/* The video stops above the workout bar (2 + 5 HUD units, rideHud.css), and nobody pokes YouTube's own player:
+   hovering it would bring its title and controls back over the HUD. */
 .video-stage > div {
   position: absolute;
-  inset: 0;
+  inset: 0 0 calc(9 * clamp(6px, 1vh, 18px));
+}
+/* YouTube still draws its title bar and "More videos" over a paused video: the player runs a little taller than
+   its box so those strips fall outside it. */
+.vs-yt {
+  overflow: hidden;
+}
+.video-stage .vs-yt iframe {
+  position: absolute;
+  top: -64px;
+  height: calc(100% + 128px);
+  pointer-events: none;
 }
 .video-stage > div[hidden],
 .wp-remote[hidden],
@@ -20,11 +33,26 @@
   border: 0;
   background: #000;
 }
+/* Folded, the panel is one small button bottom centre; open, it grows upwards. */
 .bus-ride .hud-left:has(.wp) {
   width: min(460px, 50vw);
+  display: flex;
+  align-items: center;
 }
 .wp {
-  padding: 8px 12px 10px;
+  padding: 6px 10px;
+  pointer-events: auto;
+}
+.wp:has(.wp-body:not([hidden])) {
+  width: 100%;
+}
+.wp-body[hidden] {
+  display: none;
+}
+.wp-toggle {
+  padding: 4px 10px;
+  min-height: 32px;
+  font-size: 0.9rem;
 }
 .wp-now {
   margin-top: 4px;
