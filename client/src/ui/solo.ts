@@ -6,6 +6,7 @@ import { planFor, type HomeActions } from './home'
 import { planGraph } from './planGraph'
 import { mainWatts, minsLabel, planPicker, tagEls } from './planPicker'
 import { needTrainer } from './trainer'
+import { icuTodayRow } from './icuToday'
 import { fatigueWatts } from '../modes/drill/fatigueTest'
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
@@ -159,6 +160,7 @@ export function soloSetup(p: Profile, act: HomeActions, back: () => void) {
     { class: 'solo-setup' },
     h('button', { class: 'back', onclick: back }, '← Back'),
     h('h1', {}, 'Solo workout'),
+    icuTodayRow(p, (plan) => needTrainer(() => act.drill(plan))()),
     ftpCard(p, act),
     fatigueCard(p, act),
     h('div', { class: 'setup-cols' }, h('div', {}, picker), h('aside', {}, summary)),

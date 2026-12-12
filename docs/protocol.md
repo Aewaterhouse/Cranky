@@ -39,6 +39,7 @@ TypeScript: `client/src/net/protocol.ts`. Keep all three in step.
 | PUT | `/api/intervals/auto` | `{on}` → status; 409 unless connected |
 | POST | `/api/intervals/disconnect` | → status; the key is deleted |
 | GET | `/api/intervals/athlete` | → `{ftp, weight}` from intervals.icu (cycling FTP, the indoor one if set; kg); either may be null. 409 unless connected |
+| GET | `/api/intervals/planned` | → `{workouts: [{id, date, name, zwo}]}`: the caller's planned Ride and VirtualRide workouts with structured steps, from yesterday to three days ahead (`GET /api/v1/athlete/{id}/events?category=WORKOUT`, then each one's `events/{id}/download.zwo`). The client picks its own today and imports the .zwo. `[]` when not connected; cached five minutes; 409 if the key is refused, 502 if unreachable |
 | GET | `/api/intervals/rides` | → `{connected, rides: {n: {status, activity, error}}}`; status `queued`, `done` or `failed` |
 | POST | `/api/intervals/upload/{n}` | `{fit (base64), auto?}` → the job. Same rules as Strava's upload: 404 unless your ride, 409 unless connected, 422 for a test (simulator) or under-30 s ride, 409 for `auto` on a "Don't post" ride. A ride already queued or done is left alone |
 

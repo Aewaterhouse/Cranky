@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from .intervals import Busy, Intervals
+from .intervals_plan import planned
 from .strava_api import Auto, postable, unpack
 from .strava_ctx import ride_context
 from .strava_text import describe
@@ -54,6 +55,16 @@ def router(icu: Intervals, user: Any) -> APIRouter:
     def athlete(u: user) -> dict:
         try:
             return icu.athlete(u["id"])
+        except PermissionError as e:
+            raise HTTPException(409, str(e)) from None
+        except (httpx.HTTPError, Busy, ValueError):
+            raise away from None
+
+    @api.get("/api/intervals/planned")
+    def plan(u: user) -> dict:
+        """The caller's planned rides on their intervals.icu calendar, a .zwo each ([] when not connected)."""
+        try:
+            return {"workouts": planned(icu, u["id"])}
         except PermissionError as e:
             raise HTTPException(409, str(e)) from None
         except (httpx.HTTPError, Busy, ValueError):

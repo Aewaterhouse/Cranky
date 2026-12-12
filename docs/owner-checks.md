@@ -193,6 +193,8 @@ Nothing to register or set on Railway: each rider pastes their own API key.
 - [ ] History tags the ride "intervals.icu"; the ride shows View on intervals.icu, which opens the activity.
 - [ ] With Strava connected too, the results screen says "Posting to Strava and intervals.icu in 60 s"; Don't post keeps it off both.
 - [ ] An older ride shows Upload to intervals.icu and uploads. If intervals.icu already has it (synced from Strava or Garmin), check whether you get a duplicate: intervals.icu de-dupes identical files only.
+- [ ] Put a structured ride on today in your intervals.icu calendar (a workout with power steps). Within five minutes the Ride tab and Solo workout show "intervals.icu · <name> · <n> min · Ride it"; the length and the steps in the ride match the calendar (try one with a ramp, repeats and a %FTP range). Ride it, and the upload matches the planned workout on intervals.icu.
+- [ ] A run, a ride with no steps, or nothing planned today: no row.
 - [ ] Regenerate the API key on intervals.icu, ride again: History shows "intervals.icu: retry"; Connect again with the new key and Retry uploads it.
 
 ## Rider bodies on an iPad (Bluefy) and a phone

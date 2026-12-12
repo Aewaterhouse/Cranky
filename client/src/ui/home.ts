@@ -20,6 +20,7 @@ import type { Game } from '../net/protocol'
 import { hello, mode } from './homeCards'
 import { soloSetup } from './solo'
 import { planScreen, todayCard } from './planCalendar'
+import { icuTodayRow } from './icuToday'
 import { needTrainer } from './trainer'
 import type { Riding } from '../core/presence'
 import { ridingNow } from './ridingNow'
@@ -223,7 +224,10 @@ export function rideTab(p: Profile, act: HomeActions) {
   const today = h('div')
   const home = () => (
     setBack(null),
-    today.replaceChildren(p.plan ? todayCard(p, goWorkout, openPlan) : hello(p, act)),
+    today.replaceChildren(
+      icuTodayRow(p, (plan) => needTrainer(() => act.drill(plan))()),
+      p.plan ? todayCard(p, goWorkout, openPlan) : hello(p, act),
+    ),
     wrap.replaceChildren(main)
   )
   /** A screen inside the Ride tab; Back (or its own back button) returns to the tab. */
