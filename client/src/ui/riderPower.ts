@@ -236,37 +236,40 @@ export function powerTab(p: Profile) {
     crown,
     h('section', { class: 'panel' }, h('h2', { class: 'label' }, 'Power curve'), chart),
     board,
-    h(
-      'section',
-      { class: 'panel' },
-      h('h2', { class: 'label' }, 'Best efforts'),
-      h(
-        'table',
-        { class: 'curve' },
-        h(
-          'thead',
-          {},
+    // Before any ride every cell is a dash: no table until there is something in it.
+    !all.pts.some((q) => q.real)
+      ? ''
+      : h(
+          'section',
+          { class: 'panel' },
+          h('h2', { class: 'label' }, 'Best efforts'),
           h(
-            'tr',
-            {},
-            ...['Best', 'All time', 'Last 90 days', 'Last ride'].map((x) => h('th', {}, x)),
-          ),
-        ),
-        h(
-          'tbody',
-          {},
-          ...CFG.curveLabels.map((d) =>
+            'table',
+            { class: 'curve' },
             h(
-              'tr',
+              'thead',
               {},
-              h('th', {}, fmtDur(d)),
-              cell(all.pts.find((q) => q.d === d)),
-              cell(d90.pts.find((q) => q.d === d)),
-              cell(last.pts.find((q) => q.d === d)),
+              h(
+                'tr',
+                {},
+                ...['Best', 'All time', 'Last 90 days', 'Last ride'].map((x) => h('th', {}, x)),
+              ),
+            ),
+            h(
+              'tbody',
+              {},
+              ...CFG.curveLabels.map((d) =>
+                h(
+                  'tr',
+                  {},
+                  h('th', {}, fmtDur(d)),
+                  cell(all.pts.find((q) => q.d === d)),
+                  cell(d90.pts.find((q) => q.d === d)),
+                  cell(last.pts.find((q) => q.d === d)),
+                ),
+              ),
             ),
           ),
         ),
-      ),
-    ),
   )
 }

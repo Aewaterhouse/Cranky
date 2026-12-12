@@ -25,11 +25,6 @@ export function crewBoard(riders: CrewRider[], me: string) {
                   h('th', {}, String(i + 1)),
                   h('td', {}, r.name),
                   h('td', {}, perKg ? `${r.wkg!.toFixed(2)} W/kg` : `${r.w} W`),
-                  h(
-                    'td',
-                    { class: 'dim' },
-                    perKg ? `${r.w} W` : r.wkg ? `${r.wkg.toFixed(2)} W/kg` : '',
-                  ),
                 ),
               ),
             ),
@@ -49,6 +44,7 @@ export function crewBoard(riders: CrewRider[], me: string) {
         CFG.crewDurations.map((x) => [String(x), fmtDur(x)] as [string, string]),
         String(d),
         (v) => ((d = Number(v)), draw()),
+        'durs',
       ),
       seg<'w' | 'kg'>(
         [

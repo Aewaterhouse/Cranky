@@ -52,70 +52,45 @@ export function badgeGrid(p: Profile, title = 'Badges', only: (b: Badge) => bool
   )
 }
 
-/** When each power best was set, newest first. */
+/** The days power bests were set, newest first: one line a day, with its biggest jump. */
 export function prTimelinePanel(p: Profile) {
-  // A first ride sets a best at every duration at once: those firsts share one row per day.
-  const events: (ReturnType<typeof prTimeline>[number] | ReturnType<typeof prTimeline>)[] = []
+  const days: ReturnType<typeof prTimeline>[] = []
   for (const e of prTimeline(p)) {
-    const last = events[events.length - 1]
-    if (e.prev != null) events.push(e)
-    else if (Array.isArray(last) && last[0].date.slice(0, 10) === e.date.slice(0, 10)) last.push(e)
-    else events.push([e])
+    const last = days[days.length - 1]
+    if (last && last[0].date.slice(0, 10) === e.date.slice(0, 10)) last.push(e)
+    else days.push([e])
   }
-  const list = h('ol', { class: 'timeline' })
-  let all = false
-  const row = (e: (typeof events)[number]) =>
-    Array.isArray(e)
-      ? h(
-          'li',
+  const row = (es: (typeof days)[number]) => {
+    const ups = es.filter((e) => e.prev != null)
+    const top = ups.sort((a, b) => b.w - b.prev! - (a.w - a.prev!))[0]
+    const n = es.length
+    return h(
+      'li',
+      {},
+      h('time', {}, day(es[0].date)),
+      h(
+        'span',
+        {},
+        h(
+          'b',
           {},
-          h('time', {}, day(e[0].date)),
-          h(
-            'span',
-            {},
-            h(
-              'b',
-              {},
-              e.length > 1
-                ? `First bests at ${e.length} durations`
-                : `${fmtDur(e[0].d)} best: ${e[0].w} W`,
-            ),
-            h(
-              'small',
-              {},
-              e.length > 1
-                ? ' ' + e.map((x) => `${fmtDur(x.d)} ${x.w} W`).join(' · ')
-                : ' first effort',
-            ),
-          ),
-        )
-      : h(
-          'li',
+          ups.length ? `${n} new best${n > 1 ? 's' : ''}` : `First bests at ${n} durations`,
+        ),
+        h(
+          'small',
           {},
-          h('time', {}, day(e.date)),
-          h(
-            'span',
-            {},
-            h('b', {}, `${fmtDur(e.d)} best: ${e.w} W`),
-            p.weightKg ? ` (${(e.w / p.weightKg).toFixed(2)} W/kg)` : '',
-            h('small', {}, ` up ${e.w - (e.prev ?? 0)} W from ${e.prev} W`),
-          ),
-        )
-  const draw = () => {
-    list.replaceChildren(...events.slice(0, all ? events.length : 12).map(row))
-    more.hidden = all || events.length <= 12
+          top
+            ? ` biggest ${fmtDur(top.d)} +${top.w - top.prev!} W (${top.w} W)`
+            : ' ' + es.map((x) => `${fmtDur(x.d)} ${x.w} W`).join(' · '),
+        ),
+      ),
+    )
   }
-  const more = h(
-    'button',
-    { class: 'link', onclick: () => ((all = true), draw()) },
-    `Show all ${events.length}`,
-  )
-  draw()
+  if (!days.length) return ''
   return h(
     'section',
     { class: 'panel' },
-    h('h2', { class: 'label' }, 'Power best timeline'),
-    events.length ? list : h('p', { class: 'dim' }, 'No bests yet.'),
-    more,
+    h('h2', { class: 'label' }, 'New bests by day'),
+    h('ol', { class: 'timeline' }, ...days.slice(0, 10).map(row)),
   )
 }
