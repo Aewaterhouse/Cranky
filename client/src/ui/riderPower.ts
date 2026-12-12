@@ -1,7 +1,7 @@
 import { CFG } from '../config'
 import { api } from '../core/api'
 import { crownLine, mateLine, type CrewRider } from '../core/crewCurve'
-import { type Profile } from '../core/curve'
+import { nonRising, type Profile } from '../core/curve'
 import {
   curveLines,
   fmtDur,
@@ -211,7 +211,8 @@ export function powerTab(p: Profile) {
   const board = h('div', {})
   const crown = h('p', { class: 'crown-line' })
   api<CrewRider[]>('/api/crew/curves')
-    .then((all) => {
+    .then((raw) => {
+      const all = raw.map((m) => ({ ...m, best: nonRising(m.best) }))
       crown.textContent = crownLine(all, p.id)
       const mates = all.filter((m) => m.id !== p.id && Object.keys(m.best).length)
       if (mates.length) chart.replaceChildren(curveChart(p, mates))

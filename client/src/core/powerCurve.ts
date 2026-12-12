@@ -1,7 +1,6 @@
 import { CFG } from '../config'
-import { defaultCurve, type Profile } from './curve'
+import { defaultCurve, nonRising, recentBests, type Bests, type Profile } from './curve'
 
-const DAY = 86400000
 const D = CFG.curveDurations
 export const CURVE_MAX = D[D.length - 1]
 
@@ -22,43 +21,28 @@ export interface CurveLine {
   pts: CurvePt[]
 }
 
-/** All-time, 90-day and last-ride curves with the date each point was set. The last ride only has its real points. */
+/**
+ * All-time, 90-day and last-ride curves with the date each point was set: only real efforts, made non-rising. A rider
+ * with no efforts yet sees the FTP estimate instead; the 90-day line is left out when there is nothing recent.
+ */
 export function curveLines(p: Profile, now = Date.now()): CurveLine[] {
+  const pts = (b: Bests): CurvePt[] =>
+    D.filter((d) => b[d]).map((d) => ({ d, w: b[d].w, real: true, date: b[d].date }))
   const def = defaultCurve(p.ftp)
-  const cutoff = now - CFG.bestWindowDays * DAY
-  const recent = p.rides.filter((r) => Date.parse(r.date) >= cutoff)
-  const all: CurvePt[] = []
-  const d90: CurvePt[] = []
-  for (const d of D) {
-    const a = p.allTime[d]
-    const est: CurvePt = { d, w: def[d], real: false, date: null }
-    all.push(a ? { d, w: a.w, real: true, date: a.date } : est)
-    const top = recent
-      .filter((r) => r.best[d])
-      .reduce<{ w: number; date: string } | null>(
-        (m, r) => (!m || r.best[d] > m.w ? { w: r.best[d], date: r.date } : m),
-        null,
-      )
-    d90.push(top ? { d, w: top.w, real: true, date: top.date } : (all[all.length - 1] ?? est))
-  }
+  const all = pts(nonRising(p.allTime))
+  const est = all.length ? [] : D.map((d) => ({ d, w: def[d], real: false, date: null }))
   const last = p.rides.reduce<Profile['rides'][number] | null>(
     (m, r) => (!m || r.date >= m.date ? r : m),
     null,
   )
-  const lastPts = last
-    ? D.filter((d) => last.best[d]).map((d) => ({
-        d,
-        w: last.best[d],
-        real: true,
-        date: last.date,
-      }))
-    : []
-  // Estimates from FTP only stand in until there is a real effort; mixed in, they make the curve climb.
-  const tidy = (pts: CurvePt[]) => (pts.some((q) => q.real) ? pts.filter((q) => q.real) : pts)
+  const lastBests = Object.fromEntries(
+    Object.entries(last?.best ?? {}).map(([d, w]) => [d, { w, date: last!.date }]),
+  )
+  const d90 = pts(recentBests(p, now))
   return [
-    { key: 'all', label: 'All time', pts: tidy(all) },
-    { key: 'd90', label: 'Last 90 days', pts: tidy(d90) },
-    { key: 'last', label: 'Last ride', pts: lastPts },
+    { key: 'all', label: 'All time', pts: all.length ? all : est },
+    { key: 'd90', label: 'Last 90 days', pts: d90.length ? d90 : est },
+    { key: 'last', label: 'Last ride', pts: pts(nonRising(lastBests)) },
   ]
 }
 

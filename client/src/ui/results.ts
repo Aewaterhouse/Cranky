@@ -3,7 +3,7 @@ import '../results.css'
 import { CFG } from '../config'
 import { gameOf } from '../modes/crew/games'
 import { badgeCard, headline, lastTime, nextUp, scoreContext } from './resultsTop'
-import { ftpSuggestion, level, recordFtp, type Profile } from '../core/curve'
+import { ftpSuggestion, level, nonRising, recordFtp, type Profile } from '../core/curve'
 import { rideRewards } from './resultsRewards'
 import { saveProfile } from '../core/profile'
 import { postRide } from '../core/rideQueue'
@@ -74,7 +74,7 @@ export function finishRide(
     toast('Ride binned. Nothing was saved.')
     return onDone(profile)
   }
-  const before = profile.allTime
+  const before = nonRising(profile.allTime)
   const { p: earned, unlocked, week } = rideRewards(profile, s, group)
   let p = earned
   saveProfile(p)
