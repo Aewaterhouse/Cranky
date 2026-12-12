@@ -312,7 +312,7 @@ export function runFreeRide(
       ride.rec.summary(),
       done,
       undefined,
-      road ? 'Back to the lobby' : 'Done',
+      road ? 'Back to lobby' : 'Done',
       road,
       still,
     )

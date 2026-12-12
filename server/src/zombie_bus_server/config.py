@@ -432,6 +432,8 @@ TITLES = {
 }
 
 CREW_GAMES = ("bus", "watch")  # the crew games a lobby can pick (`session.MODES`)
+# A game's workout when the host switches to it from a plan made for the other: a bus run, or a steady ride.
+GAME_PLAN = {"bus": "bus-crew-45", "watch": "z2-45"}
 # Watch Party: queue length, the biggest remote jump (s), a pretend speed for the results' distance (m/s)
 # and the reactions anyone can float over the video.
 WATCH_QUEUE_MAX = 20

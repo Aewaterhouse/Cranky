@@ -23,6 +23,10 @@ export function makeWatchPanel(
     if (v) {
       act('add', v)
       input.value = ''
+      if (!host()) {
+        body.hidden = true
+        label()
+      }
     }
   }
   input.onkeydown = (e) => (e.stopPropagation(), e.key === 'Enter' && add())
@@ -36,16 +40,27 @@ export function makeWatchPanel(
     btn('30 ⏩', 'seek', '30'),
     btn('⏭', 'next'),
   )
-  const root = h(
-    'section',
-    { class: 'hud-glass wp' },
-    h('div', { class: 'bs-head' }, h('label', {}, '📺 WATCH PARTY')),
+  // Folded to one small button so the video stays clear: the remote for the driver, a paste box for everyone else.
+  const body = h(
+    'div',
+    { class: 'wp-body', hidden: true },
     now,
     remote,
     h('div', { class: 'wp-add' }, input, h('button', { onclick: add }, 'Add')),
     note,
     queue,
   )
+  const label = () =>
+    set(toggle, `📺 ${host() ? 'Remote' : 'Add a video'} ${body.hidden ? '▴' : '▾'}`)
+  const toggle = h('button', {
+    class: 'wp-toggle',
+    onclick: () => {
+      body.hidden = !body.hidden
+      label()
+      if (!body.hidden && !host()) input.focus()
+    },
+  })
+  const root = h('section', { class: 'hud-glass wp' }, toggle, body)
   let queueKey = ''
   return {
     root,
@@ -54,6 +69,7 @@ export function makeWatchPanel(
       if (g?.g !== 'watch') return
       set(now, g.vid ? `${g.playing ? '▶' : '⏸'} ${g.title ?? sourceName(g.vid)}` : 'Nothing on')
       remote.hidden = !host()
+      label()
       set(playBtn, g.playing ? '⏸' : '▶')
       playBtn.onclick = () => act(g.playing ? 'pause' : 'play', '')
       const key = JSON.stringify([g.queue, host()])

@@ -1,4 +1,5 @@
 import { blockTarget, planTotal } from '../core/plan'
+import { repeats } from '../core/repeats'
 import type { Profile } from '../core/curve'
 import type { Block, Plan } from '../types'
 import { fmt, h } from './dom'
@@ -11,26 +12,6 @@ import { fatigueWatts } from '../modes/drill/fatigueTest'
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 const same = (a: Block, b: Block) => JSON.stringify(a) === JSON.stringify(b)
-
-/** Collapses repeated runs of 1-4 blocks (the flattened sets) into "3 ×" groups. */
-function groups(bl: Block[]) {
-  const out: { rep: number; blocks: Block[] }[] = []
-  for (let i = 0; i < bl.length;) {
-    let best = { rep: 1, p: 1 }
-    for (let p = 1; p <= 4 && i + 2 * p <= bl.length; p++) {
-      let k = 1
-      while (
-        i + (k + 1) * p <= bl.length &&
-        bl.slice(i, i + p).every((b, j) => same(b, bl[i + k * p + j]))
-      )
-        k++
-      if (k > 1 && k * p > best.rep * best.p) best = { rep: k, p }
-    }
-    out.push({ rep: best.rep, blocks: bl.slice(i, i + best.p) })
-    i += best.rep * best.p
-  }
-  return out
-}
 
 function blockWatts(b: Block, ftp: number) {
   if (b.type === 'sprint') return 'all out'
@@ -52,32 +33,33 @@ function blockList(plan: Plan, ftp: number) {
   return h(
     'ol',
     { class: 'blocks' },
-    ...groups(plan.blocks).flatMap((g) =>
+    ...repeats(plan.blocks, same).flatMap((g) =>
       g.rep > 1
-        ? [h('li', { class: 'rep' }, `${g.rep} ×`), ...g.blocks.map((b) => row(b))]
-        : g.blocks.map(row),
+        ? [h('li', { class: 'rep' }, `${g.rep} ×`), ...g.items.map((b) => row(b))]
+        : g.items.map(row),
     ),
   )
 }
 
-const FTP_TESTS: [string, string, string][] = [
-  ['ftp-ramp-test', 'Ramp test', 'About 25 min'],
-  ['ftp-20min-test', '20 minute test', 'About 70 min'],
-]
-
-/** Big until you have set an FTP; after that a one-line fold, so the workouts lead. */
-function ftpCard(p: Profile, act: HomeActions) {
-  const tested = p.ftpHistory?.length > 0
+/**
+ * The FTP and fatigue tests, one line folded so the workouts lead. Open until the rider has set an FTP.
+ * The fatigue test rides the same watts every run, set by the first real one.
+ */
+function testsCard(p: Profile, act: HomeActions) {
+  const fw = p.fatigueTest?.w ?? fatigueWatts(planFor('fatigue-test'), p.ftp)
+  const tests: [string, string, string][] = [
+    ['ftp-ramp-test', 'Ramp test', 'About 25 min'],
+    ['ftp-20min-test', '20 minute test', 'About 70 min'],
+    ['fatigue-test', 'Fatigue test', `10 min at ${fw} W. Chest strap on.`],
+  ]
   return h(
-    tested ? 'details' : 'section',
-    { class: 'panel ftp-card' },
-    tested
-      ? h('summary', { class: 'label' }, `Test your FTP · now ${p.ftp} W`)
-      : h('h2', { class: 'label' }, `Test your FTP · now ${p.ftp} W`),
+    'details',
+    { class: 'panel ftp-card', open: !(p.ftpHistory?.length > 0) },
+    h('summary', { class: 'label' }, `Tests · FTP ${p.ftp} W`),
     h(
       'div',
       { class: 'ftp-opts' },
-      ...FTP_TESTS.map(([id, name, what]) =>
+      ...tests.map(([id, name, what]) =>
         h(
           'div',
           { class: 'ftp-opt' },
@@ -88,32 +70,6 @@ function ftpCard(p: Profile, act: HomeActions) {
             { class: 'primary', onclick: needTrainer(() => act.drill(planFor(id))) },
             'Start',
           ),
-        ),
-      ),
-    ),
-  )
-}
-
-/** The fatigue test: the same watts every run, set by the first real one. */
-function fatigueCard(p: Profile, act: HomeActions) {
-  const lock = p.fatigueTest
-  const w = lock?.w ?? fatigueWatts(planFor('fatigue-test'), p.ftp)
-  return h(
-    'details',
-    { class: 'panel ftp-card' },
-    h('summary', { class: 'label' }, `Fatigue test · ${w} W`),
-    h(
-      'div',
-      { class: 'ftp-opts' },
-      h(
-        'div',
-        { class: 'ftp-opt' },
-        h('b', {}, 'Submaximal fatigue test'),
-        h('span', { class: 'dim' }, '10 min. Chest strap on.'),
-        h(
-          'button',
-          { class: 'primary', onclick: needTrainer(() => act.drill(planFor('fatigue-test'))) },
-          'Start',
         ),
       ),
     ),
@@ -150,7 +106,6 @@ export function soloSetup(p: Profile, act: HomeActions, back: () => void) {
   }
   const picker = planPicker({
     plan: id,
-    first: 'workout',
     mineFtp: p.ftp,
     onChange: (i) => ((id = i), paint()),
   })
@@ -161,8 +116,7 @@ export function soloSetup(p: Profile, act: HomeActions, back: () => void) {
     h('button', { class: 'back', onclick: back }, '← Back'),
     h('h1', {}, 'Solo workout'),
     icuTodayRow(p, (plan) => needTrainer(() => act.drill(plan))()),
-    ftpCard(p, act),
-    fatigueCard(p, act),
+    testsCard(p, act),
     h('div', { class: 'setup-cols' }, h('div', {}, picker), h('aside', {}, summary)),
     h(
       'div',

@@ -51,6 +51,7 @@ export function powerPanel(workout = false) {
     h('div', { class: 'pw-sub' }, cad.el, hr.el),
   )
   let hadCadence = false
+  let offSince: number | null = null
   return {
     el,
     set(s: PowerState) {
@@ -84,8 +85,12 @@ export function powerPanel(workout = false) {
       second.el.hidden = !t || !!a.note
       second.v.textContent = String(lead ? watts : (t ?? ''))
       second.v.style.color = lead ? colour : ''
-      delta.textContent = t ? tolText(s.power, t) : ''
-      delta.dataset.s = state?.state ?? ''
+      // On ERG the rider cannot push the trainer onto its target: say so only once it has stayed off for a while.
+      const off = !!t && state?.state !== 'ok'
+      offSince = off ? (offSince ?? performance.now()) : null
+      const wait = off && lead && performance.now() - offSince! < CFG.hud.tol.ergHintS * 1000
+      delta.textContent = t && !wait ? tolText(s.power, t) : ''
+      delta.dataset.s = wait ? '' : (state?.state ?? '')
     },
   }
 }

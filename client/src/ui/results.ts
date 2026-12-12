@@ -64,7 +64,7 @@ export function finishRide(
   doneLabel = 'Done',
   road?: RoadSummary,
   still?: string,
-  /** A crew ride: a second way out, back to the home screen, beside the 'ride again' button. */
+  /** A crew ride: Done, back to the home screen, beside the Ride again button. */
   menu?: (p: Profile) => void,
 ) {
   const choice = takeEndChoice()
@@ -325,34 +325,37 @@ export function finishRide(
           h('button', { class: 'ghost', onclick: () => downloadJson(s) }, 'Export JSON'),
         ),
       ),
+      // One row on every results screen: Discard on the left; Postcard, then the way on, on the right.
       h(
         'div',
         { class: 'row res-actions' },
-        group ? h('button', { onclick: () => postcard(group, s.planName) }, 'Postcard') : '',
-        s.route
+        keep.bin,
+        h('span', { class: 'res-keep' }, keep.line),
+        group || s.route
           ? h(
               'button',
               {
                 title: 'A PNG of the ride for the group chat',
                 onclick: async () =>
-                  savePng(
-                    await ridePostcard(
-                      s,
-                      p.weightKg || CFG.freeRide.defaultKg,
-                      still,
-                      settings.units,
-                    ),
-                    `cranky-${s.route!.id}-${new Date(s.record.date).toLocaleDateString('en-CA')}`,
-                  ),
+                  group
+                    ? postcard(group, s.planName)
+                    : savePng(
+                        await ridePostcard(
+                          s,
+                          p.weightKg || CFG.freeRide.defaultKg,
+                          still,
+                          settings.units,
+                        ),
+                        `cranky-${s.route!.id}-${new Date(s.record.date).toLocaleDateString('en-CA')}`,
+                      ),
               },
-              'Save postcard',
+              'Postcard',
             )
           : '',
         s.test ? '' : stravaCardButton(p, s, group, still),
-        menu ? h('button', { onclick: () => (keep.keep(), menu(p)) }, '⌂ Main menu') : '',
+        menu ? h('button', { onclick: () => (keep.keep(), menu(p)) }, 'Done') : '',
         h('button', { class: 'primary', onclick: () => (keep.keep(), onDone(p)) }, doneLabel),
       ),
-      keep.el,
     ),
   )
 }

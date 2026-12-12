@@ -7,8 +7,8 @@ import { stravaKnown, stravaStatus } from './strava'
 import { modal, toast } from './toast'
 
 /**
- * The results screen's "keep this ride?" line: Discard ride (asks once), and when the ride would post to Strava
- * or intervals.icu by itself, "Posting to Strava in 45 s · Don't post". Returns the bar and `keep`, which every way off the screen
+ * The results screen's "keep this ride?" bits: Discard (asks once), and when the ride would post to Strava
+ * or intervals.icu by itself, the line "Posting to Strava in 45 s · Don't post". Returns both and `keep`, which every way off the screen
  * calls first.
  */
 export function keepBar(o: {
@@ -79,17 +79,16 @@ export function keepBar(o: {
         )
       },
     },
-    'Discard ride',
+    'Discard',
   )
-  const el = h('div', { class: 'row res-keep' }, bin, line)
   // Any other way off the screen (a tab, the next crew ride) keeps the ride too.
   let seen = false
   const watch = setInterval(() => {
     if (k.state() !== 'open') return clearInterval(watch)
-    if (seen && !el.isConnected) k.keep()
-    seen ||= el.isConnected
+    if (seen && !line.isConnected) k.keep()
+    seen ||= line.isConnected
   }, 1000)
-  return { el, keep: k.keep }
+  return { bin, line, keep: k.keep }
 }
 
 /**

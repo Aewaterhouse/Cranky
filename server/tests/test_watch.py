@@ -170,3 +170,18 @@ def test_bots_ride_a_watch_party_to_the_end():
     room, tick = asyncio.run(main())
     assert tick["game"]["vid"] == VID and room.summary["mode"] == "watch"
     assert any(a["award"] == "Programme Director" for a in room.summary["awards"])
+
+
+def test_a_watch_party_swaps_a_bus_run_for_a_steady_workout_and_back():
+    async def main():
+        room, ws = await lobby_with(1, "WPLN")
+        await room.handle("h0", ws, {"t": "game", "game": "watch"})
+        watch = room.plan_id
+        await room.handle("h0", ws, {"t": "setup", "plan": "ss-2x15"})
+        await room.handle("h0", ws, {"t": "game", "game": "bus"})
+        bus = room.plan_id
+        await room.handle("h0", ws, {"t": "setup", "plan": "bus-quick-30"})
+        await room.handle("h0", ws, {"t": "game", "game": "bus"})
+        return watch, bus, room.plan_id
+
+    assert asyncio.run(main()) == ("z2-45", "bus-crew-45", "bus-quick-30")

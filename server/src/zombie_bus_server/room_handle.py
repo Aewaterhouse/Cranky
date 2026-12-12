@@ -108,6 +108,9 @@ async def handle(room: Room, rid: str, ws: WebSocket, raw: dict) -> None:
         await room.send(r, {"t": "error", "msg": "That game has gone. Zombie Bus is the crew game now."})
     elif isinstance(msg, Game) and room.state != "running":
         room.game, room.state = msg.game, "lobby"
+        if (load_plans()[room.plan_id].get("goal") == "bus") != (msg.game == "bus"):
+            room.plan_id = C.GAME_PLAN[msg.game]
+            room.deal()
         await room.lobby()
     elif isinstance(msg, TrainerMode) and room.state != "running":
         room.trainers = msg.mode

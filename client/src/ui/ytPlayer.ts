@@ -58,7 +58,17 @@ export function ytPlayer(host: HTMLElement, onError: (code: number) => void = ()
       host: 'https://www.youtube-nocookie.com',
       width: '100%',
       height: '100%',
-      playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+      // No YouTube chrome: the crew's remote drives the video and the HUD needs the edges.
+      playerVars: {
+        playsinline: 1,
+        controls: 0,
+        disablekb: 1,
+        fs: 0,
+        iv_load_policy: 3,
+        rel: 0,
+        modestbranding: 1,
+        cc_load_policy: 0,
+      },
       events: { onError: (e: { data: number }) => onError(e.data) },
     })
   })

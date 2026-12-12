@@ -82,7 +82,7 @@ async function crew(host, guest) {
 // `again`: the crew is back in the lobby after a bus ride, and the driver switches the game there.
 async function watchParty(host, guest, again = false) {
   if (again) {
-    for (const p of [host, guest]) await p.click('text=Ride again with this crew')
+    for (const p of [host, guest]) await p.click('button:text-is("Ride again")')
     await host.click('.game-card:has-text("Watch Party")')
   } else {
     await host.click('.home-game:has-text("Watch Party")')
@@ -97,7 +97,11 @@ async function watchParty(host, guest, again = false) {
     await useSim(guest)
   }
   await host.waitForSelector('text=Luke')
-  await host.click('.plan-card:has-text("Bus Quick 30")').catch(() => {})
+  // A watch party never offers a bus run: it opens on a steady workout, and the driver picks a shorter one.
+  if (await host.locator('.plan-card:has-text("Bus Quick 30")').count())
+    throw new Error('a watch party offers bus runs')
+  await host.click('.chip-sel[data-g="recovery"]')
+  await host.click('.plan-card:has-text("Recovery Spin")')
   await host.waitForTimeout(500)
   await host.click('text=Start the show')
   await guest.waitForFunction(
@@ -109,6 +113,8 @@ async function watchParty(host, guest, again = false) {
     .waitForSelector('text=SHOW STARTS IN', { state: 'detached', timeout: 60000 })
     .catch(() => {})
   await host.waitForTimeout(3000)
+  // The remote and the paste box fold into one button each.
+  await host.click('.wp-toggle')
   await host.click('.wp-remote button:nth-child(2)')
   await guest.waitForSelector('text=Paused by the driver', { timeout: 10000 })
   if (process.env.E2E_SHOTS)
@@ -119,6 +125,7 @@ async function watchParty(host, guest, again = false) {
       await p.screenshot({ path: `${process.env.E2E_SHOTS}/Watch-Party-${n}.png`, timeout: 120000 })
   await host.click('.wp-remote button:nth-child(2)')
   await guest.waitForSelector('text=Back on', { timeout: 10000 })
+  await guest.click('.wp-toggle')
   await guest.fill('.wp-in', 'https://www.youtube.com/watch?v=aqz-KE-bpKQ')
   await guest.click('.wp-add button')
   await host.waitForSelector('.wp-q', { timeout: 10000 })
@@ -161,11 +168,11 @@ async function race(page, game, laps, want, guest) {
     (await page.click('[aria-label="One lap fewer"]'), await page.waitForTimeout(500))
   await page.click('text=Start the race')
   for (const p of guest ? [page, guest] : [page]) {
-    await p.waitForSelector('text=Back to the lobby', { timeout: 240000 })
+    await p.waitForSelector('text=Back to lobby', { timeout: 240000 })
     const text = await p.innerText('body')
     for (const w of want)
       if (!new RegExp(w, 'i').test(text)) throw new Error(`${game} results missing "${w}"`)
-    await p.click('text=Back to the lobby')
+    await p.click('text=Back to lobby')
   }
   if (guest) {
     await guest.click('text=Leave the ride')
