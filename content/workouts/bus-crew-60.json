@@ -30,7 +30,7 @@
    "blocks": [
     {
      "type": "steady",
-     "dur": 480,
+     "dur": 420,
      "pct": 88,
      "label": "Long haul"
     },
@@ -57,7 +57,7 @@
     },
     {
      "type": "steady",
-     "dur": 180,
+     "dur": 120,
      "pct": 50,
      "label": "Servo stop"
     }

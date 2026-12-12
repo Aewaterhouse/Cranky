@@ -1,0 +1,44 @@
+{
+ "id": "tempo-2x12",
+ "name": "Tempo 2x12",
+ "goal": "tempo",
+ "desc": "Two 12 minute tempo blocks.",
+ "blocks": [
+  {
+   "type": "ramp",
+   "dur": 480,
+   "pct": [
+    50,
+    75
+   ],
+   "label": "Warm-up"
+  },
+  {
+   "type": "set",
+   "rep": 2,
+   "blocks": [
+    {
+     "type": "steady",
+     "dur": 720,
+     "pct": 80,
+     "label": "Tempo"
+    },
+    {
+     "type": "steady",
+     "dur": 180,
+     "pct": 50,
+     "label": "Recover"
+    }
+   ]
+  },
+  {
+   "type": "ramp",
+   "dur": 240,
+   "pct": [
+    60,
+    45
+   ],
+   "label": "Cool-down"
+  }
+ ]
+}

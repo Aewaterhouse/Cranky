@@ -2,7 +2,7 @@
  "id": "bus-crew-45",
  "name": "Bus Crew 45",
  "goal": "bus",
- "desc": "Zombie Bus favourite: sweet spot, over-unders, a roadblock and a servo stop.",
+ "desc": "Zombie Bus favourite: sweet spot, over-unders, two roadblocks and servo stops.",
  "blocks": [
   {
    "type": "ramp",
