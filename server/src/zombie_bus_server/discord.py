@@ -10,11 +10,12 @@ log = logging.getLogger(__name__)
 
 
 def format_summary(plan_name: str, s: dict) -> str:
-    """Builds the chat message for a finished Zombie Bus ride."""
+    """Builds the chat message for a finished crew ride (Zombie Bus or Watch Party)."""
     crew = ", ".join(f"{r['name']} {r['compliance']:.0%}" for r in s["riders"])
+    watch = s.get("mode") == "watch"
     lines = [
-        f"🧟 **Zombie Bus** · {plan_name} · score **{s['score']}**",
-        f"{s['distance'] / 1000:.1f} km · armour {s['armour']} · sync {s['syncPct']}%",
+        f"{'📺 **Watch Party**' if watch else '🧟 **Zombie Bus**'} · {plan_name} · score **{s['score']}**",
+        *([] if watch else [f"{s['distance'] / 1000:.1f} km · armour {s['armour']} · sync {s['syncPct']}%"]),
         *(f"🏆 {a['award']}: {a['name']} ({a['why']})" for a in s["awards"]),
         f"Crew: {crew}",
     ]

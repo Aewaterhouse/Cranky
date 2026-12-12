@@ -53,7 +53,7 @@ def test_a_games_question_rides_in_that_riders_tick_only(monkeypatch):
     t = asyncio.run(main())
     assert t["riders"]["h1"]["ask"]["opts"][1] == {"v": "beer", "label": "Beer", "off": True}
     assert t["riders"]["h0"]["ask"] is None
-    assert "game" not in t and "band" not in t["riders"]["h0"]
+    assert t["game"] is None and "band" not in t["riders"]["h0"]
 
 
 @pytest.mark.parametrize(
@@ -68,7 +68,7 @@ def test_act_is_validated(monkeypatch, bad):
         asyncio.run(main())
 
 
-@pytest.mark.parametrize("gone", ["madness", "ambo", "climate", "watch", "hunt"])
+@pytest.mark.parametrize("gone", ["madness", "ambo", "climate", "hunt"])
 def test_a_stale_client_picking_a_game_that_has_gone_is_told_and_the_bus_stays(gone):
     async def main():
         room, ws = await lobby_with(1, "GONE")
