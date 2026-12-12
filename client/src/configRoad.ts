@@ -36,8 +36,9 @@ export const ROAD_CFG = {
     /** Crew cards (right edge): name length on a card, and the haul-back countdown a fallen rider shows. */
     cards: { nameChars: 9, haulS: 20 },
     toastS: 3,
-    /** Tolerance bar: green inside the compliance band, amber out to `warn` off target, red beyond; the bar spans ±`span`. */
-    tol: { warn: 0.1, span: 0.3 },
+    /** Tolerance bar: green inside the compliance band, amber out to `warn` off target, red beyond; the bar spans ±`span`.
+     * On ERG the trainer holds the target, so the push or ease hint waits until power has been off it for `ergHintS`. */
+    tol: { warn: 0.1, span: 0.3, ergHintS: 10 },
     /** Workouts: the "Next" chip shows this many seconds before a change; the countdown starts this many seconds out. */
     nextS: 10,
     countS: 3,
