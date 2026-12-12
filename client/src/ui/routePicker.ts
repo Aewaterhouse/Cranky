@@ -30,7 +30,7 @@ export function miniProfile(pts: number[]) {
 }
 
 /** "✓ offline" for a route this device has kept, or the button that keeps it; nothing without a service worker. */
-function offlineTag(r: RouteSummary, repaint: () => void) {
+export function offlineTag(r: RouteSummary, repaint: () => void) {
   // Baked packs are tens of MB of tiles; they ride online only for now.
   if (!offlineCapable() || r.baked) return ''
   if (offlineRoutes().includes(r.id))
@@ -69,8 +69,7 @@ function offlineTag(r: RouteSummary, repaint: () => void) {
 }
 
 /** One route as a row: name and region, the elevation profile, then distance, climb and a rough time. */
-function row(p: Profile, r: RouteSummary, on: boolean, pick: () => void, repaint: () => void) {
-  const feat = r.id === featuredRoute(ROUTE_INDEX)?.id
+function row(p: Profile, r: RouteSummary, on: boolean, feat: boolean, pick: () => void) {
   const pct = Math.round(CFG.freeRide.ftpFrac * 100)
   const stat = (v: string, unit: string, title?: string) =>
     h('span', { class: 'rr-stat', title }, h('b', {}, v), h('small', {}, unit))
@@ -80,9 +79,8 @@ function row(p: Profile, r: RouteSummary, on: boolean, pick: () => void, repaint
     h(
       'span',
       { class: 'rr-name' },
-      h('b', {}, r.name),
-      h('small', {}, r.region, feat ? h('span', { class: 'feat-tag' }, 'Route of the week') : ''),
-      offlineTag(r, repaint),
+      h('b', {}, r.name, feat ? h('span', { class: 'feat-tag' }, 'Route of the week') : ''),
+      h('small', {}, r.region),
     ),
     miniProfile(r.profile),
     h(
@@ -99,7 +97,10 @@ function row(p: Profile, r: RouteSummary, on: boolean, pick: () => void, repaint
   )
 }
 
-/** The finished (baked) routes as a list, with the rough ones folded under "More routes". `pick` lazy-loads a pack. */
+/**
+ * The finished (baked) routes as a list, with the rough ones folded under "More routes" and the route of the week on
+ * top. `pick` lazy-loads a pack.
+ */
 export function routePicker(
   p: Profile,
   selected: () => string | undefined,
@@ -110,22 +111,25 @@ export function routePicker(
     h(
       'div',
       { class: 'route-list' },
-      ...rs.map((r) => row(p, r, r.id === selected(), () => pick(r), paint)),
+      ...rs.map((r) => row(p, r, r.id === selected(), r === feat, () => pick(r))),
     )
+  const feat = featuredRoute(ROUTE_INDEX)
   function paint() {
-    const baked = ROUTE_INDEX.filter((r) => r.baked)
+    const top = [...(feat ? [feat] : []), ...ROUTE_INDEX.filter((r) => r.baked && r !== feat)]
     // The crew's own recordings first, then the routes drawn from map data.
-    const rough = ROUTE_INDEX.filter((r) => !r.baked).sort((a, b) => +!!b.real - +!!a.real)
+    const rough = ROUTE_INDEX.filter((r) => !r.baked && r !== feat).sort(
+      (a, b) => +!!b.real - +!!a.real,
+    )
     const more = h(
       'details',
       { class: 'route-more' },
       h('summary', {}, 'More routes'),
       rows(rough),
     ) as HTMLDetailsElement
-    more.open = rough.some((r) => r.id === selected()) || !baked.length
+    more.open = rough.some((r) => r.id === selected()) || !top.length
     list.replaceChildren(
       ...(ROUTE_INDEX.length
-        ? [rows(baked), rough.length ? more : '']
+        ? [rows(top), rough.length ? more : '']
         : [h('p', { class: 'dim' }, 'No routes yet.')]),
     )
   }
