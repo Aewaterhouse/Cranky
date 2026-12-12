@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parsePlan } from '../src/core/plan'
-import { planTags } from '../src/ui/planPicker'
+import { mainWatts, planTags } from '../src/ui/planPicker'
 
 const sprints = parsePlan({
   id: 's',
@@ -37,5 +37,30 @@ describe('plan tags', () => {
     })
     expect(planTags(ss).map((t) => t.t)).toContain('sweet spot')
     expect(planTags(ss, { inGroup: true }).map((t) => t.t)).not.toContain('sweet spot')
+  })
+})
+
+describe('main block watts', () => {
+  it('picks the repeated hard block over a long warm-up', () => {
+    const vo2 = parsePlan({
+      id: 'v',
+      name: 'VO2',
+      goal: 'vo2',
+      blocks: [
+        { type: 'ramp', dur: 600, pct: [50, 75] },
+        {
+          type: 'set',
+          rep: 5,
+          blocks: [
+            { type: 'steady', dur: 180, pct: 115 },
+            { type: 'steady', dur: 180, pct: 50 },
+          ],
+        },
+      ],
+    })
+    expect(mainWatts(vo2, 'hard', 200)).toBe('230 W')
+  })
+  it('says all out for a sprint session', () => {
+    expect(mainWatts(sprints, 'hard', 200)).toBe('All out')
   })
 })
