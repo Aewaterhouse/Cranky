@@ -169,11 +169,11 @@ Everything in free ride was built on a PC with no graphics driver, no speakers, 
 - [ ] Open all (the button at the top of the column): the column scrolls with a finger when it runs past the bottom, and the scroll stays inside the column.
 - [ ] With every card open, nothing covers the power panel (top left), the clock (top centre) or the bus panel and plan strip (bottom).
 - [ ] Leave and rejoin a ride: the cards you had open are open again.
-- [ ] On a rider with no weight set, W/kg shows "–" and your own card says "Add your weight in Rider → Settings".
+- [ ] On a rider with no weight set, W/kg shows "–" and your own card says "Add your weight in Rider → Profile".
 
 ## Strava
 - [ ] On strava.com/settings/api, the app's Authorization Callback Domain is `www.cranky.life` (the host of `PUBLIC_URL`).
-- [ ] Connect from Safari on the iPad: Rider → Settings → Connect with Strava, approve, and you land back on Settings with "Strava connected" and your Strava name.
+- [ ] Connect from Safari on the iPad: Rider → Profile → Connect with Strava, approve, and you land back on Profile with "Strava connected" and your Strava name.
 - [ ] Connect from a laptop (another rider, or after Disconnect): the same.
 - [ ] In Bluefy, Settings carries the note about connecting from Safari or a laptop; after connecting in Safari, a ride finished in Bluefy still uploads.
 - [ ] Ride a short Zombie Bus (over 30 s): within a minute it is on Strava as a Virtual Ride titled "🧟 Zombie Bus · <plan> · survived with a … m gap" (or caught), with the score, crew, awards and your NP, time on target and share in the description.
@@ -186,7 +186,7 @@ Everything in free ride was built on a PC with no graphics driver, no speakers, 
 
 ## intervals.icu
 Nothing to register or set on Railway: each rider pastes their own API key.
-- [ ] Rider → Settings → intervals.icu: "Your API key" opens intervals.icu Settings; under Developer Settings, copy the API key (generate one if there is none), paste it and tap Connect: it says "Connected as <your name>".
+- [ ] Rider → Profile → intervals.icu: "Your API key" opens intervals.icu Settings; under Developer Settings, copy the API key (generate one if there is none), paste it and tap Connect: it says "Connected as <your name>".
 - [ ] A wrong key says "intervals.icu didn't accept that key".
 - [ ] "Use my intervals.icu FTP and weight" fills FTP and Weight with intervals.icu's (the indoor FTP if you set one there).
 - [ ] Ride over 30 s: within a minute it is on intervals.icu as a Virtual Ride with the same title and description as on Strava, with power, HR, cadence (and the map and laps on a free ride).
