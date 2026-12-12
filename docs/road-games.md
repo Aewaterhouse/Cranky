@@ -2,6 +2,8 @@
 
 The road layer is the group free ride with the rules taken out. The server owns everyone's position on a route;
 a game is a small rule set on top. The races are built (`modes/race.py`: race, points, crit, handicap); this is how to add another.
+Riders reach a race from the home screen's Race card (`CFG.road.race`: a group-ride room on Nundah with Race picked
+and bots on the line) or by picking a game in any group-ride lobby.
 
 ## The layers
 

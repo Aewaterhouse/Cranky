@@ -38,6 +38,7 @@ interface Room {
   code: string
   /** `road` is a group ride on a route; `plan` is then the route's name. */
   kind?: 'bus' | 'road'
+  game?: string | null
   state: string
   plan: string
   host: string | null
@@ -52,17 +53,15 @@ export function planFor(id: string, minutes: number): Plan {
   return minutes ? generate(raw, minutes) : parsePlan(raw)
 }
 
+const what = (r: Room) =>
+  r.kind !== 'road' ? 'bus' : r.game && r.game !== 'ride' ? 'race' : 'group ride'
+
 function rejoinCard(r: Room, join: (code: string) => void) {
   return h(
     'section',
     { class: 'resume' },
     h('span', { class: 'big-emoji' }, r.kind === 'road' ? '🚴' : '🚌'),
-    h(
-      'span',
-      {},
-      h('b', {}, `Rejoin ${r.kind === 'road' ? 'ride' : 'bus'} ${r.code}`),
-      h('small', {}, r.plan),
-    ),
+    h('span', {}, h('b', {}, `Rejoin ${what(r)} ${r.code}`), h('small', {}, r.plan)),
     h('button', { class: 'primary', onclick: needTrainer(() => join(r.code)) }, 'Rejoin'),
   )
 }
@@ -78,7 +77,7 @@ function busCard(r: Room, act: HomeActions) {
     h(
       'header',
       {},
-      h('h3', {}, `${r.host ?? 'Someone'}’s ${road ? 'group ride' : 'bus'}`),
+      h('h3', {}, `${r.host ?? 'Someone'}’s ${what(r)}`),
       h(
         'span',
         { class: `state${running ? ' run' : ''}` },

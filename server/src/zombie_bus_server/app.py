@@ -255,6 +255,7 @@ def list_rooms(u: User) -> list[dict]:
         {
             "code": r.code,
             "kind": r.kind,
+            "game": r.game if r.kind == "road" else None,
             "state": r.state,
             "plan": r.plan["name"],
             "host": r.riders[r.host].name if r.host else None,
