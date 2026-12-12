@@ -4,7 +4,7 @@
 
 ## Done from the roadmap (see `docs/roadmap.md` for the ticks)
 - Reliability: trainer auto-reconnect, control-reply handling, heart-rate straps, screen wake lock, ride crash recovery, rooms that survive a server restart, ERG pre-scheduling, six-seat limit, bots, admin page, daily backups, automated end-to-end test.
-- Trainer features: workout import (.zwo/.erg/.mrc), 67-plan library by goal, FIT download, installable app with offline solo.
+- Trainer features: workout import (.zwo/.erg/.mrc), 68-plan library by goal, FIT download, installable app with offline solo.
 - Game: ramp-up hill event, difficulty levels, 20 more cosmetics, announcer, Discord summary (needs a webhook URL).
 - Polish: Cranky rebrand and logo, settings screen, automatic graphics quality, first-run welcome.
 
