@@ -67,20 +67,21 @@ function ausMap(stamps: Record<string, Stamp>) {
   )
   const xs = inCity.map((q) => q[0])
   const ys = inCity.map((q) => q[1])
+  const width = Math.max(64, Math.max(...xs) - Math.min(...xs) + 2 * gap)
   const box = {
-    x: Math.min(...xs) - gap,
-    y: Math.min(...ys) - gap - 8,
-    w: Math.max(...xs) - Math.min(...xs) + 2 * gap,
-    h: Math.max(...ys) - Math.min(...ys) + 2 * gap + 8,
+    x: (Math.max(...xs) + Math.min(...xs) - width) / 2,
+    y: Math.min(...ys) - gap - 6,
+    width,
+    height: Math.max(...ys) - Math.min(...ys) + 2 * gap + 6,
   }
   const routes = [...rest, ...city]
   const at = [...spread(home, gap), ...inCity]
   if (city.length)
     svg.append(
-      svgEl('line', { x1: bx, y1: by, x2: box.x, y2: box.y + box.h, class: 'lead' }),
+      svgEl('line', { x1: bx, y1: by, x2: box.x, y2: box.y + box.height, class: 'lead' }),
       svgEl('circle', { cx: bx, cy: by, r: 1.6, class: 'bris' }),
       svgEl('rect', { ...box, rx: 6, class: 'inset' }),
-      svgEl('text', { x: box.x + box.w / 2, y: box.y + 9, class: 'state' }, 'BRISBANE'),
+      svgEl('text', { x: box.x + width / 2, y: box.y + 10, class: 'state' }, 'Brisbane'),
     )
   // Leader lines first, so every dot sits on top of every line.
   rest.forEach((_, i) =>

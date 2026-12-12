@@ -56,7 +56,9 @@ export function history(open: (n: number) => void) {
         h(
           'div',
           { class: 'hrow head' },
-          ...['Date', 'Ride', 'Time', 'Avg W', 'TSS'].map((x) => h('span', {}, x)),
+          ...['Date', 'Ride', 'Time', 'Avg W', 'TSS'].map((x, i) =>
+            h('span', i === 1 ? { class: 'name' } : {}, x),
+          ),
         ),
         ...rows.map((r) =>
           h(

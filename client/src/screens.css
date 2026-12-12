@@ -132,13 +132,14 @@
 }
 .by-code {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   color: var(--dim);
   font-size: 0.9rem;
 }
 .by-code span {
-  margin-right: auto;
+  flex-basis: 100%;
 }
 .by-code input {
   width: 5.5em;
