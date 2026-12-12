@@ -201,3 +201,24 @@ def test_the_host_sets_the_drafting_level_for_the_ride():
     assert lobby["draft"] == "off" and room.sim.drafting == "off"
     assert RoadSim.from_dict(room.sim.to_dict()).drafting == "off"
     assert RoadRoom.from_dict(room.to_dict()).drafting == "off"
+
+
+def test_the_host_back_from_a_dropout_takes_the_host_seat_again(monkeypatch):
+    from test_resume import FakeWS, join
+
+    monkeypatch.setattr(C, "COUNTDOWN_S", 0)
+
+    async def main():
+        room, ws = RoadRoom("DROP"), FakeWS()
+        for n in range(2):
+            await room.handle(f"h{n}", ws, join(f"H{n}"))
+        room.start()
+        room.task.cancel()
+        await room.disconnect("h0", ws)
+        assert room.host == "h1"  # the ride keeps a host while h0 is away
+        await room.handle("h0", ws, join("H0"))
+        assert room.host == "h0"
+        await room.handle("h1", ws, join("H1"))  # a guest's reconnect leaves it be
+        assert room.host == "h0" and RoadRoom.from_dict(room.to_dict()).owner == "h0"
+
+    asyncio.run(main())
