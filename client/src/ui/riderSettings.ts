@@ -202,7 +202,7 @@ export function riderSettings(p: Profile, changed: () => void) {
     save()
   })
   const hrInput = (key: 'maxHr' | 'restHr', min: number, max: number) => {
-    const i = num(p[key], min, max, 'Optional')
+    const i = num(p[key], min, max)
     i.addEventListener('change', () => {
       const v = Math.round(+i.value)
       p[key] = v >= min && v <= max ? v : undefined
