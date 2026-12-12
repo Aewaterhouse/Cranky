@@ -12,7 +12,7 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from . import config, discord, efforts, files, ladder, strava_api
+from . import config, curves, discord, efforts, files, ladder, strava_api
 from .accounts import accounts
 from .avatars import clean_look
 from .plan import flatten, load_plans, total
@@ -64,6 +64,8 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="Cranky", lifespan=lifespan)
 store.backfill_bus_results()
+if mended := curves.mend_all(store):
+    print(f"[curves] mended {mended} power curve(s) from stored rides", flush=True)
 for _name in config.SEED_USERS:
     store.add_user(_name, _name)
 KINDS: dict[str, type[Room]] = {"bus": Room, "road": RoadRoom}

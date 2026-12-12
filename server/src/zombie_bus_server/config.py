@@ -16,6 +16,32 @@ TIME_SCALE = float(os.environ.get("ZB_TIME_SCALE", "1"))
 COUNTDOWN_S = 5
 MAX_RIDERS = 6
 TARGET_CAP = 1.5  # no target or band edge is ever over this share of FTP
+# The power curve's durations (s), as the client's curveDurations; stored rides are re-measured at these.
+CURVE_DURATIONS = (
+    1,
+    2,
+    3,
+    5,
+    8,
+    10,
+    15,
+    20,
+    30,
+    45,
+    60,
+    90,
+    120,
+    180,
+    240,
+    300,
+    420,
+    600,
+    900,
+    1200,
+    1800,
+    2400,
+    3600,
+)
 ACT_LIMIT = (8, 4.0)  # a rider's game inputs (`act`): at most this many in this many seconds
 ROOM_IDLE_S = 600
 DISCORD_WEBHOOK = os.environ.get("ZB_DISCORD_WEBHOOK", "")

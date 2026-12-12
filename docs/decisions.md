@@ -1009,3 +1009,8 @@ Phase B2 item 3: the solo workout player and the Zombie Bus ride now read like t
 ## 2026-12-13 Workouts run as written
 - Owner: a workout is exactly what its name says. The length chips (15 to 90 min) rescaled a plan's first set, so "Sweet Spot 2x20" at 30 min became one 20 minute block under the same name. The chips, the client and server generators and the `minutes` field of `setup` and `lobby` are gone; short versions are their own workouts with honest names.
 - Owner: the Full / Medium / Easy effort tier is for Zombie Bus only. Solo workouts (picker, training plan, FTP and fatigue tests) always run at 100%; the in-ride tier menu is gone. The in-ride intensity stepper stays. The tier setting on the rider screen is now labelled for Zombie Bus.
+
+## 2026-12-13 Power curve never rises
+- Riders' curves zig-zagged because rides saved before the curve grew from 10 to 23 durations (2026-11-14) only have bests at the ten labelled durations, and they were not made non-rising. All-time bests merged per duration then mixed a strong old ride at 5 min with only newer, weaker rides at 4 and 7 min. The 90-day line also borrowed all-time points where no recent ride had that duration.
+- Every curve (all time, 90 days, last ride, crewmates, sprint grading) is now made non-rising: a shorter best is at least any longer one and takes that effort's date. The 90-day chart line shows only recent efforts.
+- At server start (`curves.mend_all`), every profile's ride and all-time bests are worked out again from the stored rides' 1 Hz power at all 23 durations (test rides and rides under 30 s skipped), raised only, made non-rising, and stamped newer so devices pull the mended copy. It is idempotent and only writes profiles that change.
