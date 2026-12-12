@@ -12,6 +12,18 @@ export function hello(p: Profile, act: HomeActions) {
     (m, r) => (!m || r.date > m.date ? r : m),
     null,
   )
+  if (!last && p.rodeTest)
+    return h(
+      'section',
+      { class: 'panel hello' },
+      h('span', { class: 'big-emoji' }, '👋'),
+      h(
+        'span',
+        {},
+        h('b', {}, `G'day ${p.name}.`),
+        h('small', {}, "Only test rides so far. They don't count towards your stats."),
+      ),
+    )
   if (!last)
     return h(
       'button',

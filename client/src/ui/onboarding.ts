@@ -1,3 +1,4 @@
+import { api } from '../core/api'
 import type { Profile } from '../core/curve'
 import { saveProfile } from '../core/profile'
 import { h } from './dom'
@@ -8,8 +9,21 @@ const SEEN = (id: string) => `cranky.welcomed.${id}`
 
 /** First-run welcome: FTP, then pairing a trainer. Shown once per rider per device. */
 export function maybeWelcome(p: Profile, refresh: () => void) {
-  if (localStorage.getItem(SEEN(p.id)) || p.stats.rides > 0) return
+  if (localStorage.getItem(SEEN(p.id)) || p.stats.rides > 0 || p.rodeTest) return
   localStorage.setItem(SEEN(p.id), '1')
+  // Someone with only test rides (on another device, or from before `rodeTest`) has ridden: no welcome.
+  api<unknown[]>('/api/rides').then(
+    (rows) => {
+      if (!rows.length) return welcome(p, refresh)
+      p.rodeTest = true
+      saveProfile(p)
+      refresh()
+    },
+    () => welcome(p, refresh),
+  )
+}
+
+function welcome(p: Profile, refresh: () => void) {
   const ftp = h('input', { type: 'number', value: p.ftp, min: 50, max: 600 })
   const body = h('div', { class: 'welcome' })
   const steps: (() => Node[])[] = [

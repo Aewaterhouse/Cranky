@@ -19,7 +19,6 @@ import { openLeaderboards } from './leaderboards'
 import { badgeGrid } from './riderBadges'
 import { svgEl } from './svg'
 import { UNIT } from './units'
-import { weekCard } from './weekCard'
 
 const line = (pts: [number, number][], close = false) =>
   pts
@@ -78,7 +77,7 @@ function ausMap(stamps: Record<string, Stamp>) {
   return svg
 }
 
-/** Route passport: where you have ridden, how often, how fast and how far up, with this week's goals and the badges. */
+/** Route passport: where you have ridden, how often, how fast and how far up, and its badges. */
 export function passportTab(p: Profile) {
   const stamps = p.passport ?? {}
   const done = ROUTE_INDEX.filter((r) => stamps[r.id]?.n)
@@ -87,7 +86,6 @@ export function passportTab(p: Profile) {
   return h(
     'div',
     { class: 'passport' },
-    weekCard(p),
     h(
       'section',
       { class: 'panel' },

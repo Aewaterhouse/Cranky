@@ -80,6 +80,7 @@ export function finishRide(
   const before = nonRising(profile.allTime)
   const { p: earned, unlocked, week } = rideRewards(profile, s, group)
   let p = earned
+  if (s.test) profile.rodeTest = true
   saveProfile(p)
   // The crew's result rides along (without the scene still) so History can rebuild the bus postcard.
   const crew = group && { ...group, postcard: undefined }
