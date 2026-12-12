@@ -32,6 +32,7 @@ import { showHome } from './ui/shell'
 import { currentTrainer, restoreTrainer } from './ui/trainer'
 import { openRiderSettings } from './ui/rider'
 import { autoStrava, stravaReturn } from './ui/strava'
+import { autoIcu } from './ui/intervals'
 
 let profile: Profile
 /** A ride (or its lobby) keeps the screen on and stops the page zooming. */
@@ -67,7 +68,7 @@ async function enter(u: Me) {
   if (watch?.length === 4) return (lockZoom(true), spectate(watch, () => home()))
   if (u.mustChange) return setPasswordScreen(u, () => enter({ ...u, mustChange: false }))
   if (stravaReturn()) openRiderSettings()
-  onRideSaved<RideSummary>((s, n) => autoStrava(profile, s, n))
+  onRideSaved<RideSummary>((s, n) => (void autoStrava(profile, s, n), void autoIcu(s, n)))
   home()
   // Anything ridden while the server was out of reach goes up now, and again whenever the network returns.
   const sync = () => (void flushEfforts(u.id), void flushRides(u.id))

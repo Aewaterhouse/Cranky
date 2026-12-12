@@ -5,6 +5,7 @@ import type { RideSummary } from '../core/ride'
 import { flushRides, queuedList } from '../core/rideQueue'
 import { downloadFit, downloadJson } from './rideExport'
 import { stravaMark, stravaRides, stravaTag, type StravaJob } from './strava'
+import { icuRides, icuTag } from './intervals'
 import { fmt, h, kmStr, pctStr } from './dom'
 import { routeTrace } from './routeTrace'
 import { dateStr, rideDetail, testTag } from './historyDetail'
@@ -34,7 +35,12 @@ export interface RideRow {
 }
 
 const num = (v: number | null, unit = '') => (v == null ? '–' : `${Math.round(v)}${unit}`)
-function list(rows: RideRow[], open: (n: number) => void, strava?: Record<string, StravaJob>) {
+function list(
+  rows: RideRow[],
+  open: (n: number) => void,
+  strava?: Record<string, StravaJob>,
+  icu?: Record<string, StravaJob>,
+) {
   if (!rows.length) return h('p', { class: 'dim' }, 'No rides yet.')
   const cols = ['Date', 'Ride', 'Time', 'Avg W', 'NP', 'TSS', 'kJ', 'Compl.']
   return h(
@@ -64,6 +70,7 @@ function list(rows: RideRow[], open: (n: number) => void, strava?: Record<string
               ? h('em', { class: 'crew-tag' }, 'Crew')
               : '',
           stravaTag(strava?.[r.id], r.noStrava),
+          icuTag(icu?.[r.id]),
           r.test ? testTag() : '',
         ),
         h('span', {}, r.secs == null ? '–' : fmt(r.secs)),
@@ -104,13 +111,24 @@ export function historyTab(p: Profile) {
     box.replaceChildren(h('h2', { class: 'label' }, 'Rides'), h('p', { class: 'dim' }, 'Loading…'))
     flushRides(p.id)
       .catch(() => {})
-      .then(() => Promise.all([api<RideRow[]>('/api/rides'), stravaRides().catch(() => undefined)]))
+      .then(() =>
+        Promise.all([
+          api<RideRow[]>('/api/rides'),
+          stravaRides().catch(() => undefined),
+          icuRides().catch(() => undefined),
+        ]),
+      )
       .then(
-        ([rows, strava]) =>
+        ([rows, strava, icu]) =>
           box.replaceChildren(
             h('h2', { class: 'label' }, `Rides (${rows.length})`),
             waiting(p.id),
-            list(rows, (n) => box.replaceChildren(rideDetail(p, n, showList)), strava?.rides),
+            list(
+              rows,
+              (n) => box.replaceChildren(rideDetail(p, n, showList)),
+              strava?.rides,
+              icu?.rides,
+            ),
             strava?.connected ? stravaMark() : '',
           ),
         () =>

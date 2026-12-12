@@ -16,6 +16,7 @@ import { ridePostcard, savePng } from './ridePostcard'
 import type { GroupSummary } from './results'
 import { busCard, groupSection, postcard } from './resultsGroup'
 import { stravaRow } from './strava'
+import { icuRow } from './intervals'
 import { segsFromSeries } from './soloSegs'
 import { modal, toast } from './toast'
 import { workoutChart } from './workoutChart'
@@ -255,6 +256,7 @@ export function rideDetail(p: Profile, n: number, back: () => void) {
           h('button', { class: 'ghost danger', onclick: del }, 'Delete'),
         ),
         stravaRow(p, s, n),
+        icuRow(s, n),
       )
     },
     () => root.replaceChildren(head(), h('p', { class: 'dim' }, "Couldn't load that ride.")),

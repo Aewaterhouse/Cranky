@@ -55,6 +55,9 @@ a.strava-link {
 .strava-tag.done {
   color: #fc5200;
 }
+.strava-tag.icu.done {
+  color: var(--acc);
+}
 .strava-tag.failed {
   color: #e5484d;
 }
