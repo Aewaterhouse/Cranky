@@ -12,7 +12,7 @@ const hm = (s: number) =>
 
 export function miniProfile(pts: number[]) {
   const lo = Math.min(...pts)
-  const span = Math.max(1, Math.max(...pts) - lo)
+  const span = Math.max(40, Math.max(...pts) - lo)
   const xy = pts.map(
     (e, i) =>
       `${((i / Math.max(1, pts.length - 1)) * 100).toFixed(1)},${(28 - ((e - lo) / span) * 26).toFixed(1)}`,
