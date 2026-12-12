@@ -90,7 +90,7 @@ export function freeRideSetup(
       h('button', { class: 'ghost', title: 'One lap fewer', onclick: step(-1) }, '−'),
       h('b', {}, `${laps} ${laps === 1 ? 'lap' : 'laps'}`),
       h('button', { class: 'ghost', title: 'One lap more', onclick: step(1) }, '+'),
-      h('span', { class: 'dim' }, `${km(r.distance * laps)} · end the ride whenever you like`),
+      h('span', { class: 'dim' }, km(r.distance * laps)),
     )
   }
   const go = h(
@@ -109,7 +109,6 @@ export function freeRideSetup(
     'button',
     {
       class: 'go',
-      title: 'Ride this route with the crew: make a room, share the code, add bots',
       onclick: needTrainer(() => sel && act.groupRide(sel.id, sel.loop ? laps : 1)),
     },
     'Group ride',
@@ -145,7 +144,7 @@ export function freeRideSetup(
               () => (removeMyRoute(r.id), r.id === sel?.id && (sel = undefined), paint()),
             ),
           )
-        : [h('p', { class: 'dim' }, 'No routes yet. Import a GPX file to start.')]),
+        : []),
     )
     startLabel.replaceChildren(sel ? h('b', {}, sel.name) : 'Pick a route')
     ghosts.set(sel)
@@ -182,22 +181,17 @@ export function freeRideSetup(
     h('button', { class: 'back', onclick: back }, '← Back'),
     h('h1', {}, 'Free ride'),
     h(
-      'p',
-      { class: 'lede' },
-      'No ERG. Your power moves you along a real route and the trainer follows the gradient.',
-    ),
-    h(
       'section',
       { class: 'panel' },
-      h('h2', { class: 'label' }, 'Routes'),
       h(
-        'button',
-        {
-          class: 'lb-open',
-          title: 'Crew times on every segment of the picked route',
-          onclick: () => openLeaderboards(p.id, sel?.id),
-        },
-        '🏆 Leaderboards',
+        'div',
+        { class: 'routes-head' },
+        h('h2', { class: 'label' }, 'Routes'),
+        h(
+          'button',
+          { class: 'ghost lb-open', onclick: () => openLeaderboards(p.id, sel?.id) },
+          '🏆 Leaderboards',
+        ),
       ),
       lib.el,
     ),
@@ -216,17 +210,7 @@ export function freeRideSetup(
       'Route data © OpenStreetMap contributors (ODbL); elevation from NASA SRTM',
     ),
     packCredits(),
-    h(
-      'section',
-      { class: 'panel' },
-      h('h2', { class: 'label' }, 'Ride together'),
-      h(
-        'p',
-        { class: 'dim' },
-        'Pick a bundled route and press Group ride to make a room, or join a mate with their code.',
-      ),
-      joinForm,
-    ),
+    h('section', { class: 'panel' }, h('h2', { class: 'label' }, 'Ride together'), joinForm),
     h('div', { class: 'startbar' }, startLabel, lapsBox, ghosts.el, group, go),
   )
 }

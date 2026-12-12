@@ -46,7 +46,7 @@ export function ladderTab() {
           'div',
           { class: 'card empty' },
           h('b', {}, 'Nothing on the ladder this season yet'),
-          h('p', { class: 'dim' }, 'Finish a Zombie Bus run and it lands here.'),
+          h('p', { class: 'dim' }, 'No runs yet.'),
         ),
       )
     const table = (head: string[], rows: (string | number | Node)[][]) =>
@@ -114,12 +114,5 @@ export function ladderTab() {
     )
   }
   void load()
-  return h(
-    'div',
-    { class: 'ladder' },
-    h('h1', {}, 'Season ladder'),
-    h('p', { class: 'lede' }, 'The best Zombie Bus runs this season. It resets every quarter.'),
-    picker,
-    body,
-  )
+  return h('div', { class: 'ladder' }, h('h1', {}, 'Season ladder'), picker, body)
 }

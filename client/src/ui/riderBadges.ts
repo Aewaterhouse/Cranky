@@ -115,7 +115,7 @@ export function prTimelinePanel(p: Profile) {
     'section',
     { class: 'panel' },
     h('h2', { class: 'label' }, 'Power best timeline'),
-    events.length ? list : h('p', { class: 'dim' }, 'Your bests land here as you set them.'),
+    events.length ? list : h('p', { class: 'dim' }, 'No bests yet.'),
     more,
   )
 }

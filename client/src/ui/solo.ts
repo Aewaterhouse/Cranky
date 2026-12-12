@@ -60,16 +60,8 @@ function blockList(plan: Plan, ftp: number) {
 }
 
 const FTP_TESTS: [string, string, string][] = [
-  [
-    'ftp-ramp-test',
-    'Ramp test',
-    'About 25 min. Steps get harder every minute until you cannot hold on. FTP = 75% of your best minute.',
-  ],
-  [
-    'ftp-20min-test',
-    '20 minute test',
-    'About 70 min. Warm-up, a blow-out, then 20 min flat out with ERG off. FTP = 95% of the average.',
-  ],
+  ['ftp-ramp-test', 'Ramp test', 'About 25 min'],
+  ['ftp-20min-test', '20 minute test', 'About 70 min'],
 ]
 
 /** Big until you have set an FTP; after that a one-line fold, so the workouts lead. */
@@ -80,12 +72,7 @@ function ftpCard(p: Profile, act: HomeActions) {
     { class: 'panel ftp-card' },
     tested
       ? h('summary', { class: 'label' }, `Test your FTP · now ${p.ftp} W`)
-      : h('h2', { class: 'label' }, 'Test your FTP'),
-    h(
-      'p',
-      { class: 'dim' },
-      `Your FTP is ${p.ftp} W. A test sets it for you, and every workout follows.`,
-    ),
+      : h('h2', { class: 'label' }, `Test your FTP · now ${p.ftp} W`),
     h(
       'div',
       { class: 'ftp-opts' },
@@ -121,14 +108,7 @@ function fatigueCard(p: Profile, act: HomeActions) {
         'div',
         { class: 'ftp-opt' },
         h('b', {}, 'Submaximal fatigue test'),
-        h(
-          'span',
-          { class: 'dim' },
-          `10 min. 6 min warm-up, 3 min seated at ${w} W, then 1 min sitting still. Chest strap on. ` +
-            (lock
-              ? `Locked at ${w} W since ${new Date(lock.date).toLocaleDateString('en-AU')}, so runs compare.`
-              : `Your first real run locks ${w} W (105% of FTP) for good, so runs compare.`),
-        ),
+        h('span', { class: 'dim' }, '10 min. Chest strap on.'),
         h(
           'button',
           { class: 'primary', onclick: needTrainer(() => act.drill(planFor('fatigue-test'))) },
@@ -179,11 +159,6 @@ export function soloSetup(p: Profile, act: HomeActions, back: () => void) {
     { class: 'solo-setup' },
     h('button', { class: 'back', onclick: back }, '← Back'),
     h('h1', {}, 'Solo workout'),
-    h(
-      'p',
-      { class: 'lede' },
-      'Just you and the plan, no bus. Good for training or testing a trainer.',
-    ),
     ftpCard(p, act),
     fatigueCard(p, act),
     h('div', { class: 'setup-cols' }, h('div', {}, picker), h('aside', {}, summary)),

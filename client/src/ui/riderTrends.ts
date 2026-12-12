@@ -180,18 +180,13 @@ function heat(grid: ReturnType<typeof heatmap>) {
 
 /** Trends tab: weekly TSS, fitness / fatigue / form, calendar heatmap and streaks. */
 export function trendsTab(p: Profile, now = new Date()) {
-  if (!p.rides.length)
-    return panel(
-      'Trends',
-      h('p', { class: 'dim' }, 'Ride a few times and your fitness trends show up here.'),
-    )
+  if (!p.rides.length) return panel('Trends', h('p', { class: 'dim' }, 'No rides yet.'))
   const daily = dailyTss(p.rides)
   const days = fitness(daily, now)
   const last = days[days.length - 1]
   const t = CFG.trends
   const stat = (v: string | number, l: string) =>
     h('div', { class: 'stat' }, h('b', {}, String(v)), h('span', {}, l))
-  const guessed = p.rides.some((r) => r.tss == null)
   return h(
     'div',
     {},
@@ -220,11 +215,11 @@ export function trendsTab(p: Profile, now = new Date()) {
         'p',
         { class: 'dim legend' },
         h('i', { class: 'lkey', style: `background:${CTL}` }),
-        `Fitness: ${t.ctlDays} day average of daily TSS  `,
+        'Fitness  ',
         h('i', { class: 'lkey', style: `background:${ATL}` }),
-        `Fatigue: ${t.atlDays} day average  `,
+        'Fatigue  ',
         h('i', { class: 'lkey', style: 'background:var(--tox)' }),
-        'Form: fitness minus fatigue. Slightly negative is training hard; positive is fresh.',
+        'Form',
       ),
     ),
     h(
@@ -239,16 +234,9 @@ export function trendsTab(p: Profile, now = new Date()) {
           { class: 'dim legend' },
           'Less ',
           ...[0, 1, 2, 3, 4].map((l) => h('i', { class: `hm-key l${l}` })),
-          ' More. Brighter means a bigger day.',
+          ' More',
         ),
       ),
     ),
-    guessed
-      ? h(
-          'p',
-          { class: 'dim' },
-          'Rides from before TSS was recorded are estimated from their time in each zone.',
-        )
-      : '',
   )
 }

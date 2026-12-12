@@ -35,7 +35,7 @@ export interface RideRow {
 
 const num = (v: number | null, unit = '') => (v == null ? '–' : `${Math.round(v)}${unit}`)
 function list(rows: RideRow[], open: (n: number) => void, strava?: Record<string, StravaJob>) {
-  if (!rows.length) return h('p', { class: 'dim' }, 'No rides yet. Your first one lands here.')
+  if (!rows.length) return h('p', { class: 'dim' }, 'No rides yet.')
   const cols = ['Date', 'Ride', 'Time', 'Avg W', 'NP', 'TSS', 'kJ', 'Compl.']
   return h(
     'div',

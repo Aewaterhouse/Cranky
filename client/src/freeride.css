@@ -298,20 +298,101 @@
   padding: 4px 10px;
   font-size: 0.78rem;
 }
-/* Route picker sections: the crew's real rides, then the map-built routes */
-.route-sec {
+/* Route picker: one row per route, name, profile, then the numbers */
+.routes-head {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin: 16px 0 8px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.routes-head .label {
+  margin: 0;
+}
+.route-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.route-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.1fr) minmax(120px, 1.6fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: 14px 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.route-row:hover {
+  border-color: var(--dim);
+}
+.route-row.on {
+  border-color: var(--acc);
+  background: linear-gradient(90deg, rgb(242 183 5 / 0.12), var(--card));
+}
+.rr-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.rr-name b {
+  font: 700 1.15rem/1.2 var(--ui);
+}
+.rr-name small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--dim);
+}
+.route-row .mini-prof {
+  height: 40px;
+}
+.rr-stats {
+  display: flex;
+  gap: 18px;
+}
+.rr-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 52px;
+}
+.rr-stat b {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rr-stat small {
+  color: var(--dim);
+  font-size: 0.72rem;
+}
+.route-more {
+  margin-top: 14px;
+}
+.route-more .route-row {
+  padding: 10px 16px;
+}
+.route-more .rr-name b {
   font-size: 1rem;
 }
-.route-sec .dim {
-  font: 500 0.8rem var(--ui);
-  letter-spacing: 0;
-  text-transform: none;
+@media (max-width: 640px) {
+  .route-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .rr-stat {
+    align-items: flex-start;
+  }
 }
 .route-more > summary {
   display: list-item;
+  margin-bottom: 8px;
+  color: var(--dim);
   cursor: pointer;
 }

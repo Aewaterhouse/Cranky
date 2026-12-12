@@ -61,6 +61,5 @@ export function crewBoard(riders: CrewRider[], me: string) {
       ),
     ),
     body,
-    h('p', { class: 'dim' }, 'All-time bests. Riders without a weight are left out of W/kg.'),
   )
 }

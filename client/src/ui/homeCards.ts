@@ -17,16 +17,7 @@ export function hello(p: Profile, act: HomeActions) {
       'button',
       { class: 'panel hello', onclick: needTrainer(() => act.create()) },
       h('span', { class: 'big-emoji' }, '🧟'),
-      h(
-        'span',
-        {},
-        h('b', {}, `First ride, ${p.name}? Jump on the Zombie Bus`),
-        h(
-          'small',
-          {},
-          'Bots fill the seats, pick the 15 minute Lunch Break Quickie, and keep the bus ahead of the horde.',
-        ),
-      ),
+      h('span', {}, h('b', {}, `First ride, ${p.name}? Jump on the Zombie Bus`)),
       h('span', { class: 'arrow' }, 'Go →'),
     )
   const days = Math.floor((Date.now() - Date.parse(last.date)) / 86400000)
@@ -50,11 +41,10 @@ export function hello(p: Profile, act: HomeActions) {
 }
 
 /** A big card for one of the solo modes, alongside the crew games. */
-export const mode = (icon: string, name: string, tag: string, go: () => void) =>
+export const mode = (icon: string, name: string, go: () => void) =>
   h(
     'button',
     { class: 'home-game home-mode', onclick: go },
     h('span', { class: 'gc-icon' }, icon),
     h('b', {}, name),
-    h('small', {}, tag),
   )

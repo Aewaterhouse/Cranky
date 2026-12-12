@@ -4,9 +4,6 @@ import type { Game } from '../../net/protocol'
 export interface GameInfo {
   icon: string
   name: string
-  /** A few words for the home screen's card. */
-  tag: string
-  blurb: string
   start: string
   /** Three short lines on how to play, shown during the countdown. */
   how: [string, string, string]
@@ -23,8 +20,6 @@ export const GAMES: Record<Game, GameInfo> = {
       'Fall short for too long and you fall off. Ride hard to haul mates back.',
       'Roadblocks are all-out sprints. Smash them together.',
     ],
-    tag: 'Outrun the horde',
-    blurb: 'Hold your targets to keep the bus ahead of the horde.',
     start: 'Start the bus',
     countdown: 'BUS LEAVES IN',
     score: 'Bus score',

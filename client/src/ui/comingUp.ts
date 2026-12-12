@@ -164,11 +164,7 @@ export function comingUp(me: string) {
     api<Planned[]>('/api/schedule')
       .then((ps) => {
         list.replaceChildren(
-          ...(ps.length
-            ? ps.map(row)
-            : [
-                h('p', { class: 'dim' }, 'Nothing planned. Plan a ride and the crew sees it here.'),
-              ]),
+          ...(ps.length ? ps.map(row) : [h('p', { class: 'dim' }, 'Nothing planned.')]),
         )
         const soon = ps.find(
           (p) =>

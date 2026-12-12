@@ -97,7 +97,7 @@ export function passportTab(p: Profile) {
         { class: 'dim' },
         done.length
           ? `${done.length} of ${ROUTE_INDEX.length} routes stamped · ${sum((s) => s.n)} finishes · ${metres(sum((s) => s.vertM))} climbed`
-          : 'Nothing stamped yet. Finish a free ride on any route and its dot fills in.',
+          : 'Nothing stamped yet.',
       ),
       h(
         'button',

@@ -135,7 +135,6 @@ export function bodyCreator(p: Profile) {
     h(
       'div',
       {},
-      h('p', { class: 'dim' }, 'One tap and you are someone else. Undo brings you back.'),
       h(
         'div',
         { class: 'bc-picks' },
@@ -184,7 +183,6 @@ export function bodyCreator(p: Profile) {
       'div',
       { class: 'bc-stage panel' },
       view.canvas,
-      h('p', { class: 'dim bc-hint' }, 'Drag to turn. Pinch or scroll to zoom.'),
       h('label', { class: 'bc-tick' }, helmet, ' Helmet on (riders always wear one)'),
     ),
     h(

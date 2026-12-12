@@ -15,8 +15,7 @@ const day = (iso: string) =>
 /** One segment's board: the leader's line, my rank and the table with my row marked. */
 function board(rows: CrewRow[], me: string, by: BoardBy) {
   const ranked = boardRows(rows, me, by)
-  if (!ranked.length)
-    return h('p', { class: 'dim' }, 'Nobody has a time here yet. It is yours for the taking.')
+  if (!ranked.length) return h('p', { class: 'dim' }, 'No times yet.')
   return h(
     'div',
     {},
@@ -73,9 +72,7 @@ export function openLeaderboards(me: string, routeId?: string) {
       if (mine === turn) body.replaceChildren(board(rows, me, by))
     } catch {
       if (mine === turn)
-        body.replaceChildren(
-          h('p', { class: 'dim' }, 'The boards live on the server and it is not answering.'),
-        )
+        body.replaceChildren(h('p', { class: 'dim' }, 'Could not reach the server.'))
     }
   }
   const pick = async (id: string) => {

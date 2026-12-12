@@ -161,11 +161,7 @@ export function curveChart(p: Profile, mates: CrewRider[] = []) {
         l.label,
       ),
     ),
-    h(
-      'small',
-      { style: 'display:block' },
-      'Solid is a real effort, faint and hollow is estimated from FTP.',
-    ),
+    h('small', { style: 'display:block' }, 'Faint: estimated from FTP.'),
   )
   const chips = h(
     'div',

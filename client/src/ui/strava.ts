@@ -70,17 +70,8 @@ export function stravaPanel() {
     if (!s.connected)
       return box.replaceChildren(
         connectButton(),
-        h(
-          'p',
-          { class: 'dim' },
-          'Connect once and every ride you finish goes to Strava as a Virtual Ride. Cranky only uploads; it reads nothing from Strava.',
-        ),
         matchMedia('(pointer: coarse)').matches
-          ? h(
-              'p',
-              { class: 'dim' },
-              'On an iPad in Bluefy, Strava may open its own app and not come back here. If it does, connect once from Safari or a laptop: the connection is kept on the server, so uploads then work from any browser.',
-            )
+          ? h('p', { class: 'dim' }, 'Stuck in the Strava app? Connect once from Safari instead.')
           : '',
         stravaMark(),
       )

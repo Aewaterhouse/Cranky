@@ -1,5 +1,4 @@
 import { packLoaded } from './offline'
-import { CFG } from '../config'
 import { rideSeconds, totalMass } from './physics'
 import {
   buildRoute,
@@ -10,8 +9,6 @@ import {
   type RouteFeatures,
   type TerrainData,
 } from './route'
-
-const L = CFG.freeRide.library
 
 /** One line per bundled route, small enough to load with the app. */
 export interface RouteSummary {
@@ -102,15 +99,6 @@ export async function loadRoute(id: string): Promise<Route> {
   packLoaded(id)
   return packToRoute(pack)
 }
-
-/** Difficulty 1 to 5 from total climb, plus one for a steep average gradient. */
-export function difficulty(gainM: number, avgGrade: number) {
-  const level = 1 + L.gainForLevel.filter((g) => gainM >= g).length
-  return Math.min(5, level + (avgGrade >= L.steepPct ? 1 : 0))
-}
-
-export const lengthClass = (km: number) =>
-  km < L.lengthKm.short ? 'short' : km >= L.lengthKm.long ? 'long' : 'medium'
 
 /** Rough ride time without the full pack: flat riding for the distance plus the climb's work at `power`. */
 export function estimateSeconds(km: number, gainM: number, power: number, weightKg?: number) {

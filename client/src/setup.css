@@ -44,12 +44,6 @@
   gap: 10px;
   font-family: var(--ui);
 }
-.pp-group h3 small {
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-  font-size: 0.8rem;
-}
 .pp-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
@@ -764,11 +758,6 @@
 }
 .game-card .gc-icon {
   font-size: 1.8rem;
-}
-.game-card small {
-  font-size: 0.72rem;
-  line-height: 1.25;
-  opacity: 0.8;
 }
 /* The lobby's action bar: always in view at the top while the host sets up below. */
 .lobby-bar {

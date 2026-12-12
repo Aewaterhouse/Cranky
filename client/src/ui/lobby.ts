@@ -1,4 +1,3 @@
-import { keyHint } from '../core/keys'
 import { CFG } from '../config'
 import type { Profile } from '../core/curve'
 import type { Difficulty, Lobby, TrainerMode } from '../net/protocol'
@@ -62,8 +61,6 @@ export function lobbyView(c: LobbyCtx) {
     settings.busErg ? 'erg' : 'gears',
     (v) => c.erg(v === 'erg'),
   )
-  const ERG_WHAT = `ERG holds your target for you. Gears: ERG off, you shift to hold it (${keyHint('gearUp')} harder, ${keyHint('gearDown')} easier, or a Zwift Click).`
-  const ergNote = h('p', { class: 'dim' }, ERG_WHAT)
   const TRAINERS: [TrainerMode, string][] = [
     ['choose', 'Each rider'],
     ['erg', 'All ERG'],
@@ -90,12 +87,6 @@ export function lobbyView(c: LobbyCtx) {
     botMore,
   )
   let bots = 0
-  const DIFF_WHAT: Record<Difficulty, string> = {
-    easy: 'A gentle chase. Ride the plan and you will make it.',
-    normal: 'The horde keeps coming. A good crew limps home.',
-    hard: 'Doomed unless the crew earns air strikes and gunships with clean riding.',
-    nightmare: 'You will not make it. Make them work for it.',
-  }
   const DIFF: [Difficulty, string][] = [
     ['easy', 'Easy'],
     ['normal', 'Normal'],
@@ -104,15 +95,7 @@ export function lobbyView(c: LobbyCtx) {
   ]
   const diffSeg = seg(DIFF, 'normal', (v) => c.difficulty(v), 'diff')
   const diffNote = h('span', { class: 'dim' })
-  const diffWhat = h('span', { class: 'dim diff-what' })
-  const diffRow = h(
-    'div',
-    { class: 'bot-row' },
-    h('span', {}, '💀 Horde'),
-    diffSeg,
-    diffNote,
-    diffWhat,
-  )
+  const diffRow = h('div', { class: 'bot-row' }, h('span', {}, '💀 Horde'), diffSeg, diffNote)
   const mutRow = h('div', { class: 'bot-row mut-row' })
   const camp = campaignRow(c.campaign)
   const info = GAMES.bus
@@ -124,7 +107,6 @@ export function lobbyView(c: LobbyCtx) {
       { class: 'game-card on', disabled: true },
       h('span', { class: 'gc-icon' }, info.icon),
       h('b', {}, info.name),
-      h('small', {}, info.blurb),
     ),
   )
   const startSlot = h('div', { class: 'start-slot' })
@@ -148,10 +130,6 @@ export function lobbyView(c: LobbyCtx) {
     trainSeg.hidden = !isHost
     trainNote.textContent = isHost ? '' : TRAINERS.find(([t]) => t === trainers)![1]
     ergSeg.hidden = trainers !== 'choose'
-    ergNote.textContent =
-      trainers === 'choose'
-        ? ERG_WHAT
-        : `${driver} has everyone on ${trainers === 'erg' ? 'ERG' : 'gears (ERG off, you shift)'} this ride.`
     diffSeg.set(l.difficulty)
     mutRow.hidden = !l.mutator
     camp.update(l, isHost)
@@ -163,7 +141,6 @@ export function lobbyView(c: LobbyCtx) {
       )
     diffSeg.hidden = !isHost
     diffNote.textContent = isHost ? '' : DIFF.find(([d]) => d === l.difficulty)![1]
-    diffWhat.textContent = DIFF_WHAT[l.difficulty]
     botLess.disabled = bots === 0
     botMore.disabled = l.riders.length >= SEATS
     seats.replaceChildren(
@@ -191,7 +168,6 @@ export function lobbyView(c: LobbyCtx) {
         h('div', { class: 'tags' }, ...tagEls(l.plan)),
         planGraph(l.plan.blocks, tier),
         h('p', { class: 'dim' }, l.plan.desc ?? ''),
-        isHost ? '' : h('p', { class: 'dim' }, `${driver} picks the run. It updates here live.`),
       )
     }
 
@@ -240,7 +216,6 @@ export function lobbyView(c: LobbyCtx) {
     tierSeg,
     tierNote,
     ergSeg,
-    ergNote,
   )
   const el = h(
     'div',

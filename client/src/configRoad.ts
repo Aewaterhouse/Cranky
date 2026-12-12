@@ -168,13 +168,6 @@ export const ROAD_CFG = {
       gapM: 15,
       cadence: 85,
     },
-    library: {
-      /** Length filter bounds in km: short below `short`, long from `long`. */
-      lengthKm: { short: 25, long: 60 },
-      /** Climb in metres needed for difficulty 2 to 5; an average gradient of `steepPct` or more adds one. */
-      gainForLevel: [150, 400, 800, 1400],
-      steepPct: 6,
-    },
   },
   /** Segments and ghosts (free ride Phase F). */
   segments: {

@@ -116,10 +116,7 @@
   height: 100%;
   background: var(--acc);
 }
-.route-card.feat {
-  outline: 1px dashed var(--acc);
-}
-.route-card .feat-tag {
+.feat-tag {
   color: var(--acc);
   font-size: 0.75rem;
   font-weight: 700;
