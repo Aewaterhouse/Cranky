@@ -93,12 +93,7 @@ export function trainerCheck() {
       h('i', { class: `dot${trainer ? ' on' : ''}` }),
       trainer
         ? h('span', {}, h('b', {}, trainer.name), h('small', {}, reading()))
-        : h(
-            'span',
-            {},
-            h('b', {}, 'No trainer connected'),
-            h('small', {}, 'You will not be able to ride.'),
-          ),
+        : h('span', {}, h('b', {}, 'No trainer connected')),
       h('button', { onclick: () => openTrainer() }, trainer ? 'Change' : 'Connect'),
     )
   })
@@ -238,12 +233,11 @@ export function openTrainer(then?: () => void) {
         'section',
         {},
         h('h3', {}, 'Bluetooth trainer'),
-        h('p', {}, 'Wahoo KICKR, Jet Black and other FTMS trainers.'),
         h(
           'ul',
           { class: 'hints' },
-          h('li', {}, 'Close MyWhoosh and the Wahoo app first, or they hog the trainer.'),
-          h('li', {}, 'Needs Chrome or Edge, over HTTPS or localhost.'),
+          h('li', {}, 'Close Zwift, MyWhoosh and the Wahoo app first.'),
+          h('li', {}, 'Chrome or Edge only.'),
         ),
         h('button', { class: 'primary', onclick: async () => done(await connectBt()) }, 'Connect'),
       ),
@@ -251,7 +245,6 @@ export function openTrainer(then?: () => void) {
         'section',
         {},
         h('h3', {}, 'Simulated trainer'),
-        h('p', {}, 'No bike handy? Fake it from the keyboard.'),
         h(
           'dl',
           { class: 'keys' },

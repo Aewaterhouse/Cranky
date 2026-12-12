@@ -54,16 +54,16 @@ export function mainWatts(p: Plan, tier: Tier, ftp: number) {
   return w[1] && w[1] !== w[0] ? `${Math.min(...w)}–${Math.max(...w)} W` : `${w[0]} W`
 }
 
-/** Goal groups in display order: [goal, title, note]. */
+/** Goal groups in display order: [goal, title]. */
 const GOALS = [
-  ['bus', 'Bus runs', 'built for the game'],
-  ['sweet-spot', 'Sweet spot', 'the bread and butter'],
-  ['threshold', 'Threshold', 'at and around FTP'],
-  ['vo2', 'VO2 max', 'short and savage'],
-  ['sprint', 'Sprint', 'all-out and anaerobic'],
-  ['tempo', 'Tempo', 'comfortably hard'],
-  ['endurance', 'Endurance', 'long and steady'],
-  ['recovery', 'Recovery', 'easy days'],
+  ['bus', 'Bus runs'],
+  ['sweet-spot', 'Sweet spot'],
+  ['threshold', 'Threshold'],
+  ['vo2', 'VO2 max'],
+  ['sprint', 'Sprint'],
+  ['tempo', 'Tempo'],
+  ['endurance', 'Endurance'],
+  ['recovery', 'Recovery'],
 ] as const
 
 export interface PickerOpts {
@@ -132,11 +132,11 @@ export function planPicker(o: PickerOpts) {
       ),
     ),
   )
-  const group = (title: string, note: string, ids: string[]) =>
+  const group = (title: string, ids: string[]) =>
     h(
       'section',
       { class: 'pp-group' },
-      h('h3', { class: 'label' }, title, h('small', {}, note)),
+      h('h3', { class: 'label' }, title),
       h('div', { class: 'pp-grid' }, ...ids.map(card)),
     )
   const ids = PLANS.filter((p) => p.goal !== 'test' && !isMine(p.id)).map((p) => p.id)
@@ -145,12 +145,11 @@ export function planPicker(o: PickerOpts) {
   const order = o.first === 'workout' ? [...GOALS.slice(1), GOALS[0]] : GOALS
   const groups = new Map(
     order.map(
-      ([g, title, note]) =>
+      ([g, title]) =>
         [
           g,
           group(
             title,
-            note,
             ids.filter((i) => goalOf(i) === g),
           ),
         ] as const,
@@ -226,7 +225,6 @@ export function planPicker(o: PickerOpts) {
         'button',
         { class: 'plan-card pp-import', onclick: () => openBuilder(null, built) },
         h('b', {}, '+ Build workout'),
-        h('p', {}, 'drag and drop your own'),
       ),
       h(
         'button',
@@ -239,7 +237,7 @@ export function planPicker(o: PickerOpts) {
   const mine = h(
     'section',
     { class: 'pp-group' },
-    h('h3', { class: 'label' }, 'My workouts', h('small', {}, 'built or imported, solo only')),
+    h('h3', { class: 'label' }, 'My workouts'),
     mineGrid,
     file,
   )

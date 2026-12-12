@@ -40,7 +40,7 @@ const best = (r: Profile['rides'][number], d: number) => (r.best[d] ? `${r.best[
 
 export function history(p: Profile) {
   const rides = p.rides.slice(-12).reverse()
-  if (!rides.length) return h('p', { class: 'dim' }, 'No rides yet. Your first one lands here.')
+  if (!rides.length) return h('p', { class: 'dim' }, 'No rides yet.')
   return h(
     'div',
     { class: 'hist' },

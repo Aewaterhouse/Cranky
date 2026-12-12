@@ -194,13 +194,7 @@ export function soloSetup(p: Profile, act: HomeActions, back: () => void) {
       h(
         'aside',
         {},
-        h(
-          'section',
-          { class: 'panel' },
-          h('h2', { class: 'label' }, 'Effort'),
-          tierSeg,
-          h('p', { class: 'dim' }, 'Watts are for the biggest block, at your FTP.'),
-        ),
+        h('section', { class: 'panel' }, h('h2', { class: 'label' }, 'Effort'), tierSeg),
         summary,
       ),
     ),
