@@ -92,7 +92,7 @@ function row(p: Profile, r: RouteSummary, on: boolean, pick: () => void, repaint
       stat(UNIT.climb(r.gainM), 'climb'),
       stat(
         hm(estimateSeconds(r.km, r.gainM, p.ftp * CFG.freeRide.ftpFrac, p.weightKg)),
-        'h',
+        'time',
         `Rough time at ${pct}% FTP`,
       ),
     ),

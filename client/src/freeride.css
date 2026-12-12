@@ -342,7 +342,7 @@
   min-width: 0;
 }
 .rr-name b {
-  font: 1.15rem/1.2 var(--display);
+  font: 700 1.15rem/1.2 var(--ui);
 }
 .rr-name small {
   display: flex;
@@ -383,12 +383,11 @@
 }
 @media (max-width: 640px) {
   .route-row {
-    grid-template-columns: 1fr auto;
-    gap: 8px 14px;
+    grid-template-columns: 1fr;
+    gap: 8px;
   }
-  .route-row .mini-prof {
-    grid-column: 1 / -1;
-    grid-row: 2;
+  .rr-stat {
+    align-items: flex-start;
   }
 }
 .route-more > summary {
