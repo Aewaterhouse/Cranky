@@ -59,7 +59,7 @@ export function settingsTab(id: string) {
   return h(
     'div',
     { class: 'settings' },
-    h('h1', {}, 'Settings'),
+    h('h1', {}, 'App settings'),
     h(
       'section',
       { class: 'card' },

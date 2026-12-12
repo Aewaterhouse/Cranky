@@ -45,7 +45,7 @@ function fill(el: HTMLElement, r: CardRider, me: boolean) {
   el.replaceChildren(
     ...block('Now', now),
     ...block('This ride', ride),
-    ...(hint ? [h('p', { class: 'cc-hint' }, 'Add your weight in Rider → Settings')] : []),
+    ...(hint ? [h('p', { class: 'cc-hint' }, 'Add your weight in Rider → Profile')] : []),
   )
 }
 
