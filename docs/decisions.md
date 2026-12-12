@@ -1021,3 +1021,10 @@ Phase B2 item 3: the solo workout player and the Zombie Bus ride now read like t
 - A personal API key per rider, not OAuth: OAuth needs the owner to apply for an app at intervals.icu/oauth/apply and wait for approval, and its default limit is 100 calls per rider per day. The key works today. The rider pastes only the key: athlete id `0` means the key's owner, so the server reads the real id and name from `GET /api/v1/athlete/0`. OAuth later only changes how `intervals.send` signs in (a bearer token) and the connect flow; intervals.icu has no refresh tokens.
 - One "Don't post" covers both services (the ride's `noStrava` flag).
 - The description has no postcard link (the postcard page only exists once the Strava upload is done).
+
+## 2026-12-13 Training plan moves and outside rides
+- Plan weeks now run Monday to Sunday. Week 1 is the start day's week when enough riding days are left in it for week 1's sessions, otherwise the next Monday. Plans already under way re-lay onto Monday weeks, so a few past sessions may shift (the feature had not been ridden through yet).
+- Moves and outside marks are keyed by the day the plan first put the session on (`plan.moved`, `plan.outside`), so a marked session keeps its mark when moved.
+- Rode outside counts as done for the week tally and the Plan Graduate badge. It can't be set on a future day, and a done session can't be moved or marked.
+- Move to… offers the session's week and the next one, within the plan.
+- No auto "Rode outside" from intervals.icu or Strava: the client only has the rider's own Cranky rides and today's planned intervals.icu workout, so it would need a new API call.

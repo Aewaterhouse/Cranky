@@ -142,6 +142,35 @@
 .pl-day.missed em {
   color: var(--bad);
 }
+.pl-day.outside {
+  border-color: var(--acc);
+}
+.pl-day.outside em {
+  color: var(--acc);
+}
+.pl-day.drop {
+  outline: 2px dashed var(--acc);
+}
+.pl-day[draggable='true'] {
+  cursor: grab;
+}
+.pl-move {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.pl-move button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 64px;
+  padding: 6px;
+  font-size: 0.8rem;
+  text-align: left;
+}
+.pl-move button.on {
+  border-color: var(--acc);
+}
 .pl-day.is-today {
   outline: 2px solid var(--acc);
 }
@@ -157,6 +186,9 @@
   }
   .pl-day.rest {
     display: none;
+  }
+  .pl-move {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .today-plan .tp-row {
     flex-wrap: wrap;
