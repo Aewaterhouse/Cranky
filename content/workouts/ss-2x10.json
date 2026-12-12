@@ -1,12 +1,12 @@
 {
- "id": "vo2-5x3",
- "name": "VO2 5x3",
- "goal": "vo2",
- "desc": "Five 3 minute efforts at 115%.",
+ "id": "ss-2x10",
+ "name": "Sweet Spot 2x10",
+ "goal": "sweet-spot",
+ "desc": "Two 10 minute sweet spot blocks.",
  "blocks": [
   {
    "type": "ramp",
-   "dur": 600,
+   "dur": 480,
    "pct": [
     50,
     70
@@ -15,17 +15,17 @@
   },
   {
    "type": "set",
-   "rep": 5,
+   "rep": 2,
    "blocks": [
     {
      "type": "steady",
-     "dur": 180,
-     "pct": 115,
-     "label": "VO2"
+     "dur": 600,
+     "pct": 90,
+     "label": "Sweet spot"
     },
     {
      "type": "steady",
-     "dur": 180,
+     "dur": 240,
      "pct": 50,
      "label": "Recover"
     }
@@ -33,7 +33,7 @@
   },
   {
    "type": "ramp",
-   "dur": 300,
+   "dur": 240,
    "pct": [
     60,
     45

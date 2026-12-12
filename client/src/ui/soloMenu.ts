@@ -1,8 +1,7 @@
 import { keyHint } from '../core/keys'
 import { loadLines, type ChartLines } from '../core/chartLines'
 import { lineButton } from './chartLegend'
-import { TIER_NAME, TIERS, type Plan, type Tier } from '../types'
-import { CFG } from '../config'
+import type { Plan } from '../types'
 import { h } from './dom'
 import { hudMenu } from './hudParts'
 import { modeSwitch } from './soloMode'
@@ -22,12 +21,11 @@ const stepper = (down: () => void, up: () => void, titles: [string, string]) => 
 }
 
 /**
- * The solo player's controls: the ☰ menu (mode, tier, pause, skip, end, the view toggles, media, chart lines,
+ * The solo player's controls: the ☰ menu (mode, pause, skip, end, the view toggles, media, chart lines,
  * display size) and the two steppers that stay in the dock (intensity; level or gradient outside ERG).
  */
 export function soloMenu(
   plan: Plan,
-  tier: Tier,
   on: SoloHandlers,
   ui: { toggle: (p: SoloPart) => void; confirmEnd: () => void; media: () => void },
 ) {
@@ -39,24 +37,12 @@ export function soloMenu(
     ['Intensity down (-)', 'Intensity up (+)'],
   )
   intens.el.prepend(h('span', {}, 'Intensity'))
-  const tierSel = h(
-    'select',
-    {
-      onchange: (e: Event) => on.tier((e.target as HTMLSelectElement).value as Tier),
-      title: 'Effort',
-    },
-    ...TIERS.map((t) =>
-      h('option', { value: t }, `${TIER_NAME[t]} ${Math.round(CFG.tierFactor[t] * 100)}%`),
-    ),
-  )
-  tierSel.value = tier
   const pauseBtn = h('button', { onclick: () => (m.close(), on.pause()) })
   const lines = loadLines()
   const line = (label: string, k: keyof ChartLines) => lineButton(lines, k, label)
   m.el.append(
     h('h2', {}, plan.name),
     modes.root,
-    h('label', { class: 'tier' }, 'Effort', tierSel),
     m.grid(
       pauseBtn,
       m.item('Skip interval', keyHint('skip', 1), on.skip),
@@ -75,7 +61,6 @@ export function soloMenu(
     modes,
     intens,
     lines,
-    tier: () => tierSel.value as Tier,
     paused: (p: boolean) =>
       pauseBtn.replaceChildren(p ? 'Resume' : 'Pause', h('kbd', {}, keyHint('pause', 1))),
   }

@@ -4,7 +4,7 @@
 
 ## Done from the roadmap (see `docs/roadmap.md` for the ticks)
 - Reliability: trainer auto-reconnect, control-reply handling, heart-rate straps, screen wake lock, ride crash recovery, rooms that survive a server restart, ERG pre-scheduling, six-seat limit, bots, admin page, daily backups, automated end-to-end test.
-- Trainer features: workout import (.zwo/.erg/.mrc), 57-plan library by goal, FIT download, installable app with offline solo.
+- Trainer features: workout import (.zwo/.erg/.mrc), 68-plan library by goal, FIT download, installable app with offline solo.
 - Game: ramp-up hill event, difficulty levels, 20 more cosmetics, announcer, Discord summary (needs a webhook URL).
 - Polish: Cranky rebrand and logo, settings screen, automatic graphics quality, first-run welcome.
 
@@ -50,7 +50,8 @@
 - **Ladder trimmed, 17/11/2026 (`docs/foundation-plan.md` 1.7):** the Ladder tab shows only Zombie Bus results: season titles from bus awards, Zombie Bus standings and top bus runs. The Every game table went, so old rides from removed games are no longer counted; their `results` rows stay, unread by the ladder.
 - **Foundation plan Stage 1 done, 17/11/2026 (`docs/foundation-plan.md` 1.8):** the sweep removed dead config, CSS and code, the UI review and games-plan docs and stale doc links. Every crew game but Zombie Bus, points and chaingang, scrap, the shop, the Garage and the every-game Ladder are gone. Next is Stage 2 (gears and trainer sync).
 - Zwift Click v2: the driver pairs a v2 puck and reads its buttons (from the public bikecontrol source), never run on hardware; the reference's keep-awake logic is not public, so presses may stop after a while. Check in `docs/owner-checks.md`.
-- Zombie Bus: Lunch Break Quickie, a 15 min plan, and a 15 min length chip.
+- Zombie Bus: Lunch Break Quickie, a 15 min plan.
+- **Workouts run as written, 13/12/2026:** no length chips (they cut reps and kept the name) and no Full/Medium/Easy effort outside Zombie Bus. Short versions are their own workouts: Sweet Spot 2x10, Threshold 2x10, Tempo 2x12, VO2 4x3. A test checks every NxM name against its set.
 - Extra ride metrics: a More numbers card (variability, efficiency, HR drift, W′ low point, cadence bands) on results and history for rides of 10 min or more. W′ is a flat 20 kJ for everyone.
 - `docs/ride-notes-plan.md` worked through on 2026-11-14. Three items stay open: gear strength and falling-off tuning are waiting on the owner (`docs/questions.md`), and the shift-strength slider needs an iPad check. Trainer and iPad checks are in `docs/owner-checks.md`.
 - Rider bodies, 2026-11-14: a free character creator (Rider → Body) and a rebuilt rider model: 24 options from normal to ridiculous, presets and Randomise, saved in the look, synced through the profile and the join message, validated on the server, shown on the bus, in Madness, free and group rides, the TV views and the Rider header. A rider is 10 draw calls where it was 26. Seen in headless rides and on `/avatars-dev.html` only; iPad checks in `docs/owner-checks.md`; design in `docs/avatars.md`; screenshots in `docs/screenshots/avatars/`.

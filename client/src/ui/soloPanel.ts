@@ -2,7 +2,7 @@ import { isRest } from '../core/hud'
 import { listWindow } from '../core/hud'
 import type { BlockStat } from '../core/ride'
 import { blockTarget } from '../core/plan'
-import type { Plan, SprintResult, Tier } from '../types'
+import type { Plan, SprintResult } from '../types'
 import { fmt, h } from './dom'
 import { hudStat } from './hudParts'
 import { ZONE_COLOURS, zoneColour } from './planGraph'
@@ -31,10 +31,10 @@ const TILES: [string, (s: LiveStats) => string][] = [
   ['Compliance', (s) => pct(s.compliance)],
 ]
 
-const rangeText = (b: Plan['blocks'][number], tier: Tier, ftp: number, k: number) => {
+const rangeText = (b: Plan['blocks'][number], ftp: number, k: number) => {
   if (b.type === 'sprint') return 'ALL OUT'
   if (b.type === 'free') return 'Free'
-  const w = (s: number) => Math.round(blockTarget(b, tier, s)! * ftp * k)
+  const w = (s: number) => Math.round(blockTarget(b, 'hard', s)! * ftp * k)
   if (b.type === 'ramp') return `${w(0)}→${w(b.dur)} W`
   if (b.type === 'over-under') return `${w(0)}/${w(b.step!)} W`
   return `${w(0)} W`
@@ -44,7 +44,7 @@ const rangeText = (b: Plan['blocks'][number], tier: Tier, ftp: number, k: number
  * The solo player's two lists: the intervals on the right edge (a window that follows the ride, in the rider
  * list's clothes) and the rows of the stats drawer with time in zone.
  */
-export function soloPanel(plan: Plan, tier: () => Tier, ftp: number) {
+export function soloPanel(plan: Plan, ftp: number) {
   const makeRow = (b: Plan['blocks'][number]) => {
     const target = h('span', { class: 'rw' })
     const result = h('span', { class: 'rg' })
@@ -55,7 +55,7 @@ export function soloPanel(plan: Plan, tier: () => Tier, ftp: number) {
       {
         class: `rrow irow iv-${b.type}`,
         title: band,
-        style: b.pct ? `--zc:${zoneColour(blockTarget(b, tier(), b.dur / 2)!)}` : undefined,
+        style: b.pct ? `--zc:${zoneColour(blockTarget(b, 'hard', b.dur / 2)!)}` : undefined,
       },
       h('span', { class: 'rn' }, b.label ?? b.type, band ? h('small', {}, '↻') : ''),
       dur,
@@ -100,7 +100,7 @@ export function soloPanel(plan: Plan, tier: () => Tier, ftp: number) {
         cur = -1
       }
       rows.forEach((r) => {
-        r.target.textContent = rangeText(r.b, tier(), ftp, k)
+        r.target.textContent = rangeText(r.b, ftp, k)
         r.dur.textContent = fmt(r.b.dur)
       })
       if (i === cur) return

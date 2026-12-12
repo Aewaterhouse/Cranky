@@ -112,31 +112,3 @@ export function frameAt(blocks: Block[], el: number, tier: Tier, ftp: number): F
     next: nb && { type: nb.type, label: nb.label ?? nb.type, in: b.dur - at.bel, tgt: w(nb, 0) },
   }
 }
-
-/** Rescale a plan to roughly `minutes`: more/fewer reps of the first set, else stretch the longest steady block. */
-export function generate(raw: Plan, minutes: number): Plan {
-  const target = minutes * 60
-  const sets = raw.blocks.findIndex((b) => b.type === 'set')
-  const blocks = raw.blocks.map((b) => ({ ...b }))
-  const total = () => planTotal(parsePlan({ ...raw, blocks }).blocks)
-  if (sets >= 0) {
-    const s = blocks[sets]
-    const per = planTotal(parsePlan({ ...raw, blocks: [{ ...s, rep: 1 }] }).blocks)
-    const fixed = total() - per * s.rep!
-    s.rep = Math.max(1, Math.round((target - fixed) / per))
-  } else {
-    const longest = blocks.reduce(
-      (m, b, i) => (b.type === 'steady' && b.dur > blocks[m].dur ? i : m),
-      0,
-    )
-    blocks[longest].dur = Math.max(60, blocks[longest].dur + target - total())
-  }
-  const slack = target - total()
-  const first = blocks[0]
-  const last = blocks[blocks.length - 1]
-  if (first.type !== 'sprint' && first.type !== 'set')
-    first.dur = Math.max(60, first.dur + Math.round(slack / 2 / 30) * 30)
-  if (last.type !== 'sprint' && last.type !== 'set' && last !== first)
-    last.dur = Math.max(60, last.dur + Math.round(slack / 2 / 30) * 30)
-  return parsePlan({ ...raw, blocks })
-}

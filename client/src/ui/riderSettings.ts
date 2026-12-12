@@ -20,7 +20,7 @@ import { stravaPanel } from './strava'
 import { setSimFtp } from './trainer'
 
 const TIER_HELP: Record<Tier, string> = {
-  hard: 'The workout as written: every target at 100%.',
+  hard: 'Every target at 100%.',
   medium: `Targets at ${CFG.tierFactor.medium * 100}%. Still a proper workout.`,
   easy: `Targets at ${CFG.tierFactor.easy * 100}%. Recovery day or new to the bike.`,
 }
@@ -242,7 +242,7 @@ export function riderSettings(p: Profile, changed: () => void) {
         field(weight, unitNames(wu).weight),
         h('p', { class: 'dim' }, 'Optional. Gives you W/kg on your power curve.'),
       ),
-      panel('Default tier', tiers, help),
+      panel('Zombie Bus effort', tiers, help),
       panel(
         'Heart rate',
         h(

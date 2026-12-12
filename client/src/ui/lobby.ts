@@ -18,7 +18,7 @@ const SEATS = 6
 export interface LobbyCtx {
   profile: () => Profile
   status: HTMLElement
-  setup(plan: string, minutes: number): void
+  setup(plan: string): void
   tier(t: Tier): void
   /** This rider's trainer mode: ERG, or virtual gears with ERG off. */
   erg(on: boolean): void
@@ -177,7 +177,7 @@ export function lobbyView(c: LobbyCtx) {
     tierSeg.set(tier)
     tierNote.textContent = `${mainWatts(l.plan, tier, me.ftp)} on the big block at ${me.ftp} W FTP.`
 
-    const key = `${l.plan.id}|${l.minutes}|${l.plan.blocks.length}|${tier}|${isHost}`
+    const key = `${l.plan.id}|${l.plan.blocks.length}|${tier}|${isHost}`
     if (key !== runKey) {
       runKey = key
       run.replaceChildren(
@@ -200,12 +200,11 @@ export function lobbyView(c: LobbyCtx) {
       if (!picker) {
         picker = planPicker({
           plan: l.plan.id,
-          minutes: l.minutes,
           first: 'bus',
           onChange: c.setup,
         })
         pickerBox.replaceChildren(h('h2', { class: 'label' }, 'Choose the run'), picker)
-      } else picker.set(l.plan.id, l.minutes)
+      } else picker.set(l.plan.id)
     }
 
     const guests = l.riders.filter((r) => r.id !== l.host)

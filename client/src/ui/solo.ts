@@ -1,14 +1,12 @@
-import { CFG } from '../config'
 import { blockTarget, planTotal } from '../core/plan'
 import type { Profile } from '../core/curve'
-import { TIERS, type Block, type Plan, type Tier } from '../types'
-import { fmt, h, seg } from './dom'
+import type { Block, Plan } from '../types'
+import { fmt, h } from './dom'
 import { planFor, type HomeActions } from './home'
 import { planGraph } from './planGraph'
 import { mainWatts, minsLabel, planPicker, tagEls } from './planPicker'
 import { needTrainer } from './trainer'
 import { fatigueWatts } from '../modes/drill/fatigueTest'
-import { TIER_NAME } from '../types'
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 const same = (a: Block, b: Block) => JSON.stringify(a) === JSON.stringify(b)
@@ -33,22 +31,22 @@ function groups(bl: Block[]) {
   return out
 }
 
-export function blockWatts(b: Block, tier: Tier, ftp: number) {
+function blockWatts(b: Block, ftp: number) {
   if (b.type === 'sprint') return 'all out'
   if (b.type === 'free') return 'free ride'
   const at = b.type === 'ramp' ? [0, b.dur] : b.type === 'over-under' ? [0, b.step!] : [0]
-  const w = at.map((s) => Math.round(blockTarget(b, tier, s)! * ftp))
+  const w = at.map((s) => Math.round(blockTarget(b, 'hard', s)! * ftp))
   return w[1] && w[1] !== w[0] ? `${w[0]}–${w[1]} W` : `${w[0]} W`
 }
 
-function blockList(plan: Plan, tier: Tier, ftp: number) {
+function blockList(plan: Plan, ftp: number) {
   const row = (b: Block) =>
     h(
       'li',
       { class: `blk ${b.type}` },
       h('span', {}, b.label ?? cap(b.type)),
       h('span', { class: 'bd' }, fmt(b.dur)),
-      h('span', { class: 'bw' }, blockWatts(b, tier, ftp)),
+      h('span', { class: 'bw' }, blockWatts(b, ftp)),
     )
   return h(
     'ol',
@@ -99,7 +97,7 @@ function ftpCard(p: Profile, act: HomeActions) {
           h('span', { class: 'dim' }, what),
           h(
             'button',
-            { class: 'primary', onclick: needTrainer(() => act.drill(planFor(id, 0))) },
+            { class: 'primary', onclick: needTrainer(() => act.drill(planFor(id))) },
             'Start',
           ),
         ),
@@ -111,7 +109,7 @@ function ftpCard(p: Profile, act: HomeActions) {
 /** The fatigue test: the same watts every run, set by the first real one. */
 function fatigueCard(p: Profile, act: HomeActions) {
   const lock = p.fatigueTest
-  const w = lock?.w ?? fatigueWatts(planFor('fatigue-test', 0), p.ftp)
+  const w = lock?.w ?? fatigueWatts(planFor('fatigue-test'), p.ftp)
   return h(
     'details',
     { class: 'panel ftp-card' },
@@ -133,7 +131,7 @@ function fatigueCard(p: Profile, act: HomeActions) {
         ),
         h(
           'button',
-          { class: 'primary', onclick: needTrainer(() => act.drill(planFor('fatigue-test', 0))) },
+          { class: 'primary', onclick: needTrainer(() => act.drill(planFor('fatigue-test'))) },
           'Start',
         ),
       ),
@@ -141,35 +139,16 @@ function fatigueCard(p: Profile, act: HomeActions) {
   )
 }
 
-/** Solo workout setup: pick a plan, pick a tier, see what you are in for, go. */
+/** Solo workout setup: pick a plan, see what you are in for, go. */
 export function soloSetup(p: Profile, act: HomeActions, back: () => void) {
   let id = 'ss-2x15'
-  let minutes = 0
-  let tier = p.tier
   const summary = h('section', { class: 'panel summary' })
   const startLabel = h('span', { class: 'sb-what' })
   const watts = h('b', {})
-  const tierSeg = seg(
-    TIERS.map((t) => [
-      t,
-      h(
-        'span',
-        {},
-        h('b', {}, TIER_NAME[t]),
-        h('small', {}, `${Math.round(CFG.tierFactor[t] * 100)}%`),
-      ),
-    ]),
-    tier,
-    (t) => ((tier = t), paint()),
-    'tiers',
-  )
   const paint = () => {
-    const plan = planFor(id, minutes)
-    watts.textContent = mainWatts(plan, tier, p.ftp)
-    startLabel.replaceChildren(
-      h('b', {}, plan.name),
-      ` · ${minsLabel(plan.blocks)} · ${TIER_NAME[tier]} effort`,
-    )
+    const plan = planFor(id)
+    watts.textContent = mainWatts(plan, 'hard', p.ftp)
+    startLabel.replaceChildren(h('b', {}, plan.name), ` · ${minsLabel(plan.blocks)}`)
     summary.replaceChildren(
       h('h2', { class: 'label' }, 'Your ride'),
       h(
@@ -178,26 +157,21 @@ export function soloSetup(p: Profile, act: HomeActions, back: () => void) {
         h('h3', {}, plan.name),
         h('div', { class: 'tags' }, ...tagEls(plan)),
       ),
-      planGraph(plan.blocks, tier),
+      planGraph(plan.blocks),
       h(
         'div',
         { class: 'sum-stats' },
         h('div', {}, h('b', {}, fmt(planTotal(plan.blocks))), h('span', {}, 'total time')),
         h('div', {}, watts, h('span', {}, `main block at ${p.ftp} W FTP`)),
       ),
-      blockList(plan, tier, p.ftp),
+      blockList(plan, p.ftp),
     )
-    for (const t of TIERS) {
-      const w = mainWatts(plan, t, p.ftp)
-      tierSeg.querySelector(`[data-v=${t}] small`)!.textContent = w
-    }
   }
   const picker = planPicker({
     plan: id,
-    minutes,
     first: 'workout',
     mineFtp: p.ftp,
-    onChange: (i, m) => ((id = i), (minutes = m), paint()),
+    onChange: (i) => ((id = i), paint()),
   })
   paint()
   return h(
@@ -212,23 +186,7 @@ export function soloSetup(p: Profile, act: HomeActions, back: () => void) {
     ),
     ftpCard(p, act),
     fatigueCard(p, act),
-    h(
-      'div',
-      { class: 'setup-cols' },
-      h('div', {}, picker),
-      h(
-        'aside',
-        {},
-        h(
-          'section',
-          { class: 'panel' },
-          h('h2', { class: 'label' }, 'Effort'),
-          tierSeg,
-          h('p', { class: 'dim' }, 'Watts are for the biggest block, at your FTP.'),
-        ),
-        summary,
-      ),
-    ),
+    h('div', { class: 'setup-cols' }, h('div', {}, picker), h('aside', {}, summary)),
     h(
       'div',
       { class: 'startbar' },
@@ -237,7 +195,7 @@ export function soloSetup(p: Profile, act: HomeActions, back: () => void) {
         'button',
         {
           class: 'primary go',
-          onclick: needTrainer(() => ((p.tier = tier), act.drill(planFor(id, minutes)))),
+          onclick: needTrainer(() => act.drill(planFor(id))),
         },
         'Start',
       ),

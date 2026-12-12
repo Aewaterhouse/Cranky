@@ -19,7 +19,7 @@
    "blocks": [
     {
      "type": "steady",
-     "dur": 300,
+     "dur": 420,
      "pct": 90,
      "label": "Long haul"
     },

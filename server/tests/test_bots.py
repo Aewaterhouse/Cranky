@@ -9,7 +9,7 @@ from test_resume import FakeWS, join, ride
 
 from zombie_bus_server import app as app_mod
 from zombie_bus_server import config
-from zombie_bus_server.plan import generate
+from zombie_bus_server.plan import expand
 from zombie_bus_server.session import Room
 
 SHORT = {
@@ -26,7 +26,7 @@ SHORT = {
 
 async def lobby_with(humans: int, code="BOTS") -> tuple[Room, FakeWS]:
     room, ws = Room(code), FakeWS()
-    room.plan = generate(SHORT, 0)
+    room.plan = expand(SHORT)
     for n in range(humans):
         await room.handle(f"h{n}", ws, join(f"H{n}"))
     return room, ws

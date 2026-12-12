@@ -1,0 +1,44 @@
+{
+ "id": "vo2-4x3",
+ "name": "VO2 4x3",
+ "goal": "vo2",
+ "desc": "Four 3 minute efforts at 115%.",
+ "blocks": [
+  {
+   "type": "ramp",
+   "dur": 480,
+   "pct": [
+    50,
+    75
+   ],
+   "label": "Warm-up"
+  },
+  {
+   "type": "set",
+   "rep": 4,
+   "blocks": [
+    {
+     "type": "steady",
+     "dur": 180,
+     "pct": 115,
+     "label": "VO2"
+    },
+    {
+     "type": "steady",
+     "dur": 180,
+     "pct": 50,
+     "label": "Recover"
+    }
+   ]
+  },
+  {
+   "type": "ramp",
+   "dur": 240,
+   "pct": [
+    60,
+    45
+   ],
+   "label": "Cool-down"
+  }
+ ]
+}

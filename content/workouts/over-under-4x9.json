@@ -2,7 +2,7 @@
  "id": "over-under-4x9",
  "name": "Over-Unders 4x9",
  "goal": "threshold",
- "desc": "One minute over, two under, three times a block.",
+ "desc": "Ninety seconds under, ninety over, three times a block.",
  "blocks": [
   {
    "type": "ramp",

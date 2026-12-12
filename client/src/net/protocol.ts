@@ -11,7 +11,7 @@ export type Game = 'bus'
 export type ClientMsg =
   | { t: 'join'; name: string; ftp: number; tier: Tier; look: Look; sim?: boolean }
   | { t: 'watch' }
-  | { t: 'setup'; plan: string; minutes: number }
+  | { t: 'setup'; plan: string }
   | { t: 'bots'; n: number }
   | { t: 'difficulty'; level: Difficulty }
   | { t: 'start' }
@@ -81,7 +81,6 @@ export interface Lobby {
   host: string
   state: 'lobby' | 'running' | 'done'
   plan: Plan
-  minutes: number
   difficulty: Difficulty
   /** The host's pick for the ride: everyone on ERG, everyone on gears, or each rider chooses. */
   trainers?: TrainerMode

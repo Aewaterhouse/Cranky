@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import Ajv from 'ajv'
 import { readdirSync, readFileSync } from 'node:fs'
-import { frameAt, generate, parsePlan, planTotal, blockTarget } from '../src/core/plan'
+import { frameAt, parsePlan, planTotal, blockTarget } from '../src/core/plan'
 import schema from '../../content/schema/workout.schema.json'
 
 const dir = new URL('../../content/workouts/', import.meta.url)
@@ -58,11 +58,12 @@ describe('plans', () => {
     expect(f.next?.label).toBe('Recover')
     expect(frameAt(p.blocks, 1e6, 'hard', 250)).toBeNull()
   })
-  it.each([30, 45, 60, 90])('generator scales bus-crew-60 to %i min', (m) => {
-    const p = generate(raw('bus-crew-60'), m)
-    expect(Math.abs(planTotal(p.blocks) - m * 60)).toBeLessThan(m * 60 * 0.12)
-  })
-  it('generator stretches plans without sets', () => {
-    expect(planTotal(generate(raw('z2-60'), 90).blocks)).toBeCloseTo(5400, -2)
+  it.each(readdirSync(dir).filter((f) => f.endsWith('.json')))('%s is what its name says', (f) => {
+    const p = JSON.parse(readFileSync(new URL(f, dir), 'utf8'))
+    const m = /(\d+)x(\d+)/.exec(p.name)
+    if (!m) return
+    const set = p.blocks.find((b: { type: string }) => b.type === 'set')
+    expect(set.rep).toBe(+m[1])
+    expect([+m[2], +m[2] * 60]).toContain(set.blocks[0].dur)
   })
 })

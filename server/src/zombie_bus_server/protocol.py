@@ -38,7 +38,6 @@ class Watch(BaseModel):
 class Setup(BaseModel):
     t: Literal["setup"]
     plan: str
-    minutes: int = Field(ge=0, le=120)
 
 
 class Bots(BaseModel):

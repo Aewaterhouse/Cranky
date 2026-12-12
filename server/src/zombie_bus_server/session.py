@@ -13,7 +13,7 @@ from . import bots, discord, room_handle, room_tick
 from . import config as C
 from .modes.common import counted, mark_test
 from .modes.zombie_bus import ZombieBus, roll_weather, weekly_mutator
-from .plan import generate, load_plans, total
+from .plan import expand, load_plans, total
 from .rider import Rider
 
 if TYPE_CHECKING:
@@ -41,12 +41,11 @@ class Room:
         self.host: str | None = None
         self.state = "lobby"
         self.plan_id = "bus-crew-45"
-        self.minutes = 0
         self.difficulty = "normal"
         self.campaign = False  # this bus ride is the crew's next campaign leg
         self.trainers = "choose"  # erg, gears or choose: the host's pick for this ride
         self.game = "bus"
-        self.plan = generate(load_plans()[self.plan_id], 0)
+        self.plan = expand(load_plans()[self.plan_id])
         self.el = 0.0
         self.mode = ZombieBus()
         self.task: asyncio.Task | None = None
@@ -87,7 +86,6 @@ class Room:
             "host": self.host,
             "state": self.state,
             "plan_id": self.plan_id,
-            "minutes": self.minutes,
             "difficulty": self.difficulty,
             "campaign": self.campaign,
             "trainers": self.trainers,
@@ -105,7 +103,7 @@ class Room:
         if d.get("game", "bus") not in MODES:  # a room of a game that has gone: an empty bus lobby
             return room
         room.host, room.state, room.plan_id = d["host"], d["state"], d["plan_id"]
-        room.minutes, room.plan, room.el = d["minutes"], d["plan"], d["el"]
+        room.plan, room.el = d["plan"], d["el"]
         room.difficulty = d.get("difficulty", "normal")
         room.campaign = d.get("campaign", False)
         room.trainers = d.get("trainers", "choose")
@@ -134,7 +132,6 @@ class Room:
             "host": self.host,
             "state": self.state,
             "plan": self.plan,
-            "minutes": self.minutes,
             "mutator": weekly_mutator() if self.difficulty != "easy" else None,
             "difficulty": self.difficulty,
             "trainers": self.trainer_mode,
@@ -225,7 +222,7 @@ class Room:
 
     def deal(self) -> None:
         """Builds the plan from the picked workout."""
-        self.plan = generate(load_plans()[self.plan_id], self.minutes)
+        self.plan = expand(load_plans()[self.plan_id])
 
     def start(self) -> None:
         mode = ZombieBus(self.difficulty, weekly_mutator() if self.difficulty != "easy" else None)
