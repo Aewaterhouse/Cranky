@@ -64,6 +64,10 @@
   font-size: 0.68em;
   font-weight: 700;
 }
+/* Race standings: wide enough for a full rider name */
+.ccol.road {
+  width: min(calc(19 * var(--u)), 19vw);
+}
 .ccol.road .cc-tier {
   font-size: 0.85em;
   background: rgba(255, 196, 0, 0.3);
