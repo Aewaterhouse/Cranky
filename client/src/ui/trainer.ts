@@ -14,6 +14,8 @@ let last: Data | null = null
 let status: TrainerStatus = 'connected'
 const subs = new Set<() => void>()
 export const currentTrainer = () => trainer
+/** True while riding the simulator. */
+export const usingSim = () => !!sim && trainer === sim
 
 const notify = () => subs.forEach((f) => f())
 onHrChange(notify)
@@ -170,11 +172,7 @@ function hrSection() {
             h('b', {}, src.name),
             h('span', { class: 'num' }, bpm ? `${bpm} bpm` : 'waiting for data…'),
           )
-        : h(
-            'p',
-            {},
-            'Chest strap or armband.',
-          ),
+        : h('p', {}, 'Chest strap or armband.'),
       h(
         'div',
         { class: 'row' },

@@ -47,7 +47,7 @@ function voice() {
 /** Speaks a line for an event kind, at most one every few seconds. Important kinds jump the queue. */
 export function announce(kind: string, name = 'Someone') {
   const lines = LINES[kind]
-  if (!lines || !settings.announcer || !settings.volume || !('speechSynthesis' in window)) return
+  if (!lines || !settings.mixVoice || !settings.volume || !('speechSynthesis' in window)) return
   const urgent = [
     'roadblock',
     'fell',

@@ -121,7 +121,7 @@ export const recentPct = (recorded: number[], now: number, ftp: number) =>
 
 /** Says a remark out loud when the announcer is on and the device can speak. */
 export function speak(text: string) {
-  if (!settings.announcer || !settings.volume || !('speechSynthesis' in window)) return
+  if (!settings.mixVoice || !settings.volume || !('speechSynthesis' in window)) return
   try {
     const u = new SpeechSynthesisUtterance(text)
     const vs = speechSynthesis.getVoices()
