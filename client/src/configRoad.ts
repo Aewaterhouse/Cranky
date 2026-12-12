@@ -198,6 +198,8 @@ export const ROAD_CFG = {
     repeatTiers: [5, 20],
     /** Brisbane routes start within `km` of the city. */
     brisbane: { at: [153.03, -27.47], km: 25 },
+    /** Routes within `km` of Brisbane are drawn `zoom` times larger in a box centred at `at` (map units) in the Coral Sea. */
+    inset: { km: 100, zoom: 8, at: [374, 56] },
   },
   /** Weekly goals: finishing the featured route, and the rider's own climbing target. */
   weekly: {

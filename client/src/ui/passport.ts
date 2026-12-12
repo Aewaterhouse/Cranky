@@ -8,6 +8,7 @@ import {
   STATES,
   TASMANIA,
   mapXY,
+  kmBetween,
   spread,
 } from '../core/ausMap'
 import type { Profile } from '../core/curve'
@@ -47,11 +48,42 @@ function ausMap(stamps: Record<string, Stamp>) {
       return svgEl('text', { x, y, class: 'state' }, s)
     }),
   )
-  const routes = ROUTE_INDEX.filter((r) => ROUTE_AT[r.id])
-  const home = routes.map((r) => mapXY(ROUTE_AT[r.id]))
-  const at = spread(home, CFG.passport.dotGap)
+  const P = CFG.passport
+  const gap = P.dotGap
+  const bris = P.brisbane.at as [number, number]
+  const near = (id: string) => kmBetween(ROUTE_AT[id], bris) <= P.inset.km
+  const all = ROUTE_INDEX.filter((r) => ROUTE_AT[r.id])
+  const city = all.filter((r) => near(r.id))
+  const rest = all.filter((r) => !near(r.id))
+  const home = rest.map((r) => mapXY(ROUTE_AT[r.id]))
+  // Brisbane's routes are a few kilometres apart: they get a zoomed-in box of their own.
+  const [bx, by] = mapXY(bris)
+  const inCity = spread(
+    city.map((r) => {
+      const [x, y] = mapXY(ROUTE_AT[r.id])
+      return [P.inset.at[0] + (x - bx) * P.inset.zoom, P.inset.at[1] + (y - by) * P.inset.zoom]
+    }),
+    gap,
+  )
+  const xs = inCity.map((q) => q[0])
+  const ys = inCity.map((q) => q[1])
+  const box = {
+    x: Math.min(...xs) - gap,
+    y: Math.min(...ys) - gap - 8,
+    w: Math.max(...xs) - Math.min(...xs) + 2 * gap,
+    h: Math.max(...ys) - Math.min(...ys) + 2 * gap + 8,
+  }
+  const routes = [...rest, ...city]
+  const at = [...spread(home, gap), ...inCity]
+  if (city.length)
+    svg.append(
+      svgEl('line', { x1: bx, y1: by, x2: box.x, y2: box.y + box.h, class: 'lead' }),
+      svgEl('circle', { cx: bx, cy: by, r: 1.6, class: 'bris' }),
+      svgEl('rect', { ...box, rx: 6, class: 'inset' }),
+      svgEl('text', { x: box.x + box.w / 2, y: box.y + 9, class: 'state' }, 'BRISBANE'),
+    )
   // Leader lines first, so every dot sits on top of every line.
-  routes.forEach((_, i) =>
+  rest.forEach((_, i) =>
     svg.append(
       svgEl('line', { x1: home[i][0], y1: home[i][1], x2: at[i][0], y2: at[i][1], class: 'lead' }),
     ),
