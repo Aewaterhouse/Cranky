@@ -11,11 +11,11 @@ import { ZONE_COLOURS } from './planGraph'
 
 /** Per-device preferences (sound, graphics, HUD size, colours, ride keys) and the rider's password. */
 export function settingsTab(id: string) {
-  const row = (title: string, note: string | Node, control: Node) =>
+  const row = (title: string, control: Node, note?: string | Node) =>
     h(
       'div',
       { class: 'set-row' },
-      h('div', {}, h('b', {}, title), h('p', { class: 'dim' }, note)),
+      h('div', {}, h('b', {}, title), note ? h('p', { class: 'dim' }, note) : ''),
       control,
     )
   const vol = h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: settings.volume })
@@ -60,14 +60,12 @@ export function settingsTab(id: string) {
     'div',
     { class: 'settings' },
     h('h1', {}, 'Settings'),
-    h('p', { class: 'lede' }, 'These stay on this device.'),
     h(
       'section',
       { class: 'card' },
-      row('Sound', 'Master volume: beeps, splashes, the event drone and everything below.', vol),
+      row('Sound', vol),
       row(
         'Sound mix',
-        'Free ride, under the master volume: the bike (freehub, wind, tyres, gears), the place (birds, surf, traffic) and the voice.',
         h(
           'div',
           { class: 'set-mix' },
@@ -78,7 +76,6 @@ export function settingsTab(id: string) {
       ),
       row(
         'Units',
-        'Speed, distance, climb and weight as shown. Everything is stored in metric either way.',
         seg<Settings['units']>(
           [
             ['metric', 'km · m · kg'],
@@ -90,17 +87,14 @@ export function settingsTab(id: string) {
       ),
       row(
         'Announcer',
-        'A dry voice calling the action on bus rides.',
         onOff(settings.announcer, (announcer) => saveSettings({ announcer })),
       ),
       row(
         'Free ride remarks',
-        'Dry comments about the road, the wildlife and your riding. Spoken too when the announcer is on.',
         onOff(settings.quips, (quips) => saveSettings({ quips })),
       ),
       row(
         'Graphics',
-        'Auto drops the quality if the 3D scene runs slowly, and remembers where it settled; on a struggling device it can go below Potato, with little scenery and a short view. Pick a level to keep it there.',
         seg<Settings['gfx']>(
           [
             ['auto', 'Auto'],
@@ -116,7 +110,6 @@ export function settingsTab(id: string) {
       ),
       row(
         'Free ride view',
-        '3D rides the road in a low-poly world. Charts is the flat layout, used anyway if this device cannot draw 3D.',
         seg<Settings['freeRideView']>(
           [
             ['3d', '3D world'],
@@ -128,17 +121,14 @@ export function settingsTab(id: string) {
       ),
       row(
         'Free ride sounds',
-        'Freehub, wind, tyres, gear clunks and the birds, surf or traffic of the place. All made up on the spot, no recordings.',
         onOff(settings.rideSounds, (rideSounds) => saveSettings({ rideSounds })),
       ),
       row(
         'Cinematics',
-        'On the bus, a short letterboxed shot of each air strike and supply drop, and a title when the gunship arrives. Skip one with C or a tap. Off keeps your own view (the gunship still takes over).',
         onOff(settings.cinematics, (cinematics) => saveSettings({ cinematics })),
       ),
       row(
         'Free ride camera',
-        'How far back the camera sits, and Calm for a steady one: no shake, lean, tuck or widening view.',
         h(
           'div',
           { class: 'set-cb' },
@@ -166,7 +156,6 @@ export function settingsTab(id: string) {
       ),
       row(
         'Reduced motion',
-        'No camera shake, no flyover or turn round the rider, no confetti. Auto follows this device\'s own "reduce motion" setting.',
         seg<Settings['reducedMotion']>(
           [
             ['auto', 'Auto'],
@@ -179,7 +168,6 @@ export function settingsTab(id: string) {
       ),
       row(
         'Free ride sky',
-        'By the clock gives dawn, midday, golden hour and dusk from the time of day, with passing showers and mist up high.',
         seg<Settings['sky']>(
           [
             ['clock', 'By the clock'],
@@ -192,7 +180,6 @@ export function settingsTab(id: string) {
       ),
       row(
         'Free ride wind',
-        'A headwind or tailwind that depends on which way the road points. It changes with the route, the day and the weather.',
         seg<Settings['wind']>(
           [
             ['off', 'Off'],
@@ -203,24 +190,11 @@ export function settingsTab(id: string) {
           (wind) => saveSettings({ wind }),
         ),
       ),
-      row(
-        'In-ride display size',
-        'How big the numbers are during a ride. Auto suits most screens; go Large or Huge if the telly is across the room. Also in the ride menu (☰).',
-        hudSizeSeg(),
-      ),
-      row(
-        'Chainring (teeth)',
-        'The front ring on the bike on your trainer, with a 14T Zwift Cog. Virtual gears use it.',
-        ring,
-      ),
-      row(
-        'Shift strength',
-        'How much each virtual gear changes the trainer gradient. 100% matches a real gear.',
-        strengthSlider(),
-      ),
+      row('In-ride display size', hudSizeSeg()),
+      row('Chainring (teeth)', ring, 'With a 14T Zwift Cog.'),
+      row('Shift strength', strengthSlider()),
       row(
         'Zone and gradient colours',
-        'A second palette that is easier to tell apart with colour blindness, for power zones and for the gradient colours of the elevation strip and climb panel. The numbers are always there too.',
         h(
           'div',
           { class: 'set-cb' },
@@ -244,7 +218,6 @@ export function settingsTab(id: string) {
       usernameRow(id, row),
       row(
         'Password',
-        'Change the password you log in with on every device.',
         h('button', { class: 'ghost', onclick: () => changeMyPassword(id) }, 'Change password'),
       ),
     ),
@@ -252,17 +225,17 @@ export function settingsTab(id: string) {
 }
 
 /** Settings row for the rider's username: shows it, and changes it. */
-function usernameRow(id: string, row: (title: string, note: Node, control: Node) => HTMLElement) {
+function usernameRow(
+  id: string,
+  row: (title: string, control: Node, note?: string | Node) => HTMLElement,
+) {
   let name = ''
-  const note = h('span', {}, 'What you log in with.')
-  const show = (n: string) => (
-    (name = n),
-    (note.textContent = `${n}: what you log in with, in any case.`)
-  )
+  const note = h('span', {})
+  const show = (n: string) => ((name = n), (note.textContent = n))
   api<Me>('/api/me').then(
     (m) => m.username && show(m.username),
     () => {},
   )
   const change = () => changeUsername(id, name, show)
-  return row('Username', note, h('button', { class: 'ghost', onclick: change }, 'Change username'))
+  return row('Username', h('button', { class: 'ghost', onclick: change }, 'Change username'), note)
 }

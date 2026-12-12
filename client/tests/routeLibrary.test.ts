@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  ROUTE_INDEX,
-  estimateSeconds,
-  packToRoute,
-} from '../src/core/routeLibrary'
+import { ROUTE_INDEX, estimateSeconds, packToRoute } from '../src/core/routeLibrary'
 import { FIXTURE_PACK } from './fixtures/routePack'
 
 describe('routeLibrary', () => {

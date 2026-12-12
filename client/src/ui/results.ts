@@ -186,13 +186,13 @@ export function finishRide(
       ),
       // What you earned leads, then the game's story, then the training numbers.
       s.record.secs < 30
-        ? h('div', { class: 'card' }, 'Under 30 s, so this one is not saved to your History.')
+        ? h('div', { class: 'card' }, 'Under 30 s: not saved.')
         : s.test
           ? h(
               'div',
               { class: 'card test-ride' },
               h('b', {}, 'Test ride (simulator). '),
-              'It is in your History, but it counts for nothing: no bests, streaks, badges, ladder or Strava.',
+              'Not counted.',
             )
           : '',
       level(p).n > level(profile).n
@@ -310,7 +310,6 @@ export function finishRide(
                     ),
                   ),
                 ),
-                h('p', { class: 'dim' }, 'Percent is of your 90-day best for that length.'),
               )
             : '',
         ),

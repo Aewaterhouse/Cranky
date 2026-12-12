@@ -5,8 +5,7 @@ import { ZONE_COLOURS } from './planGraph'
 
 export function zoneBar(zones: number[]) {
   const total = zones.reduce((a, b) => a + b, 0)
-  if (!total)
-    return h('p', { class: 'dim' }, 'Ride a bit and your time in each zone shows up here.')
+  if (!total) return h('p', { class: 'dim' }, 'No rides yet.')
   return h(
     'div',
     { class: 'zones' },

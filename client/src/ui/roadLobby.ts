@@ -33,25 +33,13 @@ async function copy(text: string) {
   }
 }
 
-/** The road games the host can pick, with a line on each. */
+/** The road games the host can pick, with a rule where it is not obvious. */
 const GAMES: [RoadGame, string, string][] = [
-  ['ride', 'Ride', 'Ride together. No winner, just a crew on the road.'],
-  ['race', 'Race', 'Everyone from the line. First across it after the last lap wins.'],
-  [
-    'points',
-    'Points race',
-    'A sprint every lap: 5, 3, 2 and 1 points, double on the last. Most points wins.',
-  ],
-  [
-    'crit',
-    'Crit',
-    'Lap after lap of a short loop, and a prime on one lap around halfway. First home wins.',
-  ],
-  [
-    'handicap',
-    'Handicap',
-    'Everyone rides as if they had the same FTP for their weight, so it comes down to who goes deepest. First home wins.',
-  ],
+  ['ride', 'Ride', ''],
+  ['race', 'Race', ''],
+  ['points', 'Points race', 'Sprint every lap: 5, 3, 2, 1 points, double on the last.'],
+  ['crit', 'Crit', 'A prime around halfway.'],
+  ['handicap', 'Handicap', 'Everyone on the same W/kg.'],
 ]
 
 /** Group-ride lobby, built once and patched in place: who is in, the route, and the host's choices. */
@@ -130,14 +118,7 @@ export function roadLobbyView(c: RoadLobbyCtx) {
     'diff',
   )
   const keep = h('input', { type: 'checkbox', onchange: () => send({ together: keep.checked }) })
-  const keepNote = h('span', { class: 'dim' })
-  const keepRow = h('label', { class: 'bot-row' }, keep, h('span', {}, 'Keep together'), keepNote)
-  const DRAFT_WHAT: Record<DraftLevel, string> = {
-    off: 'No drafting: everyone rides in clean air.',
-    realistic: 'About what you get outside: a quarter off on a wheel, up to 60% in a bunch.',
-    strong:
-      'Big tow: 30% off on one wheel, 50% on two, nearly free deep in a pack. The trainer eases off too.',
-  }
+  const keepRow = h('label', { class: 'bot-row' }, keep, h('span', {}, 'Keep together'))
   const draftSeg = seg<DraftLevel>(
     [
       ['off', 'Off'],
@@ -214,16 +195,15 @@ export function roadLobbyView(c: RoadLobbyCtx) {
     styleSeg.set(m.style)
     const game = GAMES.find((g) => g[0] === (m.game ?? 'ride')) ?? GAMES[0]
     gameSeg.set(game[0])
-    gameNote.textContent = `${isHost ? '' : `${game[1]}. `}${game[2]}`
+    gameNote.textContent = isHost ? game[2] : `${game[1]}. ${game[2]}`
     keepRow.hidden = game[0] !== 'ride'
     keep.checked = m.together
     draftSeg.set(m.draft ?? 'strong')
     draftSeg.hidden = !isHost
-    draftNote.textContent = `${isHost ? '' : `${(m.draft ?? 'strong').replace(/^./, (c) => c.toUpperCase())}. `}${DRAFT_WHAT[m.draft ?? 'strong']}`
+    draftNote.textContent = isHost
+      ? ''
+      : (m.draft ?? 'strong').replace(/^./, (c) => c.toUpperCase())
     keep.disabled = !isHost
-    keepNote.textContent = m.together
-      ? 'A gentle tow for riders off the back, a hand on the jersey for riders off the front.'
-      : 'Every rider for themselves.'
     for (const el of hostOnly) el.hidden = !isHost
     routeText.hidden = isHost
     lapRow.hidden = !isHost || !card?.loop

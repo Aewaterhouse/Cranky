@@ -84,11 +84,7 @@ export function controlsPanel() {
   return h(
     'div',
     { class: 'controls' },
-    h(
-      'p',
-      { class: 'dim' },
-      'Click a key, then press the new one: Esc cancels, Backspace clears it. Up to two keys each, saved on this device. A Bluetooth page-turner remote works too (most send Page Up and Page Down, or the arrows).',
-    ),
+    h('p', { class: 'dim' }, 'Click a key, then press the new one. Esc cancels, Backspace clears.'),
     warn,
     list,
     h('button', { onclick: () => (resetKeys(), paint()) }, 'Reset to defaults'),

@@ -192,7 +192,7 @@ function calendar(p: Profile, go: Go, redraw: () => void) {
 function leave(p: Profile, redraw: () => void) {
   const close = modal(
     'Leave this plan?',
-    h('p', {}, 'Your rides stay in your history. You can pick a plan again any time.'),
+    h('p', {}, 'Your rides stay in your history.'),
     h(
       'div',
       { class: 'row' },
@@ -247,7 +247,7 @@ function picker(p: Profile, redraw: () => void) {
         ),
       ),
     )
-    hint.textContent = `Pick at least ${need} days. ${days.size > need ? 'Spare days are rest days.' : ''}`
+    hint.textContent = `Pick at least ${need} days.`
     go.disabled = days.size < need || !date.value
   }
   date.oninput = paint

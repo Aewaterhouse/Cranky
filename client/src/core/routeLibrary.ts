@@ -10,7 +10,6 @@ import {
   type TerrainData,
 } from './route'
 
-
 /** One line per bundled route, small enough to load with the app. */
 export interface RouteSummary {
   id: string

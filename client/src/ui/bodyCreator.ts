@@ -135,7 +135,6 @@ export function bodyCreator(p: Profile) {
     h(
       'div',
       {},
-      h('p', { class: 'dim' }, 'One tap and you are someone else. Undo brings you back.'),
       h(
         'div',
         { class: 'bc-picks' },

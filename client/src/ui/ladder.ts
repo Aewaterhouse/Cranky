@@ -114,12 +114,5 @@ export function ladderTab() {
     )
   }
   void load()
-  return h(
-    'div',
-    { class: 'ladder' },
-    h('h1', {}, 'Season ladder'),
-    h('p', { class: 'lede' }, 'The best Zombie Bus runs this season. It resets every quarter.'),
-    picker,
-    body,
-  )
+  return h('div', { class: 'ladder' }, h('h1', {}, 'Season ladder'), picker, body)
 }

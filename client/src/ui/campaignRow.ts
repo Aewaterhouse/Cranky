@@ -24,7 +24,7 @@ export function campaignRow(toggle: (on: boolean) => void) {
       box.disabled = !isHost
       text.textContent = c
         ? `Leg ${c.leg} of ${c.of}: ${c.from} to ${c.to}, starting on ${c.armour} armour`
-        : 'Make this ride the crew’s next leg, Brisbane to Sydney. Armour carries over.'
+        : 'Brisbane to Sydney'
     },
   }
 }
