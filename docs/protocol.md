@@ -34,6 +34,13 @@ TypeScript: `client/src/net/protocol.ts`. Keep all three in step.
 | DELETE | `/api/presence` | The rider has stopped riding |
 | GET | `/api/presence` | → riding now `[{id, name, ride, code, watts, secs, sim}]`, longest ride first; `secs` counts on since the last beat |
 | GET | `/api/plans` | → `[{id, name, desc, secs}]` |
+| GET | `/api/intervals` | → `{connected, athlete, name, auto}`: the caller's intervals.icu connection, never the key |
+| POST | `/api/intervals/connect` | `{key}` (a personal API key) → status. The server checks it with intervals.icu (`GET /api/v1/athlete/0`, Basic auth `API_KEY`) and keeps it; 422 if refused, 502 if unreachable |
+| PUT | `/api/intervals/auto` | `{on}` → status; 409 unless connected |
+| POST | `/api/intervals/disconnect` | → status; the key is deleted |
+| GET | `/api/intervals/athlete` | → `{ftp, weight}` from intervals.icu (cycling FTP, the indoor one if set; kg); either may be null. 409 unless connected |
+| GET | `/api/intervals/rides` | → `{connected, rides: {n: {status, activity, error}}}`; status `queued`, `done` or `failed` |
+| POST | `/api/intervals/upload/{n}` | `{fit (base64), auto?}` → the job. Same rules as Strava's upload: 404 unless your ride, 409 unless connected, 422 for a test (simulator) or under-30 s ride, 409 for `auto` on a "Don't post" ride. A ride already queued or done is left alone |
 
 Every endpoint except health, riders and login needs `Authorization: Bearer <token>` (401 otherwise). Riders are seeded from `config.SEED_USERS`; the rider id is the lower-case name. Security is deliberately light (friends only, Tailscale).
 

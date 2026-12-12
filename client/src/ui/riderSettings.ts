@@ -17,6 +17,7 @@ import { toast } from './toast'
 import { ZONE_COLOURS } from './planGraph'
 import { chartBox, niceTicks, svgEl } from './svg'
 import { stravaPanel } from './strava'
+import { icuPanel } from './intervals'
 import { setSimFtp } from './trainer'
 
 const num = (value: number | undefined, min: number, max: number, placeholder = '') =>
@@ -242,6 +243,20 @@ export function riderSettings(p: Profile, changed: () => void) {
       'div',
       {},
       panel('Strava', stravaPanel()),
+      panel(
+        'intervals.icu',
+        icuPanel((f, kgs) => {
+          if (f) {
+            ftp.value = String(f)
+            setFtp()
+          }
+          if (kgs) {
+            weight.value = String(shown(kgs))
+            weight.dispatchEvent(new Event('change'))
+          }
+          toast('Using your intervals.icu numbers', 'good')
+        }),
+      ),
       panel('Power zones', zoneTables(p)),
       panel('FTP history', hist),
     ),

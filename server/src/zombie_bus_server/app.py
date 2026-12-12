@@ -12,9 +12,10 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from . import config, curves, discord, efforts, files, ladder, presence, strava_api
+from . import config, curves, discord, efforts, files, intervals_api, ladder, presence, strava_api
 from .accounts import accounts
 from .avatars import clean_look
+from .intervals import Intervals
 from .plan import flatten, load_plans, total
 from .road_room import RoadRoom
 from .session import Room
@@ -26,6 +27,7 @@ restore_pending()
 store = Store()
 strava = Strava(store)
 uploads = Uploads(strava)
+icu = Intervals(store)
 
 
 def backup_wait(now: float, newest: float | None) -> float:
@@ -39,7 +41,7 @@ def backup_wait(now: float, newest: float | None) -> float:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    """Backs the database up every night (and at startup if over a day old) and runs the Strava uploads."""
+    """Backs the database up every night (and at startup if over a day old) and runs the uploads."""
 
     async def loop() -> None:
         while True:
@@ -48,15 +50,19 @@ async def lifespan(_: FastAPI):
             await asyncio.sleep(backup_wait(time.time(), newest))
             await asyncio.to_thread(store.backup, config.BACKUP_DIR, config.BACKUP_KEEP)
 
-    async def strava_loop() -> None:
+    async def worker(name: str, step) -> None:
         while True:
             await asyncio.sleep(config.STRAVA_STEP_S)
             try:
-                await asyncio.to_thread(uploads.step)
+                await asyncio.to_thread(step)
             except Exception as e:  # one bad job must not stop the worker
-                print(f"[strava] worker error: {type(e).__name__}: {e}", flush=True)
+                print(f"[{name}] worker error: {type(e).__name__}: {e}", flush=True)
 
-    tasks = [asyncio.create_task(loop()), asyncio.create_task(strava_loop())]
+    tasks = [
+        asyncio.create_task(loop()),
+        asyncio.create_task(worker("strava", uploads.step)),
+        asyncio.create_task(worker("intervals", icu.step)),
+    ]
     yield
     for t in tasks:
         t.cancel()
@@ -81,6 +87,7 @@ app.include_router(accounts_api)
 app.include_router(efforts.router(store, User))
 app.include_router(files.router(User))
 app.include_router(strava_api.router(strava, uploads, User))
+app.include_router(intervals_api.router(icu, User))
 
 
 @app.get("/api/health")

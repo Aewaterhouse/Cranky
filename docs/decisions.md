@@ -1016,3 +1016,8 @@ Phase B2 item 3: the solo workout player and the Zombie Bus ride now read like t
 - Riders' curves zig-zagged because rides saved before the curve grew from 10 to 23 durations (2026-11-14) only have bests at the ten labelled durations, and they were not made non-rising. All-time bests merged per duration then mixed a strong old ride at 5 min with only newer, weaker rides at 4 and 7 min. The 90-day line also borrowed all-time points where no recent ride had that duration.
 - Every curve (all time, 90 days, last ride, crewmates, sprint grading) is now made non-rising: a shorter best is at least any longer one and takes that effort's date. The 90-day chart line shows only recent efforts.
 - At server start (`curves.mend_all`), every profile's ride and all-time bests are worked out again from the stored rides' 1 Hz power at all 23 durations (test rides and rides under 30 s skipped), raised only, made non-rising, and stamped newer so devices pull the mended copy. It is idempotent and only writes profiles that change.
+
+## 2026-12-13 intervals.icu sign-in
+- A personal API key per rider, not OAuth: OAuth needs the owner to apply for an app at intervals.icu/oauth/apply and wait for approval, and its default limit is 100 calls per rider per day. The key works today. The rider pastes only the key: athlete id `0` means the key's owner, so the server reads the real id and name from `GET /api/v1/athlete/0`. OAuth later only changes how `intervals.send` signs in (a bearer token) and the connect flow; intervals.icu has no refresh tokens.
+- One "Don't post" covers both services (the ride's `noStrava` flag).
+- The description has no postcard link (the postcard page only exists once the Strava upload is done).

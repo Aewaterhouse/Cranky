@@ -39,6 +39,21 @@ def unpack(b64: str, what: str) -> bytes:
     return data
 
 
+def postable(ride: dict | None, connected: bool, auto: bool, to: str) -> dict:
+    """A saved ride that may go up to `to` (Strava, intervals.icu), or the 4xx saying why not."""
+    if not ride:
+        raise HTTPException(404)
+    if not connected:
+        raise HTTPException(409, f"Connect {to} first")
+    if ride.get("test"):
+        raise HTTPException(422, f"Test rides (simulator) don't go to {to}")
+    if auto and ride.get("noStrava"):  # "Don't post" covers every service
+        raise HTTPException(409, "The rider chose not to post this ride")
+    if (ride.get("record") or {}).get("secs", 0) < config.STRAVA_MIN_SECS:
+        raise HTTPException(422, f"That ride is too short for {to}")
+    return ride
+
+
 PAGE = """<!doctype html><html lang="en-AU"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>{title}</title>
 <meta property="og:type" content="website"><meta property="og:site_name" content="Cranky">
@@ -102,17 +117,9 @@ def router(strava: Strava, uploads: Uploads, user: Any) -> APIRouter:
     @api.post("/api/strava/upload/{n}")
     def upload(n: int, body: Upload, u: user) -> dict:
         """Sends one of the caller's own saved rides (its .fit built on the device) to Strava."""
-        ride = strava.store.ride(u["id"], n)
-        if not ride:
-            raise HTTPException(404)
-        if not strava.status(u["id"])["connected"]:
-            raise HTTPException(409, "Connect Strava first")
-        if ride.get("test"):
-            raise HTTPException(422, "Test rides (simulator) don't go to Strava")
-        if body.auto and ride.get("noStrava"):
-            raise HTTPException(409, "The rider chose not to post this ride")
-        if (ride.get("record") or {}).get("secs", 0) < config.STRAVA_MIN_SECS:
-            raise HTTPException(422, "That ride is too short for Strava")
+        ride = postable(
+            strava.store.ride(u["id"], n), strava.status(u["id"])["connected"], body.auto, "Strava"
+        )
         fit = unpack(body.fit, ".fit")
         png = unpack(body.png, "postcard") if body.png else None
         card = uploads.card_for(u["id"], n) if png else None
