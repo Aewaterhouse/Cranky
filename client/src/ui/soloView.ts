@@ -8,7 +8,7 @@ import { hrZone } from '../core/curve'
 import { effortSummary, isRest, nextText } from '../core/hud'
 import type { BlockStat } from '../core/ride'
 import type { Live } from '../modes/rideController'
-import type { Frame, Plan, Tier } from '../types'
+import type { Frame, Plan } from '../types'
 import { clock, fmt, h } from './dom'
 import { hudUnit } from './hudParts'
 import { powerPanel } from './hudPower'
@@ -30,7 +30,6 @@ export interface SoloHandlers {
   skip: () => void
   end: () => void
   intensity: (d: number) => void
-  tier: (t: Tier) => void
   mode: (k: RideMode) => void
   nudge: (dir: number) => void
 }
@@ -62,7 +61,7 @@ export interface ViewState {
  * interval clock top centre, the interval list on the right edge, the whole workout as a strip along the
  * bottom, and the close-up chart where the other modes have the road.
  */
-export function soloView(plan: Plan, ftp: number, tier: Tier, on: SoloHandlers, maxHr?: number) {
+export function soloView(plan: Plan, ftp: number, on: SoloHandlers, maxHr?: number) {
   warmStrava()
   const power = powerPanel(true)
   const blockName = h('div', { class: 'blockname' })
@@ -117,12 +116,12 @@ export function soloView(plan: Plan, ftp: number, tier: Tier, on: SoloHandlers, 
   }
   const phone = matchMedia(`(max-height: ${CFG.hud.phoneMaxH}px)`).matches
   const toggle = (part: SoloPart) => root.classList.toggle(`hud-${part}`)
-  const c = soloMenu(plan, tier, on, {
+  const c = soloMenu(plan, on, {
     toggle,
     confirmEnd,
     media: () => (media.panel.hidden = !media.panel.hidden),
   })
-  const panel = soloPanel(plan, c.tier, ftp)
+  const panel = soloPanel(plan, ftp)
   const legend = chartLegend(c.lines)
   const stage = h(
     'div',
@@ -282,7 +281,7 @@ export function soloView(plan: Plan, ftp: number, tier: Tier, on: SoloHandlers, 
       c.paused(!!s.paused)
       const data = {
         gap: s.fast * 3 + 3,
-        segs: segsFromBlocks(plan.blocks, c.tier(), ftp, s.intensity),
+        segs: segsFromBlocks(plan.blocks, 'hard', ftp, s.intensity),
         total: s.total,
         power: s.power,
         xs: s.xs,

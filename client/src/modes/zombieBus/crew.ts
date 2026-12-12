@@ -60,7 +60,7 @@ export async function crew(
   const view = lobbyView({
     profile: () => profile,
     status,
-    setup: (plan, minutes) => net.send({ t: 'setup', plan, minutes }),
+    setup: (plan) => net.send({ t: 'setup', plan }),
     erg: (on) => {
       saveSettings({ busErg: on })
       net.send({ t: 'erg', on })

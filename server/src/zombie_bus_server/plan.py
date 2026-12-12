@@ -1,4 +1,4 @@
-"""Workout plans: loading, validation, flattening, targets and the session generator.
+"""Workout plans: loading, validation, flattening and targets.
 
 Mirrors client/src/core/plan.ts.
 """
@@ -97,31 +97,6 @@ def load_plans() -> dict[str, dict]:
     return plans
 
 
-def generate(raw: dict, minutes: int) -> dict:
-    """Rescales a raw plan to about `minutes` and returns it flattened (mirrors the TS generator)."""
-    if not minutes:
-        return {**raw, "blocks": flatten(raw["blocks"])}
-    target = minutes * 60
-    blocks = copy.deepcopy(raw["blocks"])
-    size = lambda: total(flatten(blocks))  # noqa: E731
-    sets = next((i for i, b in enumerate(blocks) if b["type"] == "set"), None)
-    if sets is not None:
-        s = blocks[sets]
-        per = total(flatten([{**s, "rep": 1}]))
-        fixed = size() - per * s["rep"]
-        s["rep"] = max(1, round((target - fixed) / per))
-    else:
-        longest = max(
-            (i for i, b in enumerate(blocks) if b["type"] == "steady"),
-            key=lambda i: blocks[i]["dur"],
-            default=0,
-        )
-        blocks[longest]["dur"] = max(60, blocks[longest]["dur"] + target - size())
-    slack = target - size()
-    first, last = blocks[0], blocks[-1]
-    step = round(slack / 2 / 30) * 30
-    if first["type"] not in ("sprint", "set"):
-        first["dur"] = max(60, first["dur"] + step)
-    if last is not first and last["type"] not in ("sprint", "set"):
-        last["dur"] = max(60, last["dur"] + step)
-    return {**raw, "blocks": flatten(blocks)}
+def expand(raw: dict) -> dict:
+    """A raw plan with its sets flattened (mirrors the TS `parsePlan`)."""
+    return {**raw, "blocks": flatten(raw["blocks"])}

@@ -46,7 +46,7 @@ All messages are JSON objects with a `t` field. Times are seconds of session tim
 | --- | --- | --- |
 | `join` | `name, ftp, tier, look` | First message. `look` is `{body}`: the rider's body from the character creator as a string (`1-50-45-…`: a version, then one whole number per option of `content/avatar.json`); the server clamps each value to its range and drops a `body` it does not understand, and a look without one shows the rider's default body. Any other key (an old client's Garage `hat`, `outfit`, `bike`, `horn`, `paint`, `bullbar`, `spikes`) is dropped, so lobbies carry only `body`. Same `id` reconnecting reclaims the slot. |
 | `watch` | | First message instead of `join`: a TV / second-screen spectator. No seat, not counted in `MAX_RIDERS`, not in `/api/rooms`, never keeps a room alive. Gets the same `lobby`, `tick` and `end` messages (and `end` straight away if the ride is done). Every other message from a spectator socket is ignored. The same account may ride on one socket and watch on another. |
-| `setup` | `plan, minutes` | Host only, lobby only. `minutes` 0 = as written. |
+| `setup` | `plan` | Host only, lobby only. The plan runs as written. |
 | `bots` | `n` | Host only, lobby only. Sets the number of bot riders (0..5), capped so humans + bots fit the 6 seats. A human joining a full bus takes a bot's seat. |
 | `difficulty` | `level` | Host only, not while running. `easy`, `normal`, `hard` or `nightmare`. |
 | `start` | | Host only. 5 s countdown (negative `el`). |
@@ -60,7 +60,7 @@ All messages are JSON objects with a `t` field. Times are seconds of session tim
 
 | t | Fields |
 | --- | --- |
-| `lobby` | `code, host, difficulty, state ('lobby'/'running'/'done'), plan (expanded Plan), minutes, riders: [{id, name, tier, ftp, connected, look, bot, erg, titles, ready}], mutator`; `bot` is true for NPC riders (always `connected`, never host, hidden from `/api/rooms`); `titles` are held titles (`config.TITLES`) such as "🔨 Roadblock MVP"; `mutator` is this week's twist `{id, name, desc, ...}` or null. The crew game's `end` summary carries `titles`: lines like "Kat takes 🔨 Roadblock MVP from Dazza". |
+| `lobby` | `code, host, difficulty, state ('lobby'/'running'/'done'), plan (expanded Plan), riders: [{id, name, tier, ftp, connected, look, bot, erg, titles, ready}], mutator`; `bot` is true for NPC riders (always `connected`, never host, hidden from `/api/rooms`); `titles` are held titles (`config.TITLES`) such as "🔨 Roadblock MVP"; `mutator` is this week's twist `{id, name, desc, ...}` or null. The crew game's `end` summary carries `titles`: lines like "Kat takes 🔨 Roadblock MVP from Dazza". |
 | `tick` | `el, i, bel, ev, riders: {id: {name, tier, tgt, w, cad, s, st}}, bus, fx, load` |
 | `end` | `summary` (GroupSummary, see `client/src/ui/results.ts`) |
 | `error` | `msg` |

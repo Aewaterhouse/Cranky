@@ -1,6 +1,6 @@
 import pytest
 
-from zombie_bus_server.plan import block_target, event_for, flatten, generate, load_plans, locate, total
+from zombie_bus_server.plan import block_target, event_for, flatten, load_plans, locate, total
 
 
 def test_all_plans_load_and_validate():
@@ -27,16 +27,6 @@ def test_flatten_and_locate():
     assert total(blocks) == 600 + 2 * 1200 + 300
     assert locate(blocks, 700) == (1, 100)
     assert locate(blocks, 1e6) is None
-
-
-@pytest.mark.parametrize("minutes", [30, 45, 60, 90])
-def test_generator_scales(minutes):
-    p = generate(load_plans()["bus-crew-60"], minutes)
-    assert abs(total(p["blocks"]) - minutes * 60) < minutes * 60 * 0.12
-
-
-def test_generator_without_sets():
-    assert total(generate(load_plans()["z2-60"], 90)["blocks"]) == pytest.approx(5400, abs=60)
 
 
 def test_events_mapping():

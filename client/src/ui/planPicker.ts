@@ -3,7 +3,6 @@ import { importWorkout } from '../core/workoutImport'
 import { blockTarget, parsePlan, planTotal } from '../core/plan'
 import type { Block, Plan, Tier } from '../types'
 import { h } from './dom'
-import { DURATIONS, planFor } from './home'
 import { planGraph, zoneColour } from './planGraph'
 import { openBuilder } from './builder'
 import { toast } from './toast'
@@ -68,70 +67,47 @@ const GOALS = [
 
 export interface PickerOpts {
   plan: string
-  minutes: number
   /** Which group sits on top. */
   first?: 'bus' | 'workout'
   /** Show imported workouts and the import button (solo only). Needs the rider's FTP for .erg files. */
   mineFtp?: number
-  onChange(plan: string, minutes: number): void
+  onChange(plan: string): void
 }
 
-/** Plan cards in two groups plus length chips. `set()` moves the selection without firing `onChange`. */
+/** Plan cards in goal groups, always as written. `set()` moves the selection without firing `onChange`. */
 export function planPicker(o: PickerOpts) {
-  let { plan, minutes } = o
-  const cards = new Map<
-    string,
-    { el: HTMLElement; gfx: HTMLElement; dur: HTMLElement; tags: HTMLElement }
-  >()
+  let { plan } = o
+  const cards = new Map<string, HTMLElement>()
   const card = (id: string) => {
-    const raw = parsePlan(PLANS.find((p) => p.id === id))
-    const gfx = h('div', { class: 'pg' })
-    const dur = h('span', { class: 'dur' })
-    const tags = h('div', { class: 'tags' })
+    const p = parsePlan(PLANS.find((x) => x.id === id))
     const el = h(
       'button',
-      { class: 'plan-card', 'aria-pressed': 'false', onclick: () => pick(id, minutes) },
-      gfx,
-      h('div', { class: 'ttl' }, h('b', {}, raw.name), dur),
-      h('p', {}, raw.desc ?? ''),
-      tags,
+      { class: 'plan-card', 'aria-pressed': 'false', onclick: () => pick(id) },
+      h('div', { class: 'pg' }, planGraph(p.blocks)),
+      h(
+        'div',
+        { class: 'ttl' },
+        h('b', {}, p.name),
+        h('span', { class: 'dur' }, minsLabel(p.blocks)),
+      ),
+      h('p', {}, p.desc ?? ''),
+      h('div', { class: 'tags' }, ...tagEls(p)),
       h('span', { class: 'tick' }, '✓'),
     )
-    cards.set(id, { el, gfx, dur, tags })
+    cards.set(id, el)
     return el
   }
   const paint = () => {
-    for (const [id, c] of cards) {
-      const on = id === plan
-      c.el.classList.toggle('on', on)
-      c.el.setAttribute('aria-pressed', String(on))
-      const p = planFor(id, minutes)
-      c.tags.replaceChildren(...tagEls(p))
-      c.gfx.replaceChildren(planGraph(p.blocks))
-      c.dur.textContent = minsLabel(p.blocks)
+    for (const [id, el] of cards) {
+      el.classList.toggle('on', id === plan)
+      el.setAttribute('aria-pressed', String(id === plan))
     }
-    chips.querySelectorAll('button').forEach((b) => {
-      b.classList.toggle('on', +b.dataset.m! === minutes)
-      b.setAttribute('aria-checked', String(+b.dataset.m! === minutes))
-    })
   }
-  const pick = (id: string, m: number) => {
+  const pick = (id: string) => {
     plan = id
-    minutes = m
     paint()
-    o.onChange(id, m)
+    o.onChange(id)
   }
-  const chips = h(
-    'div',
-    { class: 'chips', role: 'radiogroup', 'aria-label': 'Length' },
-    ...DURATIONS.map((m) =>
-      h(
-        'button',
-        { class: 'chip-sel', role: 'radio', 'data-m': m, onclick: () => pick(plan, m) },
-        m ? `${m} min` : 'As written',
-      ),
-    ),
-  )
   const group = (title: string, note: string, ids: string[]) =>
     h(
       'section',
@@ -190,7 +166,7 @@ export function planPicker(o: PickerOpts) {
       const p = importWorkout(f.name, await f.text(), o.mineFtp ?? 200)
       saveMyPlan(p)
       fillMine()
-      pick(p.id, 0)
+      pick(p.id)
       toast(`Imported ${p.name}`, 'good')
     } catch (e) {
       toast((e as Error).message, 'bad')
@@ -198,7 +174,7 @@ export function planPicker(o: PickerOpts) {
   })
   const built = (p: Plan) => {
     fillMine()
-    pick(p.id, 0)
+    pick(p.id)
   }
   const fillMine = () => {
     for (const id of [...cards.keys()].filter(isMine)) cards.delete(id)
@@ -210,7 +186,7 @@ export function planPicker(o: PickerOpts) {
           e.stopPropagation()
           removeMyPlan(p.id)
           fillMine()
-          if (plan === p.id) pick(ids[0], minutes)
+          if (plan === p.id) pick(ids[0])
           else paint()
         })
         const ed = h('span', { class: 'pp-del pp-edit', title: 'Edit', role: 'button' }, '✎')
@@ -247,18 +223,16 @@ export function planPicker(o: PickerOpts) {
   const el = h(
     'div',
     { class: 'picker' },
-    h('div', { class: 'pp-len' }, h('span', { class: 'label' }, 'Length'), chips),
     h('div', { class: 'pp-len' }, h('span', { class: 'label' }, 'Goal'), filterChips),
     ...groups.values(),
     ...(o.mineFtp ? [mine] : []),
   )
   paint()
   return Object.assign(el, {
-    set(id: string, m: number) {
-      if (id === plan && m === minutes) return
+    set(id: string) {
+      if (id === plan) return
       if (id !== plan && goalOf(id) !== 'mine' && filter !== 'all') filter = goalOf(id)
       plan = id
-      minutes = m
       showGroups()
       paint()
     },

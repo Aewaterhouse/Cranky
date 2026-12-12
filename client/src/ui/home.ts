@@ -3,7 +3,7 @@ import type { GhostSpec } from '../core/ghost'
 import { CFG } from '../config'
 import { PLANS } from '../content'
 import { api } from '../core/api'
-import { generate, parsePlan } from '../core/plan'
+import { parsePlan } from '../core/plan'
 import { clearSnap, loadSnap, rememberedBus, soloKey, type SoloSnap } from '../core/snapshot'
 import type { Profile } from '../core/curve'
 import type { Route } from '../core/route'
@@ -43,13 +43,9 @@ interface Room {
   riders: string[]
 }
 
-export const DURATIONS = [0, 15, 30, 45, 60, 75, 90]
 const POLL_MS = 3000
 
-export function planFor(id: string, minutes: number): Plan {
-  const raw = PLANS.find((p) => p.id === id)!
-  return minutes ? generate(raw, minutes) : parsePlan(raw)
-}
+export const planFor = (id: string): Plan => parsePlan(PLANS.find((p) => p.id === id)!)
 
 function rejoinCard(r: Room, join: (code: string) => void) {
   return h(
@@ -213,7 +209,7 @@ export function rideTab(p: Profile, act: HomeActions) {
       () => (toast(`No ride with the code ${c}. Check the letters?`, 'bad'), code.select()),
     ),
   )
-  const goWorkout = (id: string) => needTrainer(() => act.drill(planFor(id, 0)))()
+  const goWorkout = (id: string) => needTrainer(() => act.drill(planFor(id)))()
   const today = h('div')
   const home = () => (
     setBack(null),

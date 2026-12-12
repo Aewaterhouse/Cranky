@@ -96,7 +96,7 @@ def test_a_stale_client_shopping_at_the_servo_is_refused_and_the_ride_rolls_on(m
 
 def test_a_saved_room_of_a_game_that_has_gone_comes_back_as_an_empty_bus_lobby():
     snap = {"code": "OLDC", "game": "climate", "state": "running", "host": "h0", "riders": [{"id": "h0"}]}
-    room = session.Room.from_dict({**snap, "plan_id": "x", "minutes": 0, "plan": {}, "el": 9, "mode": {}})
+    room = session.Room.from_dict({**snap, "plan_id": "x", "plan": {}, "el": 9, "mode": {}})
     assert (room.code, room.game, room.state, room.riders) == ("OLDC", "bus", "lobby", {})
 
 

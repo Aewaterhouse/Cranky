@@ -173,19 +173,6 @@
   position: sticky;
   top: 84px;
 }
-.tiers button {
-  padding: 8px 6px;
-}
-.tiers button span {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-}
-.tiers small {
-  font-weight: 600;
-  font-size: 0.75rem;
-}
 .summary .plan-graph {
   height: 96px;
   margin: 12px 0;

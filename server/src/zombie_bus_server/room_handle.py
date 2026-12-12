@@ -98,7 +98,7 @@ async def handle(room: Room, rid: str, ws: WebSocket, raw: dict) -> None:
         if msg.plan not in load_plans():
             await room.send(r, {"t": "error", "msg": f"Unknown plan {msg.plan}"})
             return
-        room.plan_id, room.minutes, room.state = msg.plan, msg.minutes, "lobby"
+        room.plan_id, room.state = msg.plan, "lobby"
         room.deal()
         await room.lobby()
     elif isinstance(msg, Game) and msg.game != "bus":  # a stale client picking a game that has gone
