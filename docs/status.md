@@ -8,7 +8,7 @@
 - Game: ramp-up hill event, difficulty levels, 20 more cosmetics, announcer, Discord summary (needs a webhook URL).
 - Polish: Cranky rebrand and logo, settings screen, automatic graphics quality, first-run welcome.
 
-- Rider data: deeper profile, power curve chart, ride history, fitness trends, PR timeline and badges.
+- Rider data: deeper profile, power curve chart, ride history, PR timeline and badges.
 - Solo extras: FTP tests, resistance and slope modes, cadence targets, coach cues, add-time buttons, media corner, ghost of the last attempt.
 - Game extras: personal mini-challenges, nitro, weekly mutators, season ladder, TV spectator mode.
 - Compare with mates: crew curves overlay on the power curve chart and a W / W/kg leaderboard (not yet looked at in a browser).
