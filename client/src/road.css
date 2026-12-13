@@ -67,7 +67,8 @@
   display: grid;
   gap: 6px;
 }
-.bot-opts[hidden] {
+.bot-opts[hidden],
+.road-lobby .seg[hidden] {
   display: none;
 }
 .seg.grade {

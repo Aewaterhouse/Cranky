@@ -130,7 +130,8 @@ export function roadLobbyView(c: RoadLobbyCtx) {
   const bots = roadBots(c.bots)
   const startSlot = h('div', { class: 'start-slot' })
   const title = h('span', {}, 'Group ride')
-  const hostOnly = [routeSel, lapRow, gameSeg]
+  const gameRow = h('div', { class: 'bot-row' }, h('span', {}, 'Game'), gameSeg)
+  const hostOnly = [routeSel, lapRow, gameRow]
 
   const update = (m: RoadLobby) => {
     l = m
@@ -183,7 +184,7 @@ export function roadLobbyView(c: RoadLobbyCtx) {
     routeSel.value = m.route
     routeText.textContent = card?.name ?? m.route
     lapN.textContent = `${m.laps} ${m.laps === 1 ? 'lap' : 'laps'}`
-    total.textContent = `${(m.distance / 1000).toFixed(1)} km in all`
+    total.textContent = ` ${(m.distance / 1000).toFixed(1)} km in all`
     const game = GAMES.find((g) => g[0] === (m.game ?? 'ride')) ?? GAMES[0]
     gameSeg.set(game[0])
     gameNote.textContent = isHost ? game[2] : `${game[1]}. ${game[2]}`
@@ -251,7 +252,7 @@ export function roadLobbyView(c: RoadLobbyCtx) {
           routeText,
           lapRow,
           total,
-          h('div', { class: 'bot-row' }, h('span', {}, 'Game'), gameSeg),
+          gameRow,
           gameNote,
           shareRow,
           keepRow,

@@ -54,11 +54,12 @@ def draw(room: RoadRoom) -> None:
         kg = round(rng.uniform(*t["kg"]), 1)
         form = rng.uniform(*C.ROAD_BOT_FORM)
         r.name = names[slot]
+        used = {x["nick"] for x in room.roster.values()}
         r.ftp = round(ftp * t["ftp"] * kg * form)
         room.roster[r.id] = {
             "kind": kind,
             "kg": kg,
-            "nick": rng.choice(t["nicks"]),
+            "nick": rng.choice([n for n in t["nicks"] if n not in used] or t["nicks"]),
             "line": rng.choice(t["lines"]),
         }
 
