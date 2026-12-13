@@ -235,16 +235,22 @@ class RoadRoom(Room):
         self.task = asyncio.create_task(self.run())
 
     async def run(self) -> None:
-        dt = 1 / C.ROAD_TICK_HZ
+        dt, n, fx = 1 / C.ROAD_TICK_HZ, 0, []
+        # A sped-up (test) server still sends ticks at the real tick rate, the effects of the skipped ones
+        # carried on: pages flooded at 20x fall behind and stop sending their power.
+        every = max(1, round(C.TIME_SCALE))
         while self.state == "running" and self.sim:
             await asyncio.sleep(dt / C.TIME_SCALE)
             tick = self.step(dt)
+            n, fx = n + 1, fx + tick["fx"]
             self.empty_s = 0.0 if any(r.connected for r in self.humans()) else self.empty_s + dt
             if self.sim.rules.over(self.sim) or self.empty_s > C.ROAD_ABANDON_S:
-                await self.broadcast(tick)
+                await self.broadcast(tick | {"fx": fx})
                 await self.finish()
                 return
-            await self.broadcast(tick)
+            if n % every == 0:
+                await self.broadcast(tick | {"fx": fx})
+                fx = []
             if time.monotonic() - self.saved_at >= C.SNAPSHOT_S:
                 self.save()
 
