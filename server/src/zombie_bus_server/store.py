@@ -46,6 +46,7 @@ class Store(CrewStore):
                 n INTEGER PRIMARY KEY, at TEXT, game TEXT, note TEXT, host TEXT, json TEXT);
             CREATE TABLE IF NOT EXISTS kudos (ride INTEGER, giver TEXT, PRIMARY KEY (ride, giver));
             CREATE TABLE IF NOT EXISTS campaign (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT);
+            CREATE TABLE IF NOT EXISTS shares (id TEXT PRIMARY KEY, share REAL);
             """)
         self._account_columns()
 
@@ -288,6 +289,18 @@ class Store(CrewStore):
                 (token,),
             ).fetchone()
         return {"id": row[0], "name": row[1], "mustChange": bool(row[2]), "username": row[3]} if row else None
+
+    def share(self, rid: str) -> float | None:
+        """The handicap effort share a host last set for this rider, if any."""
+        with self.lock:
+            row = self.db.execute("SELECT share FROM shares WHERE id = ?", (rid,)).fetchone()
+        return row[0] if row else None
+
+    def set_share(self, rid: str, share: float | None) -> None:
+        with self.lock, self.db:
+            self.db.execute("DELETE FROM shares WHERE id = ?", (rid,))
+            if share is not None:
+                self.db.execute("INSERT INTO shares VALUES (?, ?)", (rid, share))
 
     def save_room(self, code: str, snapshot: dict) -> None:
         with self.lock, self.db:

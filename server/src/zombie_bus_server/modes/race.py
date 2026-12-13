@@ -3,7 +3,19 @@
 from __future__ import annotations
 
 from .. import config as C
+from ..road_physics import speed_limit, step_speed, total_mass
+from ..road_route import Road
 from .road import RULES, Mover, RoadSim, Rules
+
+
+def ride_secs(road: Road, watts: float, kg: float) -> float:
+    """Seconds to ride the whole road at a steady `watts`, alone, with the sim's physics in 1 s steps."""
+    d = v = t = 0.0
+    while d < road.distance and t < C.HANDICAP_MAX_S:
+        lim = speed_limit(v, lambda s, d=d: road.curv_at(d + s))
+        v = step_speed(v, watts, road.grade_at(d), total_mass(kg), 1.0, 0, lim)
+        d, t = d + v, t + 1
+    return t
 
 
 class Race(Rules):
@@ -161,9 +173,39 @@ class Crit(Race):
 
 
 class Handicap(Race):
-    """A race on even terms: the room feeds the sim each rider's power as a share of FTP, at one W/kg."""
+    """Staggered starts, slowest first: at their effort share of FTP, all would reach the line together."""
 
     name = "handicap"
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.est: dict[str, float] = {}  # each starter's estimated ride time
+        self.share = (
+            C.HANDICAP_FTP_X
+        )  # the room's effort share; `shares` holds the host's per-rider overrides
+        self.shares: dict[str, float] = {}
+
+    def place(self, sim: RoadSim, m: Mover) -> None:
+        if sim.el > 0:  # a late joiner rolls off the back of the group straight away
+            return super().place(sim, m)
+        self.est[m.id] = ride_secs(sim.road, m.ftp * self.shares.get(m.id, self.share), m.kg)
+        slowest = max(self.est.values())
+        for rid, t in self.est.items():
+            sim.movers[rid].start_el = round(slowest - t, 1)
+
+    def state(self, sim: RoadSim) -> dict | None:
+        return {**super().state(sim), "starts": {rid: sim.movers[rid].start_el for rid in self.est}}
+
+    def results(self, sim: RoadSim) -> list[dict]:
+        """Finish order; the gap is on the road and the head start is on the scratch rider."""
+        first = sim.first_fin or 0.0
+        scratch = max((sim.movers[rid].start_el for rid in self.est), default=0.0)
+        rows = super().results(sim)
+        for r in rows:
+            m = sim.movers[r["id"]]
+            r["gap"] = None if m.fin is None else round(m.fin - first, 1)
+            r["head"] = round(scratch - m.start_el) if r["id"] in self.est else None
+        return rows
 
 
 RULES.update(race=Race, points=Points, crit=Crit, handicap=Handicap)

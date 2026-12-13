@@ -13,6 +13,7 @@ export type ClientMsg =
   | { t: 'watch' }
   | { t: 'setup'; plan: string }
   | { t: 'bots'; n: number }
+  | { t: 'share'; id: string | null; share: number | null }
   | { t: 'difficulty'; level: Difficulty }
   | { t: 'game'; game: Game }
   | { t: 'start' }
@@ -196,6 +197,8 @@ export interface RaceState {
   /** Crit: the lap whose line is the prime, and who took it. */
   prime?: number
   primeBy?: string | null
+  /** Handicap: when each starter rolls off, in seconds of the ride clock (the slowest at 0). */
+  starts?: Record<string, number>
 }
 export interface RoadLobbyRider {
   id: string
@@ -211,6 +214,8 @@ export interface RoadLobbyRider {
   sim?: boolean
   /** A bot's one-line character. */
   line: string | null
+  /** Handicap: the host's effort share for this rider (null: the room's). */
+  share?: number | null
 }
 export interface RoadLobby {
   t: 'lobby'
@@ -227,6 +232,8 @@ export interface RoadLobby {
   /** The host's drafting level for the ride. */
   draft?: DraftLevel
   game?: RoadGame
+  /** Handicap: the room's effort share of FTP that sets the start gaps. */
+  share?: number
   riders: RoadLobbyRider[]
 }
 export interface RoadRiderTick {
@@ -288,6 +295,8 @@ export interface RoadSummary {
     line?: number
     /** Crit: this rider won the prime. */
     prime?: boolean
+    /** Handicap: seconds of head start on the scratch rider. */
+    head?: number | null
   }[]
 }
 /** What a road room's socket sends. */

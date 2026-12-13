@@ -15,6 +15,8 @@ import type { RoadRider } from '../../scene/route/roadRiders'
 const R = CFG.road
 const ORD = ['', '1st', '2nd', '3rd']
 export const ordinal = (n: number) => ORD[n] ?? `${n}th`
+const mss = (s: number) =>
+  `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`
 
 const TITLES: Record<string, string> = {
   ride: 'RIDE',
@@ -102,10 +104,13 @@ export class RoadLink {
   }
 
   tick(m: RoadTick) {
+    const held = this.countdown()
     this.el = m.el
     this.got = this.now()
     this.riders = m.riders
     this.race = m.game as RaceState | null
+    if (this.race?.starts && held > 0 && isFinite(held) && this.countdown() <= 0)
+      this.flash = ['Go!', '', this.got + R.bannerS]
     const mine = m.riders[this.me]
     for (const fx of m.fx) {
       const name = this.info.get(fx.id ?? '')?.name ?? 'Someone'
@@ -160,9 +165,9 @@ export class RoadLink {
     return Math.max(0, this.el + Math.max(0, this.now() - this.got))
   }
 
-  /** Seconds until the start: 0 once the ride is under way, Infinity before the first tick. */
+  /** Seconds until I start (a handicap holds me past the gun): 0 once I am off, Infinity before the first tick. */
   countdown() {
-    return Math.max(0, -(this.el + this.age()))
+    return Math.max(0, (this.race?.starts?.[this.me] ?? 0) - (this.el + this.age()))
   }
 
   /** The words over the view while nobody is riding: the countdown, then waiting at the finish. */
@@ -172,6 +177,7 @@ export class RoadLink {
     if (f && this.now() < f[2]) return [f[0], f[1]]
     if (this.mine()?.st === 'finished') return ['Finished', 'Waiting for the others. Esc to leave.']
     if (count <= 0) return undefined
+    if (this.race?.starts) return [`You start in ${mss(count)}`, '']
     return [isFinite(count) ? String(Math.ceil(count)) : 'Get ready', 'The ride starts together']
   }
 
@@ -194,11 +200,6 @@ export class RoadLink {
     const secs = Math.round(Math.abs(r.d - me.d) / Math.max(me.v, 3))
     const who = this.info.get(id)?.name ?? 'Someone'
     return `${place} · ${secs} s ${r.d > me.d ? 'to' : 'on'} ${who}`
-  }
-
-  /** My power as the race's physics sees it: in a handicap race, scaled to the same FTP per kilo. */
-  even(p: number, ftp: number, kg: number) {
-    return this.race?.kind === 'handicap' ? (p * CFG.road.handicapWkg * kg) / Math.max(1, ftp) : p
   }
 
   /** The points table after a sprint: the top three and me ("Shaz 9 · Dave 6 · Kat 4 · You 1"). */

@@ -118,6 +118,7 @@ client sends what the trainer measures and draws what the server says. Same sock
 | --- | --- | --- |
 | `join` | `name, ftp, tier, look` | As the bus (`tier` is ignored). The rider's weight comes from their stored profile (`weightKg`, default 75). Joining a ride that is already running puts the rider on the back of the group; the same id joining again takes its old place on the road back. |
 | `road` | `route, laps, style, together?, draft?, game?` | Host only, not while running. `route` is a pack id from `content/routes`; `laps` is clamped to 1 unless the route is a circuit; `style` is `social` or `race`; `together` (the keep-together band) defaults to on for social and off for race, and is always off in a race game; `game` is the rule set (`ride`, `race`, `crit`, `handicap`; left out keeps the room's). |
+| `share` | `id, share` | Host only, not while running. Handicap effort share of FTP, 0.6 to 1.0: `id` null sets the room's (null `share` puts back 0.85); a human's `id` sets their override, remembered by the server for their next ride (null clears it). Bots ride the room's. |
 | `bots` | `n` | Host only, not while running. 0..5 road bots; humans + bots fit the 8 places. |
 | `data` | `p, w, cad, hr?` | About 2 Hz. Instant power, 3 s power, cadence, heart rate. No data for 3 s reads as zero power: the rider coasts to a stop and the ride goes on. |
 | `start` / `end` | | Host only. `start` begins a 10 s countdown; `end` finishes the ride now. |
@@ -128,7 +129,7 @@ client sends what the trainer measures and draws what the server says. Same sock
 | --- | --- |
 | `lobby` | `kind: 'road', code, host, state, route, laps, distance (m, all laps), style, together, draft, game, riders: [{id, name, ftp, kg, connected, look, bot, line}]`; `line` is a bot's one-line character, null for people |
 | `tick` | `kind: 'road', el, riders: {id: {d, v, w, cad, hr, lane, draft, band, st, fin}}, game, fx`; 4 Hz |
-| `end` | `summary: {kind: 'road', game, route, name, laps, distance, secs, style, together, podium?, award?, riders: [{id, name, bot, place, time, dist, late, avgPower, wkg, saved, gap?, pts?, line?, prime?}]}` |
+| `end` | `summary: {kind: 'road', game, route, name, laps, distance, secs, style, together, podium?, award?, riders: [{id, name, bot, place, time, dist, late, avgPower, wkg, saved, gap?, pts?, line?, prime?, head?}]}` |
 
 `el` is ride seconds, negative during the countdown. Per rider: `d` metres along the whole ride (all laps),
 `v` ground speed in m/s (the keep-together band included), `lane` metres right of the centre line, `draft` the
@@ -149,7 +150,11 @@ lap line (5, 3, 2 and 1 to the first four, double on the last lap) with a `bell`
 winner (null if nobody scored). A crit's tick `game` adds
 `prime` (the lap whose line is the prime) and `primeBy` (who took it, null before); its bells are `PRIME NEXT LAP`
 as the leader starts the prime lap and `PRIME!` (with `id` the winner) at the line; its rows carry `prime` (true
-for the winner) and the summary `award: {kind: 'prime', id}`. A race ends once every human present is home and three riders (or everyone)
+for the winner) and the summary `award: {kind: 'prime', id}`. A handicap's lobby has `share` (the room's effort share) and each rider's `share` (the host's override, null for the room's); each starter's ride time is estimated at their share of FTP. Its tick `game` adds `starts: {id: s}`,
+the ride clock second each starter rolls off (slowest at 0, the scratch rider last); a rider is held at the line
+(`st` `stopped`, `d` 0) until then. Its rows are in finish order, `gap` is seconds behind the first across the
+line, `time` is from the rider's own start and `head` is their head start on the scratch rider (null for a late
+joiner). A race ends once every human present is home and three riders (or everyone)
 have finished, or 3 min after the first rider home.
 
 Results: `time` is null for a rider who did not finish; `dist` is what they rode; `late` marks a late joiner

@@ -26,6 +26,38 @@
 .road-rider small {
   opacity: 0.75;
 }
+.road-rider > div {
+  flex: 1;
+  min-width: 0;
+}
+.share-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.share-step button {
+  padding: 2px 8px;
+}
+.share-step b,
+.share-tag,
+.share-row > span:last-child {
+  min-width: 3ch;
+  font-family: var(--head);
+  font-size: 1.15em;
+  font-weight: 700;
+  font-style: normal;
+  text-align: center;
+}
+.road-rider .share-step b {
+  display: inline;
+}
+.share-step.dim b {
+  color: var(--dim);
+}
+.share-row .share-step b {
+  font-size: 1.5em;
+  color: var(--acc);
+}
 .road-rider .driver {
   margin-left: 0.5rem;
   font-size: 0.7em;

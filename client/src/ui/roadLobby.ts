@@ -5,6 +5,7 @@ import type { DraftLevel } from '../core/physics'
 import { ROUTE_INDEX } from '../core/routeLibrary'
 import type { RoadGame, RoadLobby, RoadStyle } from '../net/protocol'
 import { avatar, h, seg } from './dom'
+import { pct, shareStep } from './roadShare'
 import { toast } from './toast'
 import { trainerCheck } from './trainer'
 
@@ -20,6 +21,8 @@ export interface RoadLobbyCtx {
     game: RoadGame,
   ): void
   bots(n: number): void
+  /** Handicap: the room's effort share (`id` null) or one rider's (`share` null: back to the room's). */
+  share(id: string | null, share: number | null): void
   start(): void
   leave(): void
 }
@@ -39,7 +42,7 @@ const GAMES: [RoadGame, string, string][] = [
   ['race', 'Race', ''],
   ['points', 'Points race', 'Sprint every lap: 5, 3, 2, 1 points, double on the last.'],
   ['crit', 'Crit', 'A prime around halfway.'],
-  ['handicap', 'Handicap', 'Everyone on the same W/kg.'],
+  ['handicap', 'Handicap', 'Slowest off first.'],
 ]
 
 /** Group-ride lobby, built once and patched in place: who is in, the route, and the host's choices. */
@@ -108,6 +111,8 @@ export function roadLobbyView(c: RoadLobbyCtx) {
     'diff',
   )
   const gameNote = h('span', { class: 'dim' })
+  const shareSlot = h('span', {})
+  const shareRow = h('div', { class: 'bot-row share-row' }, h('span', {}, 'Effort'), shareSlot)
   const keep = h('input', { type: 'checkbox', onchange: () => send({ together: keep.checked }) })
   const keepRow = h('label', { class: 'bot-row' }, keep, h('span', {}, 'Keep together'))
   const draftSeg = seg<DraftLevel>(
@@ -148,6 +153,15 @@ export function roadLobbyView(c: RoadLobbyCtx) {
     const host = m.riders.find((r) => r.id === m.host)?.name ?? 'the host'
     const card = ROUTE_INDEX.find((r) => r.id === m.route)
     bots = m.riders.filter((r) => r.bot).length
+    const hcap = m.game === 'handicap'
+    const room = m.share ?? CFG.road.handicap.share
+    // Handicap: the host steps each human's effort share; landing on the room's clears the override.
+    const share = (r: RoadLobby['riders'][number]) =>
+      !hcap || r.bot
+        ? ''
+        : isHost
+          ? shareStep(r.share ?? room, (x) => c.share(r.id, x === room ? null : x), r.share == null)
+          : h('em', { class: 'share-tag' }, pct(r.share ?? room))
     botN.textContent = String(bots)
     riders.replaceChildren(
       ...m.riders.map((r) =>
@@ -173,6 +187,7 @@ export function roadLobbyView(c: RoadLobbyCtx) {
                 `${r.ftp} W FTP · ${(r.ftp / r.kg).toFixed(1)} W/kg${r.connected ? '' : ' · away'}`,
             ),
           ),
+          share(r),
         ),
       ),
     )
@@ -188,6 +203,8 @@ export function roadLobbyView(c: RoadLobbyCtx) {
     gameSeg.set(game[0])
     gameNote.textContent = isHost ? game[2] : `${game[1]}. ${game[2]}`
     keepRow.hidden = game[0] !== 'ride'
+    shareRow.hidden = !hcap
+    shareSlot.replaceChildren(isHost ? shareStep(room, (x) => c.share(null, x)) : pct(room))
     title.textContent = game[0] === 'ride' ? 'Group ride' : game[1]
     const what = game[0] === 'ride' ? 'Ride' : 'Race'
     keep.checked = m.together
@@ -257,6 +274,7 @@ export function roadLobbyView(c: RoadLobbyCtx) {
           total,
           h('div', { class: 'bot-row' }, h('span', {}, 'Game'), gameSeg),
           gameNote,
+          shareRow,
           keepRow,
           h('div', { class: 'bot-row' }, h('span', {}, 'Drafting'), draftSeg, draftNote),
         ),

@@ -177,7 +177,8 @@ class RoadSim:
         if self.el <= 0:
             return []
         fx: list[dict] = []
-        live = [m for m in self.movers.values() if m.fin is None]
+        # A handicap holds riders at the line until their start.
+        live = [m for m in self.movers.values() if m.fin is None and self.el > m.start_el]
         self.rules.tune(self, live)
         road = self.road
         for m in live:

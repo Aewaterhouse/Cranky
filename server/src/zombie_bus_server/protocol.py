@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field, TypeAdapter, field_validator
 
 from .avatars import clean_look
+from .config import HANDICAP_SHARE
 
 Tier = Literal["hard", "medium", "easy"]
 Grade = Literal["FAIL", "HIT", "GREAT", "MEGA", "LEGEND"]
@@ -70,6 +71,14 @@ class RoadSetup(BaseModel):
     together: bool | None = None
     draft: Literal["off", "realistic", "strong"] | None = None  # None keeps the room's drafting
     game: str | None = Field(default=None, max_length=20)  # a name in `RULES`; None keeps the room's game
+
+
+class Share(BaseModel):
+    """Host, handicap: the room's effort share, or one rider's (`share` None clears their override)."""
+
+    t: Literal["share"]
+    id: str | None = Field(default=None, max_length=64)
+    share: float | None = Field(default=None, ge=HANDICAP_SHARE[0], le=HANDICAP_SHARE[1])
 
 
 class Start(BaseModel):
@@ -143,6 +152,7 @@ ClientMsg = TypeAdapter(
         | Watch
         | Setup
         | RoadSetup
+        | Share
         | Bots
         | Difficulty
         | Campaign
