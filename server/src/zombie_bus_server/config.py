@@ -388,6 +388,10 @@ ROAD_LANES = (-2.3, -1.1)  # two abreast, in metres right of the centre line (we
 ROAD_LATE_GAP_M = 5.0  # a late joiner starts this far behind the last rider still moving
 ROAD_FINISH_GRACE_S = 600  # the ride ends this long after the first rider finishes, whoever is still out
 ROAD_ABANDON_S = 600  # or after this many ride seconds with no human connected
+ROAD_SEAT_HOLD_S = 300  # a rider who drops out still counts as in the ride this long (the end waits for them)
+ROAD_BLIP_S = (
+    15.0  # real seconds a dropped rider keeps their last 3 s power on the road (a Wi-Fi blip), then coasts
+)
 ROAD_STOPPED_MS = 0.5  # slower than this reads as stopped
 # Road bots: (name, personality, kg, fitness, one-liner). Their FTP is the humans' median W/kg times their own
 # weight and fitness, so they ride with the people in the room. ROAD_BOT_X is the fraction of that FTP each

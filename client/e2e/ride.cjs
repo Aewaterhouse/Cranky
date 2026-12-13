@@ -1,5 +1,6 @@
-// End-to-end smoke test in headless Chromium: a solo workout, a two-rider Zombie Bus ride then a Watch Party, and
-// the four road races from the home screen's Race card, with bots. E2E_ONLY=watch runs only a Watch Party.
+// End-to-end smoke test in headless Chromium: a solo workout, a two-rider Zombie Bus ride (the guest's connection
+// drops mid-ride) then a Watch Party, and the four road races from the home screen's Race card, with bots.
+// E2E_ONLY=watch runs only a Watch Party, E2E_ONLY=rejoin only the race with a guest's drop and reload.
 // Run with scripts/e2e.sh, which starts a sped-up server on E2E_URL.
 const { chromium } = require('playwright')
 
@@ -10,6 +11,17 @@ async function rider(browser, name) {
   // E2E_VIEWPORT=1180x820 rides at iPad size.
   const [width, height] = (process.env.E2E_VIEWPORT ?? '1280x720').split('x').map(Number)
   const ctx = await browser.newContext({ viewport: { width, height } })
+  // Every room socket the page opens, so a test can cut them (a Wi-Fi drop) with dropSockets.
+  await ctx.addInitScript(() => {
+    const Ws = window.WebSocket
+    window.__sockets = []
+    window.WebSocket = class extends Ws {
+      constructor(...a) {
+        super(...a)
+        window.__sockets.push(this)
+      }
+    }
+  })
   const page = await ctx.newPage()
   page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`))
   await page.goto(`${URL}/?fast=60`)
@@ -37,6 +49,25 @@ async function rider(browser, name) {
   await page.waitForTimeout(600)
   if (await page.locator('text=Welcome to Cranky').count()) await page.keyboard.press('Escape')
   return page
+}
+
+// A connection drop mid-ride: the page's sockets close, a small Reconnecting pill shows, the ride screen stays up
+// (`screen`), and the socket comes back by itself.
+async function dropSockets(page, screen) {
+  await page.evaluate(() => window.__sockets.forEach((w) => w.close()))
+  await page.waitForSelector('.net-pill', { timeout: 5000 })
+  if (!(await page.locator(screen).count()))
+    throw new Error('a dropped socket left the ride screen')
+  await page
+    .waitForSelector('.net-pill', { state: 'detached', timeout: 30000 })
+    .catch(async (e) => {
+      const socks = await page.evaluate(() =>
+        window.__sockets.map((w) => `${w.url.split('?')[0]} ${w.readyState}`),
+      )
+      console.error(`sockets: ${socks.join(', ')}`)
+      throw e
+    })
+  if (!(await page.locator(screen).count())) throw new Error('the reconnect left the ride screen')
 }
 
 async function useSim(page) {
@@ -68,6 +99,9 @@ async function crew(host, guest) {
   await host.click('.plan-card:has-text("Bus Quick 30")')
   await host.waitForTimeout(500)
   await host.click('text=Start the bus')
+  await guest.waitForSelector('.stage', { timeout: 30000 })
+  await guest.waitForTimeout(3000)
+  await dropSockets(guest, '.stage')
   if (process.env.E2E_SHOTS) {
     await host.waitForTimeout(40000)
     await host.screenshot({ path: `${process.env.E2E_SHOTS}/Zombie-Bus.png`, timeout: 120000 })
@@ -136,7 +170,8 @@ async function watchParty(host, guest, again = false) {
 }
 
 // A road race from the home screen's Race card (Nundah, Race picked, bots on the line): the game, the podium, the
-// results. A `guest` joins by code, reloads and rejoins from the home screen's Rejoin card, then races too.
+// results. A `guest` joins by code, reloads and rejoins from the home screen's Rejoin card, then races too, with a
+// connection drop and a reload mid-race.
 async function race(page, game, laps, want, guest) {
   await page.click('.home-mode:has(b:text-is("Race"))')
   await useSim(page).catch(() => {})
@@ -159,16 +194,34 @@ async function race(page, game, laps, want, guest) {
   }
   await page.click(`.road-opts .seg >> text=${game}`)
   await page.waitForTimeout(500)
-  const lapText = laps === 1 ? '1 lap' : `${laps} laps`
-  for (
-    let i = 0;
-    i < 20 && !(await page.locator(`.road-opts b:text-is("${lapText}")`).count());
-    i++
-  )
-    (await page.click('[aria-label="One lap fewer"]'), await page.waitForTimeout(500))
+  const lapsNow = async () =>
+    parseInt(await page.locator('.road-opts b:has-text("lap")').first().innerText())
+  for (let i = 0, n = await lapsNow(); i < 20 && n !== laps; i++, n = await lapsNow())
+    (await page.click(`[aria-label="One lap ${n > laps ? 'fewer' : 'more'}"]`),
+      await page.waitForTimeout(500))
   await page.click('text=Start the race')
+  if (guest) {
+    // Mid-race the guest's page reloads (a crash): one tap on Rejoin puts them back on the road, not in the lobby.
+    await guest.waitForSelector('.fr', { state: 'attached', timeout: 30000 })
+    await guest.waitForTimeout(2500)
+    await dropSockets(guest, '.fr')
+    await guest.reload()
+    await guest.click('.resume button:text-is("Rejoin")', { timeout: 15000 })
+    await useSim(guest).catch(() => {})
+    await guest.waitForSelector('.fr', { state: 'attached', timeout: 45000 }).catch(async (e) => {
+      console.error(`guest after the rejoin:\n${(await guest.innerText('body')).slice(0, 400)}`)
+      throw e
+    })
+    if (await guest.locator('.road-lobby').count())
+      throw new Error('a rejoin mid-race landed in the lobby')
+  }
   for (const p of guest ? [page, guest] : [page]) {
-    await p.waitForSelector('text=Back to lobby', { timeout: 240000 })
+    await p.waitForSelector('text=Back to lobby', { timeout: 240000 }).catch(async (e) => {
+      console.error(
+        `${p === guest ? 'guest' : 'host'} at the end:\n${(await p.innerText('body')).slice(0, 600)}`,
+      )
+      throw e
+    })
     const text = await p.innerText('body')
     for (const w of want)
       if (!new RegExp(w, 'i').test(text)) throw new Error(`${game} results missing "${w}"`)
@@ -194,6 +247,18 @@ async function race(page, game, laps, want, guest) {
       if (errors.length) throw new Error(`page errors:\n${errors.join('\n')}`)
       return
     }
+    if (process.env.E2E_ONLY === 'rejoin') {
+      await race(
+        await rider(browser, 'Kat'),
+        'Race',
+        6,
+        ['Nundah', 'race', 'Luke'],
+        await rider(browser, 'Luke'),
+      )
+      console.log('race rejoin: ok')
+      if (errors.length) throw new Error(`page errors:\n${errors.join('\n')}`)
+      return
+    }
     const alex = await rider(browser, 'Alex')
     await solo(alex)
     console.log('solo workout: ok')
@@ -203,7 +268,7 @@ async function race(page, game, laps, want, guest) {
     await watchParty(alex, luke, true)
     console.log('watch party: ok')
     const racer = await rider(browser, 'Kat')
-    await race(racer, 'Race', 1, ['Nundah', 'race'], luke)
+    await race(racer, 'Race', 6, ['Nundah', 'race', 'Luke'], luke)
     await race(racer, 'Points race', 2, ['points race', 'won on points'])
     await race(racer, 'Crit', 2, ['crit', 'won the prime'])
     await race(racer, 'Handicap', 1, ['handicap race'])

@@ -41,11 +41,11 @@ class Race(Rules):
         return {"kind": self.name, "lap": min(sim.road.laps, self.lead + 1), "laps": sim.road.laps}
 
     def over(self, sim: RoadSim) -> bool:
-        humans = [m for m in sim.movers.values() if not m.bot and m.here]
+        humans = self.present(sim)
         home = sum(m.fin is not None for m in sim.movers.values())
         late = sim.first_fin is not None and sim.el - sim.first_fin > C.RACE_GRACE_S
         full = home >= min(C.RACE_PODIUM, len(sim.movers))
-        # Every rider still here gets to the line: no DNF because a bot won. Once the humans are home,
+        # Every rider still in it gets to the line: no DNF because a bot won. Once the humans are home,
         # wait for the podium to fill (or the grace to run out); with nobody left, it is over.
         if not humans:
             return True

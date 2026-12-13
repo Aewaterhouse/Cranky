@@ -86,4 +86,13 @@ describe('snapshots', () => {
     expect(rememberedBus('a')).toBe('ABCD')
     expect(rememberedBus('b')).toBeNull()
   })
+  it('remembers the room for a long ride, not for ever', () => {
+    rememberBus('a', 'ABCD')
+    const now = Date.now()
+    vi.spyOn(Date, 'now').mockReturnValue(now + 2 * 3600 * 1000) // two hours in: still there to rejoin
+    expect(rememberedBus('a')).toBe('ABCD')
+    vi.spyOn(Date, 'now').mockReturnValue(now + 7 * 3600 * 1000)
+    expect(rememberedBus('a')).toBeNull()
+    vi.restoreAllMocks()
+  })
 })

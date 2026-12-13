@@ -353,3 +353,9 @@ Built against the simulated trainer and looked at in still screenshots from head
 - `pnpm dev`, then `/route-dev.html?route=mount-coot-tha-back&mood=route&d=1200`: tiles load around the rider within a few seconds, no coarse road shows through the fine road at tile edges, the rider rides in the left lane, birds burst off the verge now and then, a funny sign stands back from the road every couple of km, the city vista shows from the top.
 - Free ride → the route picker: Routes first (baked), "More routes (rough)" folded underneath; the setup screen's "Data credits for the detailed routes" lists OpenStreetMap, the Queensland DEM notice and the canopy data.
 - Ride Mount Coot-tha Back on an iPad: note the frame rate and worst frame (`?perf=1`) at the bottom, the steepest part of the climb and the lookout, and send them to cranky-routes.
+
+## Dropping out and rejoining (2026-12-13)
+- In a bus ride, turn Wi-Fi off for 5 s: a small Reconnecting… pill shows at the top, the ride carries on, the pill goes when Wi-Fi is back. Off for 30 s on ERG: the trainer eases to 50% FTP after 20 s and back to the plan when the room returns.
+- In a race, reload the page mid-race: Rejoin on the home screen, pick the trainer, and you are back on the road where you stopped (behind), not in the lobby. Finish: your time is in the results and the ride saved has the whole ride, before and after the reload.
+- Close the laptop lid mid-ride for a minute and open it: the ride reconnects by itself within about 10 s.
+- `E2E_PORT=8310 scripts/e2e.sh` drops the guest's socket mid bus ride and mid race, and reloads the guest mid race.

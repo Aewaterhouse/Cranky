@@ -155,9 +155,9 @@ export class RoadLink {
     return this.riders[this.me]
   }
 
-  /** The server's ride clock now, in seconds. */
+  /** The server's ride clock now, in seconds (run on locally while the room is out of reach). */
   clock() {
-    return Math.max(0, this.el + this.age())
+    return Math.max(0, this.el + Math.max(0, this.now() - this.got))
   }
 
   /** Seconds until the start: 0 once the ride is under way, Infinity before the first tick. */
@@ -274,6 +274,8 @@ export class RoadLink {
     const m = this.mine()
     if (!m) return [d, v]
     if (m.st === 'finished') return [m.d, 0]
+    // Out of reach: ride on from my own power; the first tick back puts me where the server has me.
+    if (this.now() - this.got > R.staleS) return [d, v]
     const want = m.d + m.v * this.age()
     const k = Math.min(1, R.correct * dt)
     const err = want - d

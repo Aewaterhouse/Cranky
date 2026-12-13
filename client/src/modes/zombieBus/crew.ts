@@ -1,6 +1,7 @@
 import { setBack } from '../../ui/back'
 import type { Profile } from '../../core/curve'
 import { api } from '../../core/api'
+import { CFG } from '../../config'
 import { usesSim } from '../../core/testRide'
 import { saveProfile } from '../../core/profile'
 import { saveSettings, settings } from '../../core/settings'
@@ -32,7 +33,7 @@ export async function crew(
     }
   }
   sessionStorage.setItem('zombiebus.code', code)
-  rememberBus(profile.id, code)
+  const room = code
   const net = new WsClient(code)
   let lobby: Lobby | null = null
   let ride: BusRide | null = null
@@ -40,6 +41,7 @@ export async function crew(
   const status = h('span', { class: 'dim' }, 'connecting…')
   net.onStatus = (up) => (status.textContent = up ? '' : 'reconnecting…')
   net.onOpen = () => {
+    rememberBus(profile.id, room)
     net.send({
       t: 'join',
       name: profile.name,
@@ -104,6 +106,7 @@ export async function crew(
       ride?.lobby(m)
       if (m.state === 'running' && !ride) {
         inResults = false
+        net.watchMs = CFG.net.watchMs
         ride = startBusRide(m, profile, trainer, net, leave)
       } else if (!ride && !inResults) renderLobby(m)
     } else if (m.t === 'tick') ride?.tick(m)
@@ -111,6 +114,7 @@ export async function crew(
       if (!ride) return
       const s = ride.finish()
       ride = null
+      net.watchMs = 0
       inResults = true
       s.then(({ summary, postcard }) =>
         finishRide(
@@ -131,7 +135,14 @@ export async function crew(
     } else if (m.t === 'error') {
       if (/No bus|Bus full/.test(m.msg)) {
         toast(m.msg, 'bad')
-        leave()
+        // The room has gone mid-ride (a server restart that could not bring it back): keep my ride.
+        if (!ride) return leave()
+        const r = ride
+        ride = null
+        net.close()
+        void r
+          .finish()
+          .then(({ summary }) => finishRide(profile, summary, (p) => ((profile = p), leave())))
       } else ride ? ride.toast(m.msg) : toast(m.msg, 'bad')
     }
   }

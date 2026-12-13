@@ -27,6 +27,8 @@ export interface BusSnap {
 
 export const soloKey = (rid: string) => `cranky.solo.${rid}`
 export const busKey = (rid: string, code: string) => `cranky.bus.${rid}.${code}`
+/** A group ride's or race's recording: `{route, rec, at}`. */
+export const roadKey = (rid: string, code: string) => `cranky.road.${rid}.${code}`
 const codeKey = (rid: string) => `cranky.buscode.${rid}`
 
 export function saveSnap(key: string, snap: object) {
@@ -38,10 +40,14 @@ export function saveSnap(key: string, snap: object) {
 }
 
 /** The saved snapshot, unless it is missing, unreadable or older than the recovery window. */
-export function loadSnap<T extends { at: number }>(key: string, now = Date.now()): T | null {
+export function loadSnap<T extends { at: number }>(
+  key: string,
+  now = Date.now(),
+  maxAgeMs = CFG.recovery.maxAgeMs,
+): T | null {
   try {
     const s = JSON.parse(localStorage.getItem(key) ?? 'null') as T | null
-    return s && now - s.at < CFG.recovery.maxAgeMs ? s : null
+    return s && now - s.at < maxAgeMs ? s : null
   } catch {
     return null
   }
@@ -49,11 +55,16 @@ export function loadSnap<T extends { at: number }>(key: string, now = Date.now()
 
 export const clearSnap = (key: string) => localStorage.removeItem(key)
 
-/** The bus this rider was last in (survives closing the tab). */
+/** The room this rider was last in (survives closing the tab); kept fresh while they ride in it. */
 export const rememberBus = (rid: string, code: string) =>
   localStorage.setItem(codeKey(rid), JSON.stringify({ code, at: Date.now() }))
 export const forgetBus = (rid: string) => localStorage.removeItem(codeKey(rid))
 export function rememberedBus(rid: string): string | null {
   const s = sessionStorage.getItem('zombiebus.code')
-  return s ?? loadSnap<{ code: string; at: number }>(codeKey(rid))?.code ?? null
+  const kept = loadSnap<{ code: string; at: number }>(
+    codeKey(rid),
+    Date.now(),
+    CFG.recovery.roomMaxAgeMs,
+  )
+  return s ?? kept?.code ?? null
 }

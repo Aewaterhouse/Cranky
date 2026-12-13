@@ -57,7 +57,7 @@
 - `modes/zombieBus/crew.ts` bus lobby and room flow; `zombieBus.ts` in-ride bus mode (ticks to scene and HUD).
 - `modes/drill/drill.ts` solo ERG workout player (pause, skip, intensity, auto-pause, keys).
 - `modes/zombieBus/crew.ts` bus lobby and room flow; `zombieBus.ts` in-ride bus mode (ticks to scene and HUD); `busGears.ts` virtual gears on the bus with ERG off; `spectate.ts` TV spectator view (`watch`, no trainer).
-- `net/protocol.ts` message types mirroring docs/protocol.md; `wsClient.ts` WebSocket with reconnect (token in URL); `clockSync.ts` server session clock estimate for ERG pre-scheduling.
+- `net/protocol.ts` message types mirroring docs/protocol.md; `wsClient.ts` WebSocket with reconnect and backoff (token in URL), the Reconnecting… pill and the quiet-socket watchdog; `clockSync.ts` server session clock estimate for ERG pre-scheduling.
 - `trainer/ftms.ts` Web Bluetooth FTMS driver; `heartRate.ts` HR strap driver, simulated HR and the `currentHr()` singleton; `ergController.ts` only module writing to the trainer (writes never overlap; `setGrade(…, now)` sends a shift's gradient at once); `zwiftClick.ts` Zwift Click v1 driver (presses only, never writes to the trainer); `simTrainer.ts` simulated trainer and keys; `zwiftDirect.ts` EXPERIMENTAL direct gears over the Zwift trainer protocol, trainer check page only (its panel is `ui/directGearsPanel.ts`).
 
 ### scene/ (no UI, three.js)

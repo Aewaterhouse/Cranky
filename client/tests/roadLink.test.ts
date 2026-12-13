@@ -117,6 +117,16 @@ describe('group ride link', () => {
     expect(link.correct(0, 0, 0.2)[1]).toBeCloseTo(10) // physics speed, without the tow
   })
 
+  it('rides on by itself while the room is out of reach, then takes the server line back', () => {
+    const { link, clock } = make()
+    link.tick(tick(60, { me: at(500, 10), kev: at(520) }))
+    clock.t += R.staleS + 5
+    expect(link.correct(570, 10, 0.2)).toEqual([570, 10]) // no tug back to the last tick
+    expect(link.clock()).toBeCloseTo(60 + R.staleS + 5) // the ride clock runs on
+    link.tick(tick(68, { me: at(520, 0), kev: at(600) })) // the server coasted me: I am behind
+    expect(link.correct(570, 10, 0.2)).toEqual([520, 0])
+  })
+
   it("a race's bell rings and holds a banner for a few seconds", () => {
     const { link, clock } = make()
     const rang: string[] = []

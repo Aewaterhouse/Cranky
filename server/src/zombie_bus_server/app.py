@@ -271,7 +271,8 @@ def list_rooms(u: User) -> list[dict]:
             "riders": [x.name for x in r.humans() if x.connected],
         }
         for r in rooms.values()
-        if any(x.connected for x in r.humans())
+        # A running ride stays listed for its own riders while they are all away, so they can rejoin it.
+        if any(x.connected for x in r.humans()) or (r.state == "running" and u["id"] in r.riders)
     ]
 
 

@@ -20,6 +20,7 @@ class Mover:
     ftp: int
     bot: bool = False
     here: bool = True  # connected (bots always are)
+    away: float = 0.0  # ride seconds since the socket went (0 while here)
     d: float = 0.0
     v: float = 0.0
     p: float = 0.0
@@ -94,9 +95,13 @@ class Rules:
         """Extra game state for the tick's `game` field."""
         return None
 
+    def present(self, sim: RoadSim) -> list[Mover]:
+        """Humans still in the ride: connected, or dropped out under ROAD_SEAT_HOLD_S ago."""
+        return [m for m in sim.movers.values() if not m.bot and m.away < C.ROAD_SEAT_HOLD_S]
+
     def over(self, sim: RoadSim) -> bool:
         """True when the ride should end: every human present is home, or the grace has run out."""
-        humans = [m for m in sim.movers.values() if not m.bot and m.here]
+        humans = self.present(sim)
         late = sim.first_fin is not None and sim.el - sim.first_fin > C.ROAD_FINISH_GRACE_S
         return late or (bool(humans) and all(m.fin is not None for m in humans))
 
@@ -167,6 +172,8 @@ class RoadSim:
     def step(self, dt: float) -> list[dict]:
         """Advances the ride by `dt` seconds and returns the one-shot effects."""
         self.el += dt
+        for m in self.movers.values():
+            m.away = 0.0 if m.here else m.away + dt
         if self.el <= 0:
             return []
         fx: list[dict] = []
