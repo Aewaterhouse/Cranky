@@ -24,10 +24,11 @@ export async function readPack(id: string): Promise<Pack> {
   const anchors = json<Anchor[]>('anchors.json')
   validate('anchors', anchors)
   const ride = meta.ride ? bin(meta.ride.file) : null
+  const paths = meta.paths ? bin(meta.paths.file) : null
   return {
     base,
     route: meta,
-    profile: new Profile(meta, bin(meta.profile.file), ride),
+    profile: new Profile(meta, bin(meta.profile.file), ride, paths),
     index,
     anchors,
   }

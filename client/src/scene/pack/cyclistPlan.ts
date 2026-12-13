@@ -92,6 +92,13 @@ export function memberAt(kind: CyclistKind, i: number, lead: number): [number, n
 
 /** Where a cyclist is at `dist` in `dir`, `left` metres left of that direction's riding line, kept on the road. */
 export function placeAt(profile: Profile, dist: number, dir: Direction, left: number) {
+  if (profile.pathed) {
+    // paths are where riders go, round islands too: never clamped to the row's widths
+    const p = profile.rideSample(dist, dir)
+    p.x -= Math.cos(p.heading) * left
+    p.z -= Math.sin(p.heading) * left
+    return p
+  }
   const s = profile.sample(dist, dir)
   const off = Math.max(-(s.widthRight - EDGE), Math.min(s.offset + left, s.widthLeft - EDGE))
   s.x -= Math.cos(s.heading) * off

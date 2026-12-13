@@ -17,6 +17,23 @@
    "url": "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm"
   }
  ],
+ "howick-street-crit": [
+  {
+   "licence": "ODbL 1.0",
+   "source": "OpenStreetMap contributors",
+   "url": "https://download.geofabrik.de/australia-oceania/australia-261116.osm.pbf"
+  },
+  {
+   "licence": "CC BY 3.0 AU",
+   "source": "The LIST \u00a9 State of Tasmania",
+   "url": "https://data.source.coop/alexgleith/tasmania-dem-2m/Tasmania_Statewide_2m_DEM_14-08-2021.tif"
+  },
+  {
+   "licence": "CC BY 4.0",
+   "source": "Meta and World Resources Institute, High Resolution Canopy Height Maps",
+   "url": "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm"
+  }
+ ],
  "mount-coot-tha-back": [
   {
    "licence": "ODbL 1.0",

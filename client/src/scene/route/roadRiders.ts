@@ -103,6 +103,8 @@ export class RoadRiders {
    * (`VIS.route.lane`) is zero there and only the spread around it shows.
    */
   laneZero = 0
+  /** A baked pack's [least, most] offset at `d` that keeps a rider on the road. */
+  room?: (d: number) => [number, number]
 
   constructor(private path: RoadPath) {
     this.group.add(this.far.group)
@@ -163,13 +165,15 @@ export class RoadRiders {
       // My own ghost has my body (not my hat: a ghost's parts are made see-through once, when it appears).
       const look = s.id === GHOST_ME ? { body: mine?.look?.body } : s.look
       if (e.look !== look) r.setLook((e.look = look))
-      r.root.position.set(p.x + p.rx * e.off, p.y - e.off * Math.sin(p.bank), p.z + p.rz * e.off)
+      const room = this.room?.(e.d)
+      const off = room ? Math.min(room[1], Math.max(room[0], e.off)) : e.off
+      r.root.position.set(p.x + p.rx * off, p.y - off * Math.sin(p.bank), p.z + p.rz * off)
       const lean = bendLean(s.speed, p.curv)
       r.root.rotation.set(Math.atan(p.grade), Math.atan2(-p.fx, -p.fz), -lean - p.bank, 'YXZ')
       if (s.id === me) {
         Object.assign(this.me, p)
         this.meD = e.d
-        this.meOffset = e.off
+        this.meOffset = off
         this.meSpeed = s.speed
         this.meLean = lean
         this.meTuck = now.tuck

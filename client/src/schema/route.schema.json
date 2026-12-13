@@ -27,7 +27,19 @@
     "length_m": { "type": "number", "exclusiveMinimum": 0 },
     "loop": { "type": "boolean" },
     "origin_mga56": {
-      "description": "Pack origin: MGA zone 56 easting, northing and AHD height.",
+      "description": "Legacy (2.0 to 2.2): the pack origin projected into MGA zone 56 (EPSG:7856), easting, northing and AHD height. Equals origin for zone 56 courses; elsewhere the zone 56 grid is turned against the pack axes, so use crs and origin. Dropped in 3.0.",
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "crs": {
+      "description": "2.3: the CRS the pack's local metres are measured in, a GDA2020 / MGA zone (EPSG:7846 to EPSG:7859). Heights AHD.",
+      "type": "string",
+      "pattern": "^EPSG:78(4[6-9]|5[0-9])$"
+    },
+    "origin": {
+      "description": "2.3: pack origin in crs: easting, northing and AHD height.",
       "type": "array",
       "items": { "type": "number" },
       "minItems": 3,
@@ -66,6 +78,18 @@
       "properties": {
         "file": { "const": "ride.bin" },
         "columns": { "const": ["offset_fwd", "offset_rev"] }
+      }
+    },
+    "paths": {
+      "description": "Riding paths (2.4): paths.bin holds one row per profile.bin row (same d), float32 little endian. fwd_x, fwd_y, fwd_z: where a rider going forward is at forward distance d, in pack coordinates; fwd_heading: that rider's direction of travel (rad, 0 north, clockwise). rev_x, rev_y, rev_z, rev_heading: the same for a rider going in reverse, at reverse distance length_m - d, heading in the reverse direction of travel. Round a junction ring the reverse path may leave the forward centreline (the far side of the island); it is still indexed by d. When present, riders, ghosts and the chase camera follow it instead of ride.bin; distance, grade and segments stay on profile.bin.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "columns"],
+      "properties": {
+        "file": { "const": "paths.bin" },
+        "columns": {
+          "const": ["fwd_x", "fwd_y", "fwd_z", "fwd_heading", "rev_x", "rev_y", "rev_z", "rev_heading"]
+        }
       }
     },
     "segments": { "type": "array", "items": { "$ref": "#/$defs/segment" } },

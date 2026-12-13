@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 from build_routes import OUT, ROOT, SPACING_M, stats
+from mga import lat_lon_to_mga, mga_to_lat_lon, origin_of, zone_of
 
 ROUTES_REPO = ROOT.parent / "cranky-routes"
 PACKS = ROOT / "client" / "public" / "packs"
@@ -25,46 +26,17 @@ SCHEMA = ROOT / "client" / "src" / "schema"
 OLD_SEGS = Path(__file__).parent / "old_segments.json"
 # The app keeps the ids it had before baked packs, so history, passport stamps and boards stay linked.
 APP_ID = {"mount-coot-tha-backs": "mount-coot-tha-back"}
-REGION = "QLD"
+REGION = {"howick-street-crit": "TAS"}  # QLD otherwise
+# The app's own card text where the pack's description is not written for riders.
+BLURB = {
+    "howick-street-crit": "Launceston's Howick Street criterium: 1.6 km a lap with a proper hill in it, "
+    "which is not what anyone signs up to a crit for. Up, over, down, repeat."
+}
 SMOOTH_M = (
     20  # pack heights are already smooth; the app only evens out its 10 m samples
 )
 SEG_MATCH_M = 40  # an old segment end further than this from the new line is dropped
 SEG_NUDGE_M = 150  # a published climb end takes the old climb end within this
-
-
-def mga56_to_lat_lon(e: float, n: float) -> tuple[float, float]:
-    """Inverse transverse Mercator, MGA zone 56 (GRS80), good to millimetres."""
-    a, f, k0 = 6378137.0, 1 / 298.257222101, 0.9996
-    e2 = f * (2 - f)
-    ep2 = e2 / (1 - e2)
-    x, y = e - 500000.0, n - 10000000.0
-    m = y / k0
-    mu = m / (a * (1 - e2 / 4 - 3 * e2**2 / 64 - 5 * e2**3 / 256))
-    e1 = (1 - math.sqrt(1 - e2)) / (1 + math.sqrt(1 - e2))
-    p = (
-        mu
-        + (3 * e1 / 2 - 27 * e1**3 / 32) * math.sin(2 * mu)
-        + (21 * e1**2 / 16 - 55 * e1**4 / 32) * math.sin(4 * mu)
-        + (151 * e1**3 / 96) * math.sin(6 * mu)
-        + (1097 * e1**4 / 512) * math.sin(8 * mu)
-    )
-    s, c, t = math.sin(p), math.cos(p), math.tan(p)
-    n1 = a / math.sqrt(1 - e2 * s * s)
-    t1, c1 = t * t, ep2 * c * c
-    r1 = a * (1 - e2) / (1 - e2 * s * s) ** 1.5
-    d = x / (n1 * k0)
-    lat = p - (n1 * t / r1) * (
-        d**2 / 2
-        - (5 + 3 * t1 + 10 * c1 - 4 * c1**2 - 9 * ep2) * d**4 / 24
-        + (61 + 90 * t1 + 298 * c1 + 45 * t1**2 - 252 * ep2 - 3 * c1**2) * d**6 / 720
-    )
-    lon = (
-        d
-        - (1 + 2 * t1 + c1) * d**3 / 6
-        + (5 - 2 * c1 + 28 * t1 - 3 * c1**2 + 8 * ep2 + 24 * t1**2) * d**5 / 120
-    ) / c
-    return math.degrees(lat), 153.0 + math.degrees(lon)
 
 
 def read_profile(pack: Path, meta: dict) -> list[tuple[float, ...]]:
@@ -119,11 +91,11 @@ def map_segments(
 ) -> list[dict]:
     """Published climbs, each end nudged to the old app climb's end where that is close; then the old
     segments that do not overlap one, moved onto the pack's line."""
-    o = meta["origin_mga56"]
+    o, zone = origin_of(meta), zone_of(meta)
     line = [(r[0], r[1], r[3]) for r in rows[::2]]
 
     def moved(lat: float, lon: float, near: float) -> float | None:
-        e, n = lat_lon_to_mga56(lat, lon)
+        e, n = lat_lon_to_mga(lat, lon, zone)
         d, gap = nearest_d(line, e - o[0], -(n - o[1]), near)
         return d if gap <= SEG_MATCH_M else None
 
@@ -182,19 +154,6 @@ def map_segments(
     ]
 
 
-def lat_lon_to_mga56(lat: float, lon: float) -> tuple[float, float]:
-    """Forward transverse Mercator, MGA zone 56, by inverting `mga56_to_lat_lon` with Newton steps."""
-    e, n = (
-        500000.0 + (lon - 153.0) * 111320 * math.cos(math.radians(lat)),
-        10000000.0 + lat * 110574,
-    )
-    for _ in range(6):
-        la, lo = mga56_to_lat_lon(e, n)
-        e += (lon - lo) * 111320 * math.cos(math.radians(lat))
-        n += (lat - la) * 110574
-    return e, n
-
-
 def main(argv: list[str]) -> int:
     """Imports one course version; see the module docstring."""
     args = [a for a in argv if not a.startswith("--")]
@@ -228,17 +187,27 @@ def main(argv: list[str]) -> int:
             f"start {sf['start_m']} and finish {sf['finish_m']}: only whole-line rides are supported yet"
         )
         return 1
-    o = meta["origin_mga56"]
+    o, zone = origin_of(meta), zone_of(meta)
     n = max(2, math.ceil(length / SPACING_M))
-    space = length / n
+    space = round(length, 2) / n  # the last point's rounded d is then exactly n spaces
     pts = []
     for i in range(n + 1):
         d = min(length, i * space)
         x, y, z = (sample(rows, d, c) for c in (1, 2, 3))
-        lat, lon = mga56_to_lat_lon(o[0] + x, o[1] - z)
+        lat, lon = mga_to_lat_lon(o[0] + x, o[1] - z, zone)
         pts.append([round(lat, 6), round(lon, 6), round(o[2] + y, 2), round(d, 2)])
     old_segs = json.loads(OLD_SEGS.read_text()).get(app_id, {}).get("segs", [])
     segments = map_segments(old_segs, rows, meta, app_id, length)
+    # A segment keeps the id it had (same kind and name), so its efforts and boards stay linked.
+    prev_file = OUT / f"{app_id}.json"
+    prev = (
+        json.loads(prev_file.read_text()).get("segments")
+        if prev_file.exists()
+        else None
+    ) or old_segs
+    ids = {(s["kind"], s["name"]): s["id"] for s in prev}
+    for s in segments:
+        s["id"] = ids.get((s["kind"], s["name"]), s["id"])
     dest = PACKS / app_id / f"v{version}"
     if PACKS.joinpath(app_id).exists():
         shutil.rmtree(PACKS / app_id)
@@ -250,8 +219,8 @@ def main(argv: list[str]) -> int:
     out = {
         "id": app_id,
         "name": meta["name"],
-        "region": REGION,
-        "blurb": meta["description"],
+        "region": REGION.get(course, "QLD"),
+        "blurb": BLURB.get(course, meta["description"]),
         "published": {
             "km": round(length / 1000, 2),
             "gainM": None,
@@ -284,8 +253,8 @@ def main(argv: list[str]) -> int:
     entry = {
         "id": app_id,
         "name": meta["name"],
-        "region": REGION,
-        "blurb": meta["description"],
+        "region": REGION.get(course, "QLD"),
+        "blurb": BLURB.get(course, meta["description"]),
     }
     if meta["loop"]:
         entry["loop"] = True

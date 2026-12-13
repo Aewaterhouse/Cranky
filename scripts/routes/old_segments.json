@@ -183,5 +183,61 @@
     ]
    }
   ]
+ },
+ "howick-street-crit": {
+  "distance": 1650,
+  "segs": [
+   {
+    "id": "howick-street-crit:climb:200",
+    "kind": "climb",
+    "name": "Howick Street Crit \u00b7 climb 1",
+    "start": 170,
+    "end": 770,
+    "a": [
+     -41.44766,
+     147.14385,
+     34.5
+    ],
+    "b": [
+     -41.44456,
+     147.14754,
+     82.6
+    ]
+   },
+   {
+    "id": "howick-street-crit:sprint:1400",
+    "kind": "sprint",
+    "name": "Howick Street Crit \u00b7 sprint",
+    "start": 1350,
+    "end": 1650,
+    "a": [
+     -41.44397,
+     147.14217,
+     32.3
+    ],
+    "b": [
+     -41.44635,
+     147.14293,
+     39.7
+    ]
+   },
+   {
+    "id": "howick-street-crit:lap:0",
+    "kind": "lap",
+    "name": "Howick Street Crit \u00b7 one lap",
+    "start": 0,
+    "end": 1650,
+    "a": [
+     -41.44642,
+     147.14296,
+     40
+    ],
+    "b": [
+     -41.44635,
+     147.14293,
+     39.7
+    ]
+   }
+  ]
  }
 }

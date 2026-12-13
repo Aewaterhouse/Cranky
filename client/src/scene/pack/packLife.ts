@@ -46,7 +46,7 @@ export class PackLifePlan {
     id: string,
     private profile: Profile,
     anchors: Anchor[],
-    private o: { bush: boolean; traffic: boolean },
+    private o: { bush: boolean; traffic: boolean; tas?: boolean },
     when = new Date(),
   ) {
     const P = R.pack.life
@@ -96,10 +96,12 @@ export class PackLifePlan {
   drivable(d: number) {
     const { passM, cyclistM } = R.pack.life
     const p = this.profile
-    for (let x = d - L.trafficSee - L.trafficGone; x < d + L.towGap + 5; x += 2) {
+    for (let x = d - L.trafficSee - L.trafficGone; x < d + L.towGap + 5; x += 1) {
       const c = p.sample(x, 'forward')
       if (c.flags & 32) return false
       const car = this.lane(x)
+      // a reverse path round a roundabout's far side would put the lane over the island
+      if (Math.hypot(car.x - c.x, car.z - c.z) > c.widthRight) return false
       if ((car.x - c.x) * Math.cos(c.heading) + (car.z - c.z) * Math.sin(c.heading) <= 0)
         return false
       const me = p.rideSample(x, 'forward')
@@ -151,7 +153,7 @@ export class PackLifePlan {
     // Birds most chunks (now and then a roo or a turkey), on an anchor, no wider than its clear radius.
     if (spots.length && rand() < P.flockChance) {
       const a = spots[Math.floor(rand() * spots.length)]
-      const w = this.o.bush ? P.bush : P.suburb
+      const w = this.o.tas ? P.tas : this.o.bush ? P.bush : P.suburb
       const kind = weighted(Object.keys(w) as LifeKind[], (q) => w[q], rand())!
       const [x, z] = anchorXZ(a, this.profile)
       const r = Math.min(L.kinds[kind].r, a.clear_radius_m)

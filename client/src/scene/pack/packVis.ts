@@ -8,6 +8,8 @@ export const PACK = {
   /** LOD 0 radii scale per quality level: a slow device keeps fewer fine tiles. */
   nearScale: { lowpower: 0.6, potato: 0.8, low: 1, medium: 1, high: 1 } as Record<string, number>,
   maxConcurrent: 4,
+  /** Riders spread around the riding path keep this far (m) in from the road's edge. */
+  edgeM: 0.8,
   maxHoles: 32,
   /** Camera far plane and fog when route.json has no `view`. */
   farM: 9000,
@@ -39,6 +41,8 @@ export const PACK = {
       string,
       number
     >,
+    /** Tasmania: no ibis, brush turkeys or rainbow lorikeets. */
+    tas: { cockatoos: 2, galahs: 1 } as Record<string, number>,
     trafficChance: 0.12,
     passM: 2.5,
     cyclistM: 1,

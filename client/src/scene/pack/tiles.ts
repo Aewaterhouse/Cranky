@@ -87,6 +87,9 @@ export class TileStreamer {
   private lastPos: [number, number] | null = null
   private readonly opts: StreamOptions
   private readonly loader: GLTFLoader
+  // Unlit materials (palette_unlit crowns) ignore the lights, so moods tint them through `tint`.
+  private readonly unlit = new Set<THREE.MeshBasicMaterial>()
+  private readonly unlitTint = new THREE.Color(1, 1, 1)
 
   constructor(base: string, index: TileIndex, opts: StreamOptions, loader = makeLoader()) {
     this.opts = opts
@@ -107,6 +110,13 @@ export class TileStreamer {
       state: 'idle',
     }))
     this.group.name = 'pack'
+  }
+
+  /** Multiplies every unlit material's own colour by `c` (white is as built). */
+  tint(c: THREE.Color): void {
+    if (c.equals(this.unlitTint)) return
+    this.unlitTint.copy(c)
+    for (const m of this.unlit) m.color.copy(m.userData.base as THREE.Color).multiply(c)
   }
 
   /** Shrinks the LOD 0 radii on a slow device (quality levels below low). */
@@ -170,6 +180,12 @@ export class TileStreamer {
       patchHoles(material, slot.holes, this.opts.maxHoles)
       // the city map is seen at grazing angles: anisotropic filtering keeps it crisp
       if (material.map) material.map.anisotropy = this.opts.anisotropy ?? 1
+      const basic = mesh.material as THREE.MeshBasicMaterial
+      if (basic.isMeshBasicMaterial) {
+        basic.userData.base = basic.color.clone()
+        basic.color.multiply(this.unlitTint)
+        this.unlit.add(basic)
+      }
     })
     slot.cover = count.trees > count.buildings * 3 ? 'f' : count.buildings > 0 ? 'u' : 'g'
     slot.state = 'ready'
@@ -191,6 +207,7 @@ export class TileStreamer {
       mesh.geometry.dispose()
       ;(mesh.material as THREE.MeshStandardMaterial).map?.dispose()
       ;(mesh.material as THREE.Material).dispose()
+      this.unlit.delete(mesh.material as THREE.MeshBasicMaterial)
     })
     if (slot.object) this.group.remove(slot.object)
     slot.object = undefined

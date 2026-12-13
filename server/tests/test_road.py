@@ -35,6 +35,14 @@ def test_countdown_holds_everyone_on_the_line():
     assert all(m.d > 0 for m in sim.movers.values())
 
 
+def test_howick_rides_as_a_baked_loop_for_several_laps():
+    sim = four("howick-street-crit", 3)
+    assert sim.road.distance == pytest.approx(3 * 1648.84, abs=1)
+    while not sim.rules.over(sim):
+        sim.step(DT)
+    assert all(r["time"] for r in sim.rules.results(sim))
+
+
 def test_more_watts_per_kilo_wins_uphill():
     sim = four("willunga-hill")
     while not sim.rules.over(sim):
