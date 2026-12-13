@@ -20,10 +20,17 @@ const extra = args.find((a) => !/^\d+$/.test(a)) ?? ''
       calls.push(await page.evaluate(() => window.readPerf().calls))
     }
     const s = await page.evaluate(() => window.readPerf())
+    // The CPU side of the riders alone: placing and posing them, without drawing.
+    const updMs = await page.evaluate(() => {
+      const w = window.world
+      const t = performance.now()
+      for (let i = 0; i < 200; i++) w.riders.update(w.state.riders, w.state.me, 1 / 60)
+      return (performance.now() - t) / 200
+    })
     const avg = calls.reduce((a, b) => a + b, 0) / calls.length
     console.log(
       `${n} riders: ${avg.toFixed(0)} calls (${Math.min(...calls)}-${Math.max(...calls)}), ` +
-        `${(1000 / s.fps).toFixed(1)} ms/frame, ${s.frames} frames, ${s.triangles} tris, ${s.level}`,
+        `${(1000 / s.fps).toFixed(1)} ms/frame, riders.update ${updMs.toFixed(2)} ms, ${s.frames} frames, ${s.triangles} tris, ${s.level}`,
     )
   }
   await browser.close()
