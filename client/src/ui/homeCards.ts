@@ -1,13 +1,12 @@
+import { CFG } from '../config'
 import { liveStreak, type Profile } from '../core/curve'
 import { h } from './dom'
-import type { HomeActions } from './home'
-import { needTrainer } from './trainer'
 
 /**
  * The top of home for a rider without a training plan: a first ride to try, or a welcome back with what they have
  * done and what they can spend. It changes as they ride, so home never looks like day one again.
  */
-export function hello(p: Profile, act: HomeActions) {
+export function hello(p: Profile, firstRide: () => void) {
   const last = p.rides.reduce<Profile['rides'][number] | null>(
     (m, r) => (!m || r.date > m.date ? r : m),
     null,
@@ -17,19 +16,14 @@ export function hello(p: Profile, act: HomeActions) {
       'section',
       { class: 'panel hello' },
       h('span', { class: 'big-emoji' }, '👋'),
-      h(
-        'span',
-        {},
-        h('b', {}, `G'day ${p.name}.`),
-        h('small', {}, "Only test rides so far."),
-      ),
+      h('span', {}, h('b', {}, `G'day ${p.name}.`), h('small', {}, 'Only test rides so far.')),
     )
   if (!last)
     return h(
       'button',
-      { class: 'panel hello', onclick: needTrainer(() => act.create()) },
-      h('span', { class: 'big-emoji' }, '🧟'),
-      h('span', {}, h('b', {}, `First ride, ${p.name}? Jump on the Zombie Bus`)),
+      { class: 'panel hello', onclick: firstRide },
+      h('span', { class: 'big-emoji' }, '🏔️'),
+      h('span', {}, h('b', {}, `First ride, ${p.name}? Try ${CFG.firstRoute.name}`)),
       h('span', { class: 'arrow' }, 'Go →'),
     )
   const days = Math.floor((Date.now() - Date.parse(last.date)) / 86400000)

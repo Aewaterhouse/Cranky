@@ -240,7 +240,9 @@ export function rideTab(p: Profile, act: HomeActions) {
     setBack(null),
     today.replaceChildren(
       icuTodayRow(p, (plan) => needTrainer(() => act.drill(plan))()),
-      p.plan ? todayCard(p, goWorkout, openPlan) : hello(p, act),
+      p.plan
+        ? todayCard(p, goWorkout, openPlan)
+        : hello(p, () => open(freeRideSetup(p, act, home, CFG.firstRoute))),
     ),
     wrap.replaceChildren(main)
   )
