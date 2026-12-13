@@ -58,6 +58,71 @@
   font-size: 1.5em;
   color: var(--acc);
 }
+/* Bots: count, grade and aggressiveness, then one compact line per bot */
+.road-bots .bot-row {
+  justify-content: flex-start;
+  padding: 0 0 6px;
+}
+.bot-opts {
+  display: grid;
+  gap: 6px;
+}
+.bot-opts[hidden],
+.road-lobby .seg[hidden] {
+  display: none;
+}
+.seg.grade {
+  grid-template-columns: repeat(5, 1fr);
+}
+.seg.agg {
+  grid-template-columns: repeat(4, 1fr);
+}
+.seg.grade button {
+  position: relative;
+}
+.seg.grade small {
+  margin-left: 4px;
+  font-size: 0.7em;
+  opacity: 0.6;
+}
+.seg.grade button.sugg::after {
+  content: 'Suggested';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  font-size: 0.55rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--acc);
+}
+.bot-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0 12px;
+  margin-top: 8px;
+}
+.bot-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--hair);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.bot-line span {
+  color: var(--dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bot-line small {
+  margin-left: auto;
+  font-size: 0.75em;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--dim);
+}
 .road-rider .driver {
   margin-left: 0.5rem;
   font-size: 0.7em;

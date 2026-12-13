@@ -2,18 +2,39 @@
 
 from __future__ import annotations
 
+import math
+from functools import cache
+
 from .. import config as C
-from ..road_physics import speed_limit, step_speed, total_mass
+from ..road_physics import corner_speed, resistance, total_mass
 from ..road_route import Road
 from .road import RULES, Mover, RoadSim, Rules
 
 
-def ride_secs(road: Road, watts: float, kg: float) -> float:
-    """Seconds to ride the whole road at a steady `watts`, alone, with the sim's physics in 1 s steps."""
+@cache
+def limits(route: str, laps: int) -> list[float]:
+    """The fastest speed allowed every corner step along the road, braking for the bends ahead."""
+    road, step = Road(route, laps), C.ROAD_CORNER_STEP_M
+    lim = [corner_speed(road.curv_at(k * step)) for k in range(int(road.distance // step) + 2)]
+    for k in range(len(lim) - 2, -1, -1):
+        lim[k] = min(lim[k], math.sqrt(lim[k + 1] ** 2 + 2 * C.ROAD_BRAKE_MS2 * step))
+    return lim
+
+
+@cache
+def ride_secs(route: str, laps: int, watts: float, kg: float) -> float:
+    """Seconds to ride the whole road at a steady `watts`, alone: the sim's forces in plain 1 s steps."""
+    road, lim, mass = Road(route, laps), limits(route, laps), total_mass(kg)
     d = v = t = 0.0
     while d < road.distance and t < C.HANDICAP_MAX_S:
-        lim = speed_limit(v, lambda s, d=d: road.curv_at(d + s))
-        v = step_speed(v, watts, road.grade_at(d), total_mass(kg), 1.0, 0, lim)
+        drive = min(watts * C.ROAD_DRIVETRAIN / max(v, 0.5), C.ROAD_MAX_DRIVE_N)
+        v = max(
+            0.0,
+            min(
+                lim[int(d // C.ROAD_CORNER_STEP_M)],
+                v + (drive - resistance(v, road.grade_at(d), mass)) / mass,
+            ),
+        )
         d, t = d + v, t + 1
     return t
 
@@ -176,6 +197,7 @@ class Handicap(Race):
     """Staggered starts, slowest first: at their effort share of FTP, all would reach the line together."""
 
     name = "handicap"
+    staggered = True
 
     def __init__(self) -> None:
         super().__init__()
@@ -188,7 +210,8 @@ class Handicap(Race):
     def place(self, sim: RoadSim, m: Mover) -> None:
         if sim.el > 0:  # a late joiner rolls off the back of the group straight away
             return super().place(sim, m)
-        self.est[m.id] = ride_secs(sim.road, m.ftp * self.shares.get(m.id, self.share), m.kg)
+        watts = round(m.ftp * self.shares.get(m.id, self.share))
+        self.est[m.id] = ride_secs(sim.route, sim.road.laps, watts, round(m.kg))
         slowest = max(self.est.values())
         for rid, t in self.est.items():
             sim.movers[rid].start_el = round(slowest - t, 1)

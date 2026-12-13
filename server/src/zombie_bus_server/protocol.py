@@ -43,7 +43,9 @@ class Setup(BaseModel):
 
 class Bots(BaseModel):
     t: Literal["bots"]
-    n: int = Field(ge=0, le=5)
+    n: int = Field(ge=0, le=29)
+    grade: Literal["E", "D", "C", "B", "A"] | None = None  # road: the bots' grade (left out keeps the room's)
+    agg: Literal["calm", "balanced", "aggressive", "chaos"] | None = None
 
 
 class Campaign(BaseModel):

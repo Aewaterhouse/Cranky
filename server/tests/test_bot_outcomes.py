@@ -1,0 +1,45 @@
+"""Headless races across the grades: do the bots race like people? Slow: `uv run pytest -m slow -s`."""
+
+from concurrent.futures import ProcessPoolExecutor
+
+import pytest
+from bot_field import race, stats
+
+GRADES = "EDCBA"
+CRIT, ROAD = ("nundah-crit", 8, "crit", 11, 12), ("mount-coot-tha-back", 1, "race", 11, 6)
+
+
+def one(job: tuple) -> dict:
+    (route, laps, game, bots, _), grade, seed = job
+    return race(route, laps, game, grade, bots, seed)
+
+
+def table(ex: ProcessPoolExecutor, setup: tuple) -> dict[str, dict]:
+    out = {}
+    for g in GRADES:
+        rows = list(ex.map(one, [(setup, g, s) for s in range(setup[-1])]))
+        out[g] = stats(rows) | {"rows": rows}
+        print(setup[0], g, {k: v for k, v in out[g].items() if k != "rows"})
+    return out
+
+
+@pytest.mark.slow
+def test_bots_race_like_people():
+    with ProcessPoolExecutor(3) as ex:
+        crit, road = table(ex, CRIT), table(ex, ROAD)
+    rows = [r for t in (crit, road) for s in t.values() for r in s["rows"]]
+    crits = [r for s in crit.values() for r in s["rows"]]
+    big = [r for r in crits if r["bunch"] >= 5]
+    assert sum(r["win"] == "sprinter" for r in big) >= 0.6 * len(big)  # sprinters win bunch finishes
+    assert sum(r["break"] for r in crits) >= 0.25 * len(crits)  # breaks go...
+    assert 0 < sum(r["stick"] for r in crits) <= 0.4 * len(crits)  # ... and sometimes stay away
+    late = [r for r in rows if r["late"]]
+    assert len(late) >= 0.1 * len(rows) and 0 < sum(r["late_won"] for r in late) < len(late)
+    chase = sum((r["chase_s"] for r in rows), start=type(rows[0]["chase_s"])())
+    assert chase["sprinter"] <= 0.1 * sum(chase.values())  # sprinters sit on
+    for g in "ED":
+        assert crit[g]["human_in"] >= 75  # a 2.4 W/kg rider hangs on in the easy grades...
+    assert crit["A"]["human_in"] <= 20 and road["A"]["human_in"] <= 20  # ... and is dropped by racers
+    for t in (crit, road):
+        speeds = [t[g]["kmh"] for g in GRADES]
+        assert speeds == sorted(speeds)
