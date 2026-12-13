@@ -3,13 +3,14 @@
 import asyncio
 import time
 
-from test_resume import FakeWS
+from test_resume import FakeWS, join
 
 from zombie_bus_server import config as C
 from zombie_bus_server import road_bots
 from zombie_bus_server.modes.road import RoadSim
 from zombie_bus_server.road_room import RoadRoom
 from zombie_bus_server.session import Rider
+from zombie_bus_server.store import Store
 
 DT = 1 / C.ROAD_TICK_HZ
 FOUR = [(300, 80), (280, 60), (250, 75), (200, 90)]  # watts, kg
@@ -266,6 +267,34 @@ def test_a_handicap_is_won_by_the_first_across_the_line():
     assert [r["id"] for r in rows] == sorted(fins, key=fins.get) and rows[0]["id"] == "fast"
     assert rows[0]["gap"] == 0 and rows[0]["head"] == 0 and rows[-1]["head"] > 0
     assert rows[0]["time"] < rows[-1]["time"]  # ride time, from their own start
+
+
+def test_a_handicap_override_moves_that_riders_start_and_is_remembered(tmp_path):
+    store = Store(tmp_path / "s.db")
+
+    async def go(room: RoadRoom, overrides: list[dict]):
+        ws = FakeWS()
+        for rid, ftp, _ in HCAP:
+            await room.handle(rid, ws, join(rid, ftp))
+        await room.handle("slow", ws, {"t": "road", "route": "nundah-crit", "game": "handicap"})
+        for msg in overrides:
+            await room.handle("slow", ws, {"t": "share", **msg})
+        room.start()
+        room.task.cancel()
+        return ws
+
+    base = RoadRoom("BASE", store)
+    asyncio.run(go(base, []))
+    room = RoadRoom("OVER", store)
+    ws = asyncio.run(go(room, [{"id": "fast", "share": 1.0}, {"share": 0.7}]))
+    lobby = [m for m in ws.sent if m["t"] == "lobby"][-1]
+    assert lobby["share"] == 0.7 and {r["id"]: r["share"] for r in lobby["riders"]}["fast"] == 1.0
+    starts = lambda r: {i: m.start_el for i, m in r.sim.movers.items()}  # noqa: E731
+    # The scratch rider asked to ride harder starts later than at the room's share.
+    assert starts(room)["fast"] - starts(room)["mid"] > starts(base)["fast"] - starts(base)["mid"]
+    again = RoadRoom("NEXT", store)
+    asyncio.run(go(again, []))
+    assert again.shares == {"fast": 1.0} and again.share == C.HANDICAP_FTP_X
 
 
 def test_a_removed_road_game_falls_back_to_the_plain_ride():

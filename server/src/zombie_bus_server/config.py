@@ -421,6 +421,7 @@ POINTS = (5, 3, 2, 1)  # points race: the first four across each lap's line
 POINTS_LAST_X = 2  # the last lap's sprint is worth this many times as much
 POINTS_WARN_M = 400  # the bell and banner go this far before each sprint line
 HANDICAP_FTP_X = 0.85  # handicap starts: riding this share of FTP, everyone would reach the line together
+HANDICAP_SHARE = (0.6, 1.0)  # the host's room share and per-rider overrides stay in this range
 HANDICAP_MAX_S = 6 * 3600  # stop estimating a ride time after this long (a stall on a wall)
 CRIT_PRIME_AT = (0.4, 0.6)  # a crit's prime is the line at the end of a random lap in this share of the laps
 # Segment efforts (free ride): the longest time and trace accepted, efforts per post, rows per leaderboard.

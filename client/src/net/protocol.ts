@@ -13,6 +13,7 @@ export type ClientMsg =
   | { t: 'watch' }
   | { t: 'setup'; plan: string }
   | { t: 'bots'; n: number }
+  | { t: 'share'; id: string | null; share: number | null }
   | { t: 'difficulty'; level: Difficulty }
   | { t: 'game'; game: Game }
   | { t: 'start' }
@@ -213,6 +214,8 @@ export interface RoadLobbyRider {
   sim?: boolean
   /** A bot's one-line character. */
   line: string | null
+  /** Handicap: the host's effort share for this rider (null: the room's). */
+  share?: number | null
 }
 export interface RoadLobby {
   t: 'lobby'
@@ -229,6 +232,8 @@ export interface RoadLobby {
   /** The host's drafting level for the ride. */
   draft?: DraftLevel
   game?: RoadGame
+  /** Handicap: the room's effort share of FTP that sets the start gaps. */
+  share?: number
   riders: RoadLobbyRider[]
 }
 export interface RoadRiderTick {

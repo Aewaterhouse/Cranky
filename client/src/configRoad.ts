@@ -212,6 +212,8 @@ export const ROAD_CFG = {
    * client predicts with the same numbers, and content/tests/road-vectors.json fails if they drift).
    */
   road: {
+    /** Handicap effort share (HANDICAP_FTP_X and HANDICAP_SHARE on the server): the host steps it by `step`. */
+    handicap: { share: 0.85, min: 0.6, max: 1, step: 0.05 },
     draft: {
       fullM: 1.5,
       decayM: 6,

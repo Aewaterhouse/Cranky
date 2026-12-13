@@ -173,18 +173,22 @@ class Crit(Race):
 
 
 class Handicap(Race):
-    """Staggered starts, slowest first: at HANDICAP_FTP_X of FTP everyone would reach the line together."""
+    """Staggered starts, slowest first: at their effort share of FTP, all would reach the line together."""
 
     name = "handicap"
 
     def __init__(self) -> None:
         super().__init__()
         self.est: dict[str, float] = {}  # each starter's estimated ride time
+        self.share = (
+            C.HANDICAP_FTP_X
+        )  # the room's effort share; `shares` holds the host's per-rider overrides
+        self.shares: dict[str, float] = {}
 
     def place(self, sim: RoadSim, m: Mover) -> None:
         if sim.el > 0:  # a late joiner rolls off the back of the group straight away
             return super().place(sim, m)
-        self.est[m.id] = ride_secs(sim.road, m.ftp * C.HANDICAP_FTP_X, m.kg)
+        self.est[m.id] = ride_secs(sim.road, m.ftp * self.shares.get(m.id, self.share), m.kg)
         slowest = max(self.est.values())
         for rid, t in self.est.items():
             sim.movers[rid].start_el = round(slowest - t, 1)
