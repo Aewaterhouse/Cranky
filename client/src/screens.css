@@ -517,6 +517,9 @@ button.hello:hover {
 .feed-row + .feed-row {
   border-top: 1px solid var(--line);
 }
+.kudos {
+  border-color: transparent;
+}
 .kudos.on {
   color: var(--acc);
 }
@@ -538,6 +541,5 @@ button.hello:hover {
   font-weight: 700;
 }
 .sim-link {
-  margin: 10px 0 0;
-  font-size: 0.9rem;
+  margin: 0 0 14px;
 }

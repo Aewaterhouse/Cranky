@@ -1,6 +1,7 @@
 /** Line icons for the home tiles: 24 px grid, drawn in currentColor. */
 const PATHS = {
-  mountain: '<path d="M2.5 19.5 9 8.5l3.6 6.1 2.4-3.6 6.5 8.5z"/><path d="m6.7 12.4 2.3 1.6 1.7-1.3"/>',
+  mountain:
+    '<path d="M2.5 19.5 9 8.5l3.6 6.1 2.4-3.6 6.5 8.5z"/><path d="m6.7 12.4 2.3 1.6 1.7-1.3"/>',
   flag: '<path d="M5 21V3.5"/><path d="M5 4h13.5l-2.6 4.5 2.6 4.5H5"/><path d="M9.5 4v9M14 4v9M5 8.5h11.5"/>',
   bolt: '<path d="M13.5 2.5 5 13.5h6l-1 8 8.5-11h-6z"/>',
   calendar:

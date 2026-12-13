@@ -65,11 +65,7 @@ function testsCard(p: Profile, act: HomeActions) {
           { class: 'ftp-opt' },
           h('b', {}, name),
           h('span', { class: 'dim' }, what),
-          h(
-            'button',
-            { onclick: needTrainer(() => act.drill(planFor(id))) },
-            'Start',
-          ),
+          h('button', { onclick: needTrainer(() => act.drill(planFor(id))) }, 'Start'),
         ),
       ),
     ),

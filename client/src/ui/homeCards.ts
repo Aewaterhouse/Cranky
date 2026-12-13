@@ -48,7 +48,13 @@ export function hello(p: Profile, firstRide: () => void) {
 }
 
 /** A tile for a ride mode or crew game on home: line icon, name and a one-line meta. */
-export const mode = (ico: IconName, name: string, meta: string, go: () => void, cls = 'home-mode') =>
+export const mode = (
+  ico: IconName,
+  name: string,
+  meta: string,
+  go: () => void,
+  cls = 'home-mode',
+) =>
   h(
     'button',
     { class: `home-game ${cls}`, onclick: go },

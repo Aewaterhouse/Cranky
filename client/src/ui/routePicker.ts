@@ -79,7 +79,12 @@ function row(p: Profile, r: RouteSummary, on: boolean, feat: boolean, pick: () =
     h(
       'span',
       { class: 'rr-name' },
-      h('b', {}, r.name, feat ? h('span', { class: 'feat-tag', title: 'Route of the week' }, '★ This week') : ''),
+      h(
+        'b',
+        {},
+        r.name,
+        feat ? h('span', { class: 'feat-tag', title: 'Route of the week' }, '★ This week') : '',
+      ),
       h('small', {}, r.region),
     ),
     miniProfile(r.profile),
