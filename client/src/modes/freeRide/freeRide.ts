@@ -4,7 +4,8 @@ import type { Profile } from '../../core/curve'
 import { cadenceSmoother, shiftGear } from '../../core/gears'
 import type { GhostSpec } from '../../core/ghost'
 import { LapTimer, lapToast } from '../../core/laps'
-import { normalisedPower } from '../../core/ride'
+import { normalisedPower, RideRecorder } from '../../core/ride'
+import { clearSnap, loadSnap, saveSnap } from '../../core/snapshot'
 import { draftGrade, draftSaving, stepSpeed, totalMass } from '../../core/physics'
 import { ascentFrom, routeAt, routeSeconds, type Route } from '../../core/route'
 import { VIS } from '../../scene/params'
@@ -54,12 +55,21 @@ export function runFreeRide(
   done: (p: Profile) => void,
   link?: RoadLink,
   ghostSpecs?: GhostSpec[],
+  /** A group ride's crash snapshot: the recording so far comes back after a reload and rejoin. */
+  snapKey?: string,
 ) {
   const params = new URLSearchParams(location.search)
   const fast = link ? 1 : +(params.get('fast') ?? 1)
   const mass = totalMass(profile.weightKg)
   const plan = freePlan(route, profile.ftp, profile.weightKg)
-  const ride = new RideController(trainer, profile, plan)
+  type Snap = { route: string; rec: ReturnType<RideRecorder['toJSON']>; at: number }
+  const saved = snapKey ? loadSnap<Snap>(snapKey) : null
+  const rec = saved?.route === route.id ? RideRecorder.fromJSON(saved.rec) : undefined
+  const ride = new RideController(trainer, profile, plan, undefined, undefined, rec)
+  const saver = setInterval(
+    () => snapKey && ride.rec.power.length && saveSnap(snapKey, { route: route.id, rec: ride.rec }),
+    CFG.recovery.saveMs,
+  )
   let difficulty = loadDifficulty()
   // `?at=7000` starts a solo ride that many metres in (a dev aid for looking at a summit or the finish).
   let dist = link ? 0 : Math.min(route.distance - 1, Math.max(0, +(params.get('at') ?? 0)))
@@ -300,6 +310,8 @@ export function runFreeRide(
     if (finished) return
     finished = true
     clearInterval(timer)
+    clearInterval(saver)
+    if (snapKey) clearSnap(snapKey)
     removeEventListener('keydown', onKey)
     offClick()
     if (road?.podium) await scene.podium(podiumOf(road, [me, ...(link?.others() ?? [])]))

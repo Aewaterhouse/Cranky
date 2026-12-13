@@ -186,9 +186,16 @@ export function startBusRide(
     const el = running ? clock.now(performance.now()) : null
     return el === null ? null : frameAt(plan.blocks, el, profile.tier, profile.ftp)
   }
+  // Lost the room: ERG holds the last target for a grace, then eases to 50% FTP until the ticks come back.
+  let eased = false
   const scheduler = setInterval(() => {
     const f = localFrame()
-    if (f) ride.setFrame(f)
+    if (f) return void ride.setFrame(f)
+    const away = net.downAt !== null && performance.now() - net.downAt > CFG.net.ergGraceS * 1000
+    if (!away || eased || !ride.frame?.tgt) return
+    eased = true
+    ride.setFrame({ ...ride.frame, tgt: Math.round(profile.ftp * CFG.erg.failsafePct) })
+    hud.toast('No connection: easing to 50% FTP')
   }, 1000 / CFG.clock.hz)
   let lastI = -2
   let lastEv = ''
@@ -210,6 +217,7 @@ export function startBusRide(
       saveProfile(profile)
     }
     clock.tick(m.el, performance.now())
+    eased = false
     running = m.i >= 0 && !m.hold
     if (running) how.show(false)
     if (!!m.hold !== held)

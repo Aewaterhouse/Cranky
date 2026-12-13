@@ -28,7 +28,8 @@ export const CFG = {
     cadBands: [0, 70, 80, 90, 100, 110],
   },
   clock: { hz: 4, snapS: 1, gain: 0.2, windowS: 4, rateMin: 0.5, rateMax: 30, staleS: 3 },
-  recovery: { saveMs: 5000, maxAgeMs: 30 * 60 * 1000 },
+  /** Crash snapshots last maxAgeMs; the remembered room code (the home screen's Rejoin card) roomMaxAgeMs. */
+  recovery: { saveMs: 5000, maxAgeMs: 30 * 60 * 1000, roomMaxAgeMs: 6 * 3600 * 1000 },
   compliance: { band: 0.05, zeroAt: 0.2, avgWindowS: 3 },
   ftpTest: {
     rampFactor: 0.75,
@@ -40,7 +41,11 @@ export const CFG = {
   },
   sprint: { hit: 0.75, great: 0.95, mega: 1.0, comboCap: 8 },
   sprintDur: { min: 5, max: 30 },
-  net: { sendHz: 2, reconnectMs: 2000 },
+  /**
+   * Rooms: reconnect waits double from reconnectMs to reconnectMaxMs; a riding socket quiet for watchMs is replaced;
+   * a bus rider's ERG holds the last target ergGraceS after a drop, then 50% FTP until the room is back.
+   */
+  net: { sendHz: 2, reconnectMs: 1000, reconnectMaxMs: 10000, watchMs: 8000, ergGraceS: 20 },
   /** Durations (s) the power curve is measured at; the fine steps give a smooth, detailed curve. The server keeps the same list (CURVE_DURATIONS). */
   curveDurations: [
     1, 2, 3, 5, 8, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 420, 600, 900, 1200, 1800, 2400,

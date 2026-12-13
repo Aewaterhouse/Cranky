@@ -232,6 +232,8 @@ export const ROAD_CFG = {
     /** My own rider: this share of the gap to the server's position is closed per second; past `snapM` it jumps. */
     correct: 0.6,
     snapM: 40,
+    /** No tick for this long (s): the room is out of reach, so my rider rides on by itself until it is back. */
+    staleS: 2,
     /** A rider is "caught" or "dropped" when the gap to them crosses `nearM` inwards or `farM` outwards. */
     nearM: 8,
     farM: 60,
