@@ -98,7 +98,10 @@ def race(route: str, laps: int, game: str, grade: str, bots: int, seed: int, agg
                 out["with"].add(b.id)  # went with a late attack
     win = sim.movers[min((m for m in sim.movers.values() if m.fin), key=lambda m: m.fin).id]
     out["win"] = brains[win.id].kind if win.id != "h" else "human"
-    out["late_won"] = win.id in out["late"] or win.id in out["with"]  # the late move stayed away
+    move = set(out["late"]) | out["with"]
+    rest = [m for m in sim.movers.values() if m.id not in move]
+    clear = min(((sim.road.distance - m.d) / max(m.v, 1) for m in rest), default=99) >= 1
+    out["late_won"] = win.id in move and clear  # the late move stayed clear of the bunch to the line
     out["stick"] = out["bunch"] <= 4 and win.id in out["front"]
     out["kmh"] = sim.road.distance / win.fin * 3.6
     return out

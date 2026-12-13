@@ -12,7 +12,7 @@ export type ClientMsg =
   | { t: 'join'; name: string; ftp: number; tier: Tier; look: Look; sim?: boolean }
   | { t: 'watch' }
   | { t: 'setup'; plan: string }
-  | { t: 'bots'; n: number }
+  | { t: 'bots'; n: number; grade?: BotGrade; agg?: BotAgg }
   | { t: 'share'; id: string | null; share: number | null }
   | { t: 'difficulty'; level: Difficulty }
   | { t: 'game'; game: Game }
@@ -212,8 +212,10 @@ export interface RoadLobbyRider {
   bot: boolean
   /** On the simulated trainer: a test rider whose ride counts for nothing. */
   sim?: boolean
-  /** A bot's one-line character. */
+  /** A bot's one-line character, nickname and archetype (null for people). */
   line: string | null
+  nick?: string | null
+  kind?: BotKind | null
   /** Handicap: the host's effort share for this rider (null: the room's). */
   share?: number | null
 }
@@ -234,8 +236,15 @@ export interface RoadLobby {
   game?: RoadGame
   /** Handicap: the room's effort share of FTP that sets the start gaps. */
   share?: number
+  /** The bots' grade (the host's pick, else `suggest`, from the room's median W/kg) and aggressiveness. */
+  grade?: BotGrade
+  suggest?: BotGrade
+  agg?: BotAgg
   riders: RoadLobbyRider[]
 }
+export type BotGrade = 'E' | 'D' | 'C' | 'B' | 'A'
+export type BotAgg = 'calm' | 'balanced' | 'aggressive' | 'chaos'
+export type BotKind = 'sprinter' | 'puncher' | 'allrounder' | 'rouleur' | 'climber' | 'domestique'
 export interface RoadRiderTick {
   /** Metres along the whole ride, and ground speed in m/s. */
   d: number

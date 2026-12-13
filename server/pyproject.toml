@@ -36,3 +36,5 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["slow: headless bot races, a minute or so (run with -m slow)"]
+addopts = "-m 'not slow'"
