@@ -4,6 +4,7 @@ import { PACK_CREDITS, loadRoute } from '../src/core/routeLibrary'
 import { routeSegments } from '../src/core/segments'
 import { validate } from '../src/scene/pack/load'
 import { planPackSigns } from '../src/scene/pack/packFun'
+import { roadRoom } from '../src/scene/pack/packLine'
 import { Profile } from '../src/scene/pack/profile'
 import type { RouteJson } from '../src/scene/pack/types'
 import { baked, readPack } from './readPack'
@@ -32,6 +33,25 @@ describe('baked route packs', () => {
     expect(segs.at(-1)!.end).toBe(route.distance)
     for (const s of route.segments ?? [])
       expect(segs.find((g) => g.id === s.id)).toMatchObject({ start: s.start, end: s.end })
+  })
+
+  it.each(baked.map((r) => r.id))('%s: the bunch spread stays on the road', async (id) => {
+    const pack = await readPack(id)
+    const room = roadRoom(pack)
+    const p = pack.profile
+    for (let d = 0; d < p.length; d += 5) {
+      const [lo, hi] = room(d)
+      expect(lo).toBeLessThanOrEqual(0)
+      expect(hi).toBeGreaterThanOrEqual(0)
+      if (!Number.isFinite(lo)) continue
+      const c = p.sample(d, 'forward')
+      const r = p.rideSample(d, 'forward')
+      const right = (r.x - c.x) * Math.cos(c.heading) + (r.z - c.z) * Math.sin(c.heading)
+      expect(right + hi, `${id} at ${d}`).toBeLessThanOrEqual(Math.max(right, c.widthRight) + 1e-3)
+      expect(right + lo, `${id} at ${d}`).toBeGreaterThanOrEqual(
+        Math.min(right, -c.widthLeft) - 1e-3,
+      )
+    }
   })
 
   it.each(baked.map((r) => r.id))(

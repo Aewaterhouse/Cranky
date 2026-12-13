@@ -1,5 +1,6 @@
 import type { RoadPath } from '../route/roadPath'
 import type { Pack } from './load'
+import { VIS } from '../params'
 
 /** Riding-line samples for the scene's road path, metres apart. */
 const LINE_M = 2
@@ -23,6 +24,23 @@ function ridingLine(pack: Pack, length: number) {
     line.z[i] = s.z
   }
   return line
+}
+
+/**
+ * How far (m) a rider may sit right of the forward riding path at `d` and stay on the road: [least, most]. A
+ * racing line can run near a kerb, so the bunch's spread is kept inside the widths. Where the path leaves its row
+ * (round an island) there is no limit.
+ */
+export function roadRoom(pack: Pack) {
+  const p = pack.profile
+  const edge = VIS.route.pack.edgeM
+  return (d: number): [number, number] => {
+    const c = p.sample(d, 'forward')
+    const r = p.rideSample(d, 'forward')
+    const right = (r.x - c.x) * Math.cos(c.heading) + (r.z - c.z) * Math.sin(c.heading)
+    if (right > c.widthRight || -right > c.widthLeft) return [-Infinity, Infinity]
+    return [Math.min(0, edge - c.widthLeft - right), Math.max(0, c.widthRight - edge - right)]
+  }
 }
 
 /** Height of the nearest point of the road line, for where no tile is loaded yet. */

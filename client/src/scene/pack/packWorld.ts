@@ -25,7 +25,7 @@ import { Cyclists } from './cyclists'
 import { PackFun } from './packFun'
 import { PackLifePlan, oncomingLane } from './packLife'
 import { loadPack, type Pack } from './load'
-import { ridingLine, roadHeights } from './packLine'
+import { ridingLine, roadHeights, roadRoom } from './packLine'
 import { TileStreamer } from './tiles'
 
 const R = VIS.route
@@ -132,6 +132,7 @@ export class PackWorld implements RoadScene {
     this.limits = { near: CAM.nearRider, far: CAM.farRider, ground }
     this.riders = new RoadRiders(path)
     this.riders.laneZero = R.lane
+    this.riders.room = roadRoom(pack)
     this.rig.loop = !!route.loop
     const closed = !!route.loop && route.distance < P.closedLoopM
     const bush = /coot-tha|mount|hill/.test(route.id)
