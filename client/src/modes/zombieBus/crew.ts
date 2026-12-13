@@ -1,11 +1,12 @@
 import { setBack } from '../../ui/back'
 import type { Profile } from '../../core/curve'
 import { api } from '../../core/api'
+import { CFG } from '../../config'
 import { usesSim } from '../../core/testRide'
 import { saveProfile } from '../../core/profile'
 import { saveSettings, settings } from '../../core/settings'
 import { forgetBus, rememberBus } from '../../core/snapshot'
-import type { Lobby, ServerMsg } from '../../net/protocol'
+import type { Game, Lobby, ServerMsg } from '../../net/protocol'
 import { WsClient } from '../../net/wsClient'
 import { h, show } from '../../ui/dom'
 import { lobbyView } from '../../ui/lobby'
@@ -21,6 +22,8 @@ export async function crew(
   profile: Profile,
   trainer: Trainer,
   home: (p?: Profile) => void,
+  /** A new room's game, picked on the home screen; the host sets it on the first lobby. */
+  game?: Game,
 ) {
   if (!code) {
     try {
@@ -30,7 +33,7 @@ export async function crew(
     }
   }
   sessionStorage.setItem('zombiebus.code', code)
-  rememberBus(profile.id, code)
+  const room = code
   const net = new WsClient(code)
   let lobby: Lobby | null = null
   let ride: BusRide | null = null
@@ -38,6 +41,7 @@ export async function crew(
   const status = h('span', { class: 'dim' }, 'connecting…')
   net.onStatus = (up) => (status.textContent = up ? '' : 'reconnecting…')
   net.onOpen = () => {
+    rememberBus(profile.id, room)
     net.send({
       t: 'join',
       name: profile.name,
@@ -60,7 +64,7 @@ export async function crew(
   const view = lobbyView({
     profile: () => profile,
     status,
-    setup: (plan, minutes) => net.send({ t: 'setup', plan, minutes }),
+    setup: (plan) => net.send({ t: 'setup', plan }),
     erg: (on) => {
       saveSettings({ busErg: on })
       net.send({ t: 'erg', on })
@@ -72,6 +76,7 @@ export async function crew(
     },
     bots: (n) => net.send({ t: 'bots', n }),
     difficulty: (level) => net.send({ t: 'difficulty', level }),
+    game: (game) => net.send({ t: 'game', game }),
     trainers: (mode) => net.send({ t: 'trainers', mode }),
     start: () => net.send({ t: 'start' }),
     ready: (on) => net.send({ t: 'ready', on }),
@@ -95,10 +100,13 @@ export async function crew(
         sessionStorage.removeItem('zombiebus.code')
         return void groupRide(code, null, profile, trainer, home)
       }
+      if (game && m.host === profile.id && m.game !== game) net.send({ t: 'game', game })
+      game = undefined
       lobby = m
       ride?.lobby(m)
       if (m.state === 'running' && !ride) {
         inResults = false
+        net.watchMs = CFG.net.watchMs
         ride = startBusRide(m, profile, trainer, net, leave)
       } else if (!ride && !inResults) renderLobby(m)
     } else if (m.t === 'tick') ride?.tick(m)
@@ -106,6 +114,7 @@ export async function crew(
       if (!ride) return
       const s = ride.finish()
       ride = null
+      net.watchMs = 0
       inResults = true
       s.then(({ summary, postcard }) =>
         finishRide(
@@ -117,7 +126,7 @@ export async function crew(
             if (lobby) renderLobby(lobby)
           },
           { ...m.summary, postcard },
-          '↻ Ride again with this crew',
+          'Ride again',
           undefined,
           undefined,
           (p) => ((profile = p), leave()),
@@ -126,7 +135,14 @@ export async function crew(
     } else if (m.t === 'error') {
       if (/No bus|Bus full/.test(m.msg)) {
         toast(m.msg, 'bad')
-        leave()
+        // The room has gone mid-ride (a server restart that could not bring it back): keep my ride.
+        if (!ride) return leave()
+        const r = ride
+        ride = null
+        net.close()
+        void r
+          .finish()
+          .then(({ summary }) => finishRide(profile, summary, (p) => ((profile = p), leave())))
       } else ride ? ride.toast(m.msg) : toast(m.msg, 'bad')
     }
   }

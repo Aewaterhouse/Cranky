@@ -105,7 +105,7 @@ export function badges(p: Profile): Badge[] {
     [
       'kj5k',
       'Pie Burner',
-      'Burn 5,000 kJ in total, about a dozen meat pies',
+      'Burn 5,000 kJ in total',
       '5k',
       'bronze',
       p.stats.kj >= 5000,

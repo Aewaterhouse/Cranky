@@ -123,9 +123,8 @@
   pointer-events: auto;
   font: inherit;
 }
-/* An FTP test runs at one tier, in ERG, at 100%. */
+/* An FTP test runs in ERG at 100%. */
 .solo-ride.testing .modesw,
-.solo-ride.testing .tier,
 .solo-ride.testing .dock-r {
   display: none;
 }

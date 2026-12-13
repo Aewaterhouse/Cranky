@@ -83,6 +83,7 @@ class RoadRoom(Room):
             "kind": "road",
             "code": self.code,
             "host": self.host,
+            "owner": self.owner,
             "state": self.state,
             "route": self.route,
             "laps": self.laps,
@@ -99,6 +100,7 @@ class RoadRoom(Room):
         """Rebuilds a room with every rider disconnected. A running ride stays paused until a rider joins."""
         room = cls(d["code"], store)
         room.host, room.state, room.route, room.laps = d["host"], d["state"], d["route"], d["laps"]
+        room.owner = d.get("owner", room.host)
         room.style, room.together = d["style"], d["together"]
         room.drafting, room.game = d.get("draft", C.DRAFT_DEFAULT), d.get("game", "ride")
         room.game = room.game if room.game in RULES else "ride"  # a saved room of a game that has gone
@@ -129,7 +131,8 @@ class RoadRoom(Room):
         if self.paused:
             self.paused = False
             self.task = asyncio.create_task(self.run())
-        if self.host is None or not self.riders[self.host].connected:
+        self.owner = self.owner or rid
+        if self.host is None or not self.riders[self.host].connected or rid == self.owner:
             self.host = rid
         if self.state == "lobby":
             road_bots.assume_ftps(self)
@@ -206,8 +209,10 @@ class RoadRoom(Room):
         road_bots.drive(self, self.rngs)
         for r in self.riders.values():
             m = sim.movers[r.id]
-            fresh = r.bot or (r.connected and now - r.last_data <= C.STALE_DATA_S)
-            m.p, m.cad, m.hr, m.here = (r.p if fresh else 0.0), (r.cad if fresh else 0.0), r.hr, r.connected
+            # A dropped rider rides on at their 3 s power for a blip, so a short Wi-Fi drop costs nothing.
+            fresh = r.bot or now - r.last_data <= (C.STALE_DATA_S if r.connected else C.ROAD_BLIP_S)
+            p = r.p if r.connected else r.w
+            m.p, m.cad, m.hr, m.here = (p if fresh else 0.0), (r.cad if fresh else 0.0), r.hr, r.connected
             if sim.game == "handicap":  # everyone rides as if their FTP were HANDICAP_WKG times their weight
                 m.p *= C.HANDICAP_WKG * self.kg_of(r.id) / max(1, r.ftp)
         fx = sim.step(dt)

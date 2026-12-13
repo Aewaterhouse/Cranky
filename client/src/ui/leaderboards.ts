@@ -15,8 +15,7 @@ const day = (iso: string) =>
 /** One segment's board: the leader's line, my rank and the table with my row marked. */
 function board(rows: CrewRow[], me: string, by: BoardBy) {
   const ranked = boardRows(rows, me, by)
-  if (!ranked.length)
-    return h('p', { class: 'dim' }, 'Nobody has a time here yet. It is yours for the taking.')
+  if (!ranked.length) return h('p', { class: 'dim' }, 'No times yet.')
   return h(
     'div',
     {},
@@ -42,8 +41,8 @@ function board(rows: CrewRow[], me: string, by: BoardBy) {
   )
 }
 
-/** The crew leaderboards as a dialog: pick a route, a segment and time or W/kg. Opens on `routeId` when given. */
-export function openLeaderboards(me: string, routeId?: string) {
+/** The crew's route and segment boards: pick a route, a segment and time or W/kg. Opens on `routeId` when given. */
+export function routeBoards(me: string, routeId?: string) {
   let route = ROUTE_INDEX.find((r) => r.id === routeId)?.id ?? ROUTE_INDEX[0]?.id
   let by: BoardBy = 'time'
   let segs: Segment[] = []
@@ -73,9 +72,7 @@ export function openLeaderboards(me: string, routeId?: string) {
       if (mine === turn) body.replaceChildren(board(rows, me, by))
     } catch {
       if (mine === turn)
-        body.replaceChildren(
-          h('p', { class: 'dim' }, 'The boards live on the server and it is not answering.'),
-        )
+        body.replaceChildren(h('p', { class: 'dim' }, 'Could not reach the server.'))
     }
   }
   const pick = async (id: string) => {
@@ -98,28 +95,30 @@ export function openLeaderboards(me: string, routeId?: string) {
     { 'aria-label': 'Route', onchange: () => void pick(sel.value) },
     ...ROUTE_INDEX.map((r) => h('option', { value: r.id }, `${r.name} · ${r.region}`)),
   )
-  if (route) sel.value = route
-  modal(
-    'Leaderboards',
+  if (route) {
+    sel.value = route
+    void pick(route)
+  }
+  return h(
+    'div',
+    { class: 'lb' },
     h(
       'div',
-      { class: 'lb' },
-      h(
-        'div',
-        { class: 'lb-top' },
-        sel,
-        seg<BoardBy>(
-          [
-            ['time', 'By time'],
-            ['wkg', 'By W/kg'],
-          ],
-          by,
-          (v) => ((by = v), void paint()),
-        ),
+      { class: 'lb-top' },
+      sel,
+      seg<BoardBy>(
+        [
+          ['time', 'By time'],
+          ['wkg', 'By W/kg'],
+        ],
+        by,
+        (v) => ((by = v), void paint()),
       ),
-      chips,
-      body,
     ),
+    chips,
+    body,
   )
-  if (route) void pick(route)
 }
+
+export const openLeaderboards = (me: string, routeId?: string) =>
+  modal('Leaderboards', routeBoards(me, routeId))

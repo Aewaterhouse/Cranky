@@ -33,33 +33,26 @@ async function copy(text: string) {
   }
 }
 
-/** The road games the host can pick, with a line on each. */
+/** The road games the host can pick, with a rule where it is not obvious. */
 const GAMES: [RoadGame, string, string][] = [
-  ['ride', 'Ride', 'Ride together. No winner, just a crew on the road.'],
-  ['race', 'Race', 'Everyone from the line. First across it after the last lap wins.'],
-  [
-    'crit',
-    'Crit',
-    'Lap after lap of a short loop, and a prime on one lap around halfway. First home wins.',
-  ],
-  [
-    'handicap',
-    'Handicap',
-    'Everyone rides as if they had the same FTP for their weight, so it comes down to who goes deepest. First home wins.',
-  ],
+  ['ride', 'Ride', ''],
+  ['race', 'Race', ''],
+  ['points', 'Points race', 'Sprint every lap: 5, 3, 2, 1 points, double on the last.'],
+  ['crit', 'Crit', 'A prime around halfway.'],
+  ['handicap', 'Handicap', 'Everyone on the same W/kg.'],
 ]
 
 /** Group-ride lobby, built once and patched in place: who is in, the route, and the host's choices. */
 export function roadLobbyView(c: RoadLobbyCtx) {
   let l: RoadLobby | undefined
   const send = (
-    over: Partial<Pick<RoadLobby, 'route' | 'laps' | 'style' | 'together' | 'draft' | 'game'>>,
+    over: Partial<Pick<RoadLobby, 'route' | 'laps' | 'together' | 'draft' | 'game'>>,
   ) => {
     if (!l) return
     const next = { ...l, ...over }
-    // Picking a race makes it a race; changing the style resets keep-together to that style's usual setting.
+    // The game sets the style: Ride is social (kept together), every other game is a race.
     if (over.game) next.style = over.game === 'ride' ? 'social' : 'race'
-    const together = over.style || over.game ? next.style === 'social' : next.together
+    const together = over.game ? next.style === 'social' : next.together
     c.setup(
       next.route,
       next.laps,
@@ -102,10 +95,10 @@ export function roadLobbyView(c: RoadLobbyCtx) {
   const gameSeg = seg<RoadGame>(
     GAMES.map(([id, name]): [RoadGame, string] => [id, name]),
     'ride',
-    // A crit wants laps: a loop gets at least `critLaps`.
+    // A crit or points race wants laps: a loop gets at least `critLaps`.
     (game) =>
       send(
-        game === 'crit' &&
+        (game === 'crit' || game === 'points') &&
           l &&
           l.laps < CFG.road.critLaps &&
           ROUTE_INDEX.find((r) => r.id === l?.route)?.loop
@@ -115,24 +108,8 @@ export function roadLobbyView(c: RoadLobbyCtx) {
     'diff',
   )
   const gameNote = h('span', { class: 'dim' })
-  const styleSeg = seg<RoadStyle>(
-    [
-      ['social', 'Social'],
-      ['race', 'Race'],
-    ],
-    'social',
-    (style) => send({ style }),
-    'diff',
-  )
   const keep = h('input', { type: 'checkbox', onchange: () => send({ together: keep.checked }) })
-  const keepNote = h('span', { class: 'dim' })
-  const keepRow = h('label', { class: 'bot-row' }, keep, h('span', {}, 'Keep together'), keepNote)
-  const DRAFT_WHAT: Record<DraftLevel, string> = {
-    off: 'No drafting: everyone rides in clean air.',
-    realistic: 'About what you get outside: a quarter off on a wheel, up to 60% in a bunch.',
-    strong:
-      'Big tow: 30% off on one wheel, 50% on two, nearly free deep in a pack. The trainer eases off too.',
-  }
+  const keepRow = h('label', { class: 'bot-row' }, keep, h('span', {}, 'Keep together'))
   const draftSeg = seg<DraftLevel>(
     [
       ['off', 'Off'],
@@ -161,7 +138,8 @@ export function roadLobbyView(c: RoadLobbyCtx) {
   )
   let bots = 0
   const startSlot = h('div', { class: 'start-slot' })
-  const hostOnly = [routeSel, lapRow, styleSeg, botRow, gameSeg]
+  const title = h('span', {}, 'Group ride')
+  const hostOnly = [routeSel, lapRow, botRow, gameSeg]
 
   const update = (m: RoadLobby) => {
     l = m
@@ -206,19 +184,19 @@ export function roadLobbyView(c: RoadLobbyCtx) {
     routeText.textContent = card?.name ?? m.route
     lapN.textContent = `${m.laps} ${m.laps === 1 ? 'lap' : 'laps'}`
     total.textContent = `${(m.distance / 1000).toFixed(1)} km in all`
-    styleSeg.set(m.style)
     const game = GAMES.find((g) => g[0] === (m.game ?? 'ride')) ?? GAMES[0]
     gameSeg.set(game[0])
-    gameNote.textContent = `${isHost ? '' : `${game[1]}. `}${game[2]}`
+    gameNote.textContent = isHost ? game[2] : `${game[1]}. ${game[2]}`
     keepRow.hidden = game[0] !== 'ride'
+    title.textContent = game[0] === 'ride' ? 'Group ride' : game[1]
+    const what = game[0] === 'ride' ? 'Ride' : 'Race'
     keep.checked = m.together
     draftSeg.set(m.draft ?? 'strong')
     draftSeg.hidden = !isHost
-    draftNote.textContent = `${isHost ? '' : `${(m.draft ?? 'strong').replace(/^./, (c) => c.toUpperCase())}. `}${DRAFT_WHAT[m.draft ?? 'strong']}`
+    draftNote.textContent = isHost
+      ? ''
+      : (m.draft ?? 'strong').replace(/^./, (c) => c.toUpperCase())
     keep.disabled = !isHost
-    keepNote.textContent = m.together
-      ? 'A gentle tow for riders off the back, a hand on the jersey for riders off the front.'
-      : 'Every rider for themselves.'
     for (const el of hostOnly) el.hidden = !isHost
     routeText.hidden = isHost
     lapRow.hidden = !isHost || !card?.loop
@@ -227,7 +205,7 @@ export function roadLobbyView(c: RoadLobbyCtx) {
         ? h(
             'button',
             { class: 'primary mega-go', onclick: c.start },
-            m.state === 'done' ? 'Ride again' : 'Start the ride',
+            m.state === 'done' ? `${what} again` : `Start the ${what.toLowerCase()}`,
           )
         : h(
             'div',
@@ -241,7 +219,7 @@ export function roadLobbyView(c: RoadLobbyCtx) {
   const el = h(
     'div',
     { class: 'lobby page road-lobby' },
-    h('h1', {}, 'Group ride ', c.status),
+    h('h1', {}, title, ' ', c.status),
     h(
       'div',
       { class: 'lobby-cols' },
@@ -279,7 +257,6 @@ export function roadLobbyView(c: RoadLobbyCtx) {
           total,
           h('div', { class: 'bot-row' }, h('span', {}, 'Game'), gameSeg),
           gameNote,
-          h('div', { class: 'bot-row' }, h('span', {}, 'Style'), styleSeg),
           keepRow,
           h('div', { class: 'bot-row' }, h('span', {}, 'Drafting'), draftSeg, draftNote),
         ),

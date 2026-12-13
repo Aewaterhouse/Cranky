@@ -30,7 +30,18 @@ TypeScript: `client/src/net/protocol.ts`. Keep all three in step.
 | GET | `/api/segments/{segment}/ghost/{rider}` | → that rider's best traced effort `{id, name, secs, watts, wkg, date, ride, trace}`; 404 if none |
 | POST | `/api/rooms` | Optional `{kind: 'bus' \| 'road'}` (default `bus`) → `{code}`: new 4-letter room code |
 | GET | `/api/rooms` | → open rooms `[{code, kind, state, plan, host, riders: [names]}]`; for a road room `plan` is the route's name |
+| POST | `/api/presence` | Heartbeat while riding (every `CFG.presence.beatMs`): `{ride, code?, watts?, secs, sim?}`. `ride` is what the rider is on ("Sweet Spot 2x20", "Free ride · Mount Coot-tha"); `code` is the room of a group ride, and while that room lives the server names the ride from it. Kept in memory only, dropped `PRESENCE_TTL_S` after the last beat |
+| DELETE | `/api/presence` | The rider has stopped riding |
+| GET | `/api/presence` | → riding now `[{id, name, ride, code, watts, secs, sim}]`, longest ride first; `secs` counts on since the last beat |
 | GET | `/api/plans` | → `[{id, name, desc, secs}]` |
+| GET | `/api/intervals` | → `{connected, athlete, name, auto}`: the caller's intervals.icu connection, never the key |
+| POST | `/api/intervals/connect` | `{key}` (a personal API key) → status. The server checks it with intervals.icu (`GET /api/v1/athlete/0`, Basic auth `API_KEY`) and keeps it; 422 if refused, 502 if unreachable |
+| PUT | `/api/intervals/auto` | `{on}` → status; 409 unless connected |
+| POST | `/api/intervals/disconnect` | → status; the key is deleted |
+| GET | `/api/intervals/athlete` | → `{ftp, weight}` from intervals.icu (cycling FTP, the indoor one if set; kg); either may be null. 409 unless connected |
+| GET | `/api/intervals/planned` | → `{workouts: [{id, date, name, zwo}]}`: the caller's planned Ride and VirtualRide workouts with structured steps, from yesterday to three days ahead (`GET /api/v1/athlete/{id}/events?category=WORKOUT`, then each one's `events/{id}/download.zwo`). The client picks its own today and imports the .zwo. `[]` when not connected; cached five minutes; 409 if the key is refused, 502 if unreachable |
+| GET | `/api/intervals/rides` | → `{connected, rides: {n: {status, activity, error}}}`; status `queued`, `done` or `failed` |
+| POST | `/api/intervals/upload/{n}` | `{fit (base64), auto?}` → the job. Same rules as Strava's upload: 404 unless your ride, 409 unless connected, 422 for a test (simulator) or under-30 s ride, 409 for `auto` on a "Don't post" ride. A ride already queued or done is left alone |
 
 Every endpoint except health, riders and login needs `Authorization: Bearer <token>` (401 otherwise). Riders are seeded from `config.SEED_USERS`; the rider id is the lower-case name. Security is deliberately light (friends only, Tailscale).
 
@@ -46,7 +57,7 @@ All messages are JSON objects with a `t` field. Times are seconds of session tim
 | --- | --- | --- |
 | `join` | `name, ftp, tier, look` | First message. `look` is `{body}`: the rider's body from the character creator as a string (`1-50-45-…`: a version, then one whole number per option of `content/avatar.json`); the server clamps each value to its range and drops a `body` it does not understand, and a look without one shows the rider's default body. Any other key (an old client's Garage `hat`, `outfit`, `bike`, `horn`, `paint`, `bullbar`, `spikes`) is dropped, so lobbies carry only `body`. Same `id` reconnecting reclaims the slot. |
 | `watch` | | First message instead of `join`: a TV / second-screen spectator. No seat, not counted in `MAX_RIDERS`, not in `/api/rooms`, never keeps a room alive. Gets the same `lobby`, `tick` and `end` messages (and `end` straight away if the ride is done). Every other message from a spectator socket is ignored. The same account may ride on one socket and watch on another. |
-| `setup` | `plan, minutes` | Host only, lobby only. `minutes` 0 = as written. |
+| `setup` | `plan` | Host only, lobby only. The plan runs as written. |
 | `bots` | `n` | Host only, lobby only. Sets the number of bot riders (0..5), capped so humans + bots fit the 6 seats. A human joining a full bus takes a bot's seat. |
 | `difficulty` | `level` | Host only, not while running. `easy`, `normal`, `hard` or `nightmare`. |
 | `start` | | Host only. 5 s countdown (negative `el`). |
@@ -60,7 +71,7 @@ All messages are JSON objects with a `t` field. Times are seconds of session tim
 
 | t | Fields |
 | --- | --- |
-| `lobby` | `code, host, difficulty, state ('lobby'/'running'/'done'), plan (expanded Plan), minutes, riders: [{id, name, tier, ftp, connected, look, bot, erg, titles, ready}], mutator`; `bot` is true for NPC riders (always `connected`, never host, hidden from `/api/rooms`); `titles` are held titles (`config.TITLES`) such as "🔨 Roadblock MVP"; `mutator` is this week's twist `{id, name, desc, ...}` or null. The crew game's `end` summary carries `titles`: lines like "Kat takes 🔨 Roadblock MVP from Dazza". |
+| `lobby` | `code, host, difficulty, state ('lobby'/'running'/'done'), plan (expanded Plan), riders: [{id, name, tier, ftp, connected, look, bot, erg, titles, ready}], mutator`; `bot` is true for NPC riders (always `connected`, never host, hidden from `/api/rooms`); `titles` are held titles (`config.TITLES`) such as "🔨 Roadblock MVP"; `mutator` is this week's twist `{id, name, desc, ...}` or null. The crew game's `end` summary carries `titles`: lines like "Kat takes 🔨 Roadblock MVP from Dazza". |
 | `tick` | `el, i, bel, ev, riders: {id: {name, tier, tgt, w, cad, s, st}}, bus, fx, load` |
 | `end` | `summary` (GroupSummary, see `client/src/ui/results.ts`) |
 | `error` | `msg` |
@@ -69,7 +80,19 @@ All messages are JSON objects with a `t` field. Times are seconds of session tim
 
 `join` and `data` (bus and road rooms alike) may carry `sim: true`: the rider is on the simulated trainer, a test rider. In the lobby the join's value is the trainer now; once riding it only sticks. Lobby riders carry `sim`, and the `end` summary marks a test rider's row `test: true`. Test riders count for nothing: the ladder, crew best, campaign, titles and Discord see the result without them, and nothing at all when no real rider rode. A saved ride (`POST /api/rides`) carries `test: true` when the simulator was used; it is kept but counted nowhere.
 
-Zombie Bus is the only crew game (the others went on 17/11/2026); the lobby still carries `game: 'bus'`. An old client's `{t:'game', game}` with any other id gets `error` "That game has gone. Zombie Bus is the crew game now." and the room stays a bus; `game: 'bus'` does nothing. A saved room of a game that has gone comes back as an empty bus lobby.
+When the host drops out (bus and road rooms alike) the next connected rider takes over; the rider who made the room takes it back when they rejoin.
+
+### Dropping out and rejoining (every room kind)
+
+- **The seat.** In the lobby a dropped rider's seat is freed (they just join again). Once the ride is running the seat is kept until the ride ends, whatever the room (Zombie Bus, Watch Party, group ride, every race): a `join` on a new socket with the same token takes it back, with the ride so far (stats, falls, score, road position, laps, points, finish). The newer socket wins; the old one's close is ignored. A running room is saved every `SNAPSHOT_S` and restored after a server restart, paused until a rider joins (`ROOM_RESUME_MAX_AGE_S`).
+- **While away.** Lobby riders carry `connected: false`. On the bus a dropped rider is a `spectator` (never falls, never scores) until power comes back. On the road the rider's last 3 s power (`w`) keeps them riding for `ROAD_BLIP_S` (15 s, a Wi-Fi blip) after their last `data`, then they coast to a stop (`st: 'away'`); they come back where they stopped, behind the group, never on the line or the back of the bunch, and not as a late joiner.
+- **The end waits.** A road ride or race counts a dropped human as still in it for `ROAD_SEAT_HOLD_S` (5 min): it does not end because every human left is home (or because the only human dropped) until that has passed. A rider who never comes back stays in the results with the distance they rode.
+- **`GET /api/rooms`** lists a running ride to its own riders even while nobody is connected, so the home screen's Rejoin card can offer it.
+- **Client.** The room socket reconnects by itself (1 s, doubling to 10 s; at once when the browser says it is back online) and sends `join` again on every open. A small "Reconnecting…" pill shows meanwhile; the ride screen stays up and keeps recording. While riding, a socket that has heard nothing for 8 s (a laptop back from sleep) is replaced. A bus rider's ERG holds the last target for 20 s, then eases to 50% FTP until ticks come back (sprints never get a target). A group rider rides on from their own power and is put back on the server's line by the first tick (a jump back if the server has them well behind). The room code is remembered on the device for 6 h from the last (re)connect; after a reload, the home screen's Rejoin card puts the rider straight back into the running ride (one tap, plus the trainer). Each ride's recording is snapshotted every 5 s (`cranky.bus.<rider>.<code>`, `cranky.road.<rider>.<code>`) and carries on after the reload. If the server answers "No bus with code …" mid-ride (the room could not be brought back) the ride ends on the device and is saved as usual.
+
+The crew games are Zombie Bus and Watch Party (the others went on 17/11/2026); the lobby carries `game: 'bus' | 'watch'`. The host's `{t:'game', game}` switches it outside a ride; any other id gets `error` "That game has gone. Zombie Bus is the crew game now." and the room keeps its game. A saved room of a game that has gone comes back as an empty bus lobby.
+
+Watch Party (`game: 'watch'`): the driver's workout, no horde, mutator, trophies or campaign, and not on the ladder. The tick's `bus` is neutral and `game` is `{g: 'watch', vid, title, playing, pos, at, queue: [{vid, title, by}]}`: the video is `pos` seconds in at ride time `at`. `vid` is a YouTube id, `tw:<channel>` (Twitch) or `url:https://…` (a video file). `hold` is true while the driver has paused: the room's clock stops. Acts (allowed from the countdown on): anyone `add` (a source; the first plays, the rest queue, 20 at most), `title` (`"<vid>\t<title>"`, a player naming what it loaded), `emoji` (one of `config.WATCH_EMOJI`); the driver only `play`, `pause`, `seek` (± seconds, 600 at most), `next`, `up` and `drop` (a queued `vid`). The summary is `mode: 'watch'` with the crew score (mean compliance) and On the Couch and Programme Director awards.
 
 `tick.load` is what the targets of riders still on the bus are multiplied by while others have fallen off (1 when nobody has). `tick.i` is -1 during the countdown. `tgt` is the rider's target watts or null (ERG off).
 
@@ -105,7 +128,7 @@ client sends what the trainer measures and draws what the server says. Same sock
 | --- | --- |
 | `lobby` | `kind: 'road', code, host, state, route, laps, distance (m, all laps), style, together, draft, game, riders: [{id, name, ftp, kg, connected, look, bot, line}]`; `line` is a bot's one-line character, null for people |
 | `tick` | `kind: 'road', el, riders: {id: {d, v, w, cad, hr, lane, draft, band, st, fin}}, game, fx`; 4 Hz |
-| `end` | `summary: {kind: 'road', game, route, name, laps, distance, secs, style, together, podium?, riders: [{id, name, bot, place, time, dist, late, avgPower, wkg, saved, gap?}]}` |
+| `end` | `summary: {kind: 'road', game, route, name, laps, distance, secs, style, together, podium?, award?, riders: [{id, name, bot, place, time, dist, late, avgPower, wkg, saved, gap?, pts?, line?, prime?}]}` |
 
 `el` is ride seconds, negative during the countdown. Per rider: `d` metres along the whole ride (all laps),
 `v` ground speed in m/s (the keep-together band included), `lane` metres right of the centre line, `draft` the
@@ -113,13 +136,17 @@ drag multiplier (1 is clean air, 0.73 is a 27% saving), `band` the keep-together
 (1 when off), `st` one of `riding`, `stopped`, `away` (socket gone) or `finished`, `fin` the rider's time in
 seconds once finished. `game` is the rule set's own state (null for a plain ride). `fx` is a list of
 `{k, id, text}`: `finish` (`text` the finishing place) and, in races, `bell` (`text` the banner, e.g. `LAST LAP`;
-`id` null).
+`id` null) and `points` (`id` scored `text`, e.g. `+5`).
 
-The games are `ride`, `race`, `crit` and `handicap`. A `road` message naming any other game (an old client's
-`points` or `chaingang`, both gone) keeps the room's game; a room saved mid-way through one restores as a plain
-ride. Races (`game` other than `ride`): the tick's `game` is `{kind, lap, laps}` (`lap` the leader's lap). The
-summary adds `podium` (ids of the first three across the line) and each row's `gap` (seconds behind the winner,
-null for a rider who did not finish). A crit's tick `game` adds
+The games are `ride`, `race`, `points`, `crit` and `handicap`. A `road` message naming any other game (an old
+client's `chaingang`, gone) keeps the room's game; a room saved mid-way through one restores as a plain ride.
+Races (`game` other than `ride`): the tick's `game` is `{kind, lap, laps}` (`lap` the leader's lap); a points
+race adds `pts: {id: points}`. The summary adds `podium` (ids of the first three across the line) and each row's
+`gap` (seconds behind the winner, null for a rider who did not finish). A points race scores a sprint at every
+lap line (5, 3, 2 and 1 to the first four, double on the last lap) with a `bell` 400 m before each
+(`SPRINT n · POINTS`, `FINAL SPRINT · DOUBLE POINTS`); its rows are by points (ties to the better finish) with
+`pts` and `line` (place across the line), and the summary has `award: {kind: 'points', id}` for the points
+winner (null if nobody scored). A crit's tick `game` adds
 `prime` (the lap whose line is the prime) and `primeBy` (who took it, null before); its bells are `PRIME NEXT LAP`
 as the leader starts the prime lap and `PRIME!` (with `id` the winner) at the line; its rows carry `prime` (true
 for the winner) and the summary `award: {kind: 'prime', id}`. A race ends once every human present is home and three riders (or everyone)
@@ -149,4 +176,4 @@ position, through `ErgController.setGrade`.
 ## Bus rooms, more
 - `GET /api/rooms/{code}`: `{code, kind, state}` for a ride that exists (any case), 404 otherwise. The home screen checks a typed code with it before asking for a trainer.
 - Crew ride summaries carry `crewBest`: the crew's best score in that game before this ride (null the first time). The server keeps one best per game (`bests` table; rows for games that have gone stay, unread).
-- Old saved rides may carry `group.mode` of a game that has gone (`madness`, `ambo`, `date`, `climate`, `watch`, `last`, `ttt`, `quiz`, `galley`, `hunt`). History, results, postcards and the Strava post show the game's name and the plain numbers for them. A `sash` in a look (Climate Lawsuit's, now gone) is dropped on join.
+- Old saved rides may carry `group.mode` of a game that has gone (`madness`, `ambo`, `date`, `climate`, `last`, `ttt`, `quiz`, `galley`, `hunt`). History, results, postcards and the Strava post show the game's name and the plain numbers for them. A `sash` in a look (Climate Lawsuit's, now gone) is dropped on join.

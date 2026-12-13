@@ -1,4 +1,5 @@
 import { api } from '../core/api'
+import { planById } from '../content'
 import { avatar, h, pctStr } from './dom'
 
 interface Ladder {
@@ -20,7 +21,9 @@ const prev = (s: string) => {
   return q === 1 ? `${y - 1}-Q4` : `${y}-Q${q - 1}`
 }
 const label = (s: string) =>
-  `${['Summer', 'Autumn', 'Winter', 'Spring'][+s.slice(-1) - 1]} ${s.slice(0, 4)}`
+  `${['Jan–Mar', 'Apr–Jun', 'Jul–Sep', 'Oct–Dec'][+s.slice(-1) - 1]} ${s.slice(0, 4)}`
+const day = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })
 
 /** Season ladder: the crew's best Zombie Bus runs, per-rider standings and titles. */
 export function ladderTab() {
@@ -45,8 +48,7 @@ export function ladderTab() {
         h(
           'div',
           { class: 'card empty' },
-          h('b', {}, 'Nothing on the ladder this season yet'),
-          h('p', { class: 'dim' }, 'Finish a Zombie Bus run and it lands here.'),
+          h('b', {}, 'No bus runs this season'),
         ),
       )
     const table = (head: string[], rows: (string | number | Node)[][]) =>
@@ -103,23 +105,16 @@ export function ladderTab() {
           l.runs.map((r, i) => [
             i + 1,
             h('b', {}, r.score.toLocaleString()),
-            r.plan,
+            planById(r.plan)?.name ?? r.plan,
             r.difficulty,
             `${(r.distance / 1000).toFixed(1)} km`,
             r.crew.join(', '),
-            r.date,
+            day(r.date),
           ]),
         ),
       ),
     )
   }
   void load()
-  return h(
-    'div',
-    { class: 'ladder' },
-    h('h1', {}, 'Season ladder'),
-    h('p', { class: 'lede' }, 'The best Zombie Bus runs this season. It resets every quarter.'),
-    picker,
-    body,
-  )
+  return h('div', { class: 'ladder' }, picker, body)
 }

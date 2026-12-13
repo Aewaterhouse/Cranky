@@ -51,8 +51,8 @@ export function runDrill(
   const fast = +(new URLSearchParams(location.search).get('fast') ?? 1)
   const origTier = profile.tier
   const spec = testSpec(plan)
-  if (resume) profile.tier = resume.tier
-  if (plan.test) profile.tier = 'hard'
+  // Workouts always run as written; tiers are for Zombie Bus.
+  profile.tier = 'hard'
   const ride = new RideController(
     trainer,
     profile,
@@ -82,7 +82,6 @@ export function runDrill(
   const view = soloView(
     plan,
     profile.ftp,
-    profile.tier,
     {
       pause: () => togglePause(),
       skip: () => skip(),
@@ -90,7 +89,6 @@ export function runDrill(
       intensity: (d) => bump(d),
       mode: (k) => setMode(k),
       nudge: (d) => setMode(mode.kind, stepMode(mode, d)),
-      tier: (t) => !plan.test && ((profile.tier = t), saveProfile(profile)),
     },
     profile.maxHr,
   )

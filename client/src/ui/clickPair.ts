@@ -1,9 +1,10 @@
 import { BleClick, clickSource, onClickChange, setClick } from '../trainer/zwiftClick'
 import { h } from './dom'
 import { toast } from './toast'
+import { noBt } from './trainer'
 
 async function connectClick() {
-  if (!navigator.bluetooth) return toast('Web Bluetooth needs Chrome or Edge over HTTPS.', 'bad')
+  if (!navigator.bluetooth) return noBt()
   try {
     const c = new BleClick()
     await c.connect()
@@ -32,11 +33,7 @@ export function clickSection() {
             h('b', {}, c.name),
             h('span', { class: 'num' }, ok ? 'connected' : 'reconnecting…'),
           )
-        : h(
-            'p',
-            {},
-            'Pair a Zwift Click to shift virtual gears in free ride and Slope mode, change intensity in ERG mode and step the level in Resistance mode. Press a button on the Click so it shows up. Click v2: pair the left puck (up and right shift up; down, left and the minus button shift down). The right puck only works on days it has been unlocked in the Zwift app.',
-          ),
+        : h('p', {}, 'Press a button on the Click to wake it. Click v2: pair the left puck.'),
       h(
         'div',
         { class: 'row' },

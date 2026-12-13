@@ -6,19 +6,20 @@ import { UNIT } from './units'
 
 const km = (m: number) => UNIT.dist(m)
 const lapsText = (n: number) => (n > 1 ? ` · ${n} laps` : '')
-/** The last two are games that have gone: an old summary still names them. */
+/** The last is a game that has gone: an old summary still names it. */
 const GAME_NAME: Record<string, string> = {
   ride: 'social ride',
   race: 'race',
+  points: 'points race',
   crit: 'crit',
   handicap: 'handicap race',
-  points: 'points race',
   chaingang: 'chaingang',
 }
 
 /** The crew table for a road ride: place, time (or how far they got), average power, W/kg and watts saved drafting. */
 export function roadTable(g: RoadSummary, myId = '', faces = false) {
-  const head = ['', 'Rider', 'Time', 'Avg power', 'W/kg', 'Draft saved']
+  const pts = g.game === 'points'
+  const head = ['', 'Rider', ...(pts ? ['Points'] : []), 'Time', 'Avg power', 'W/kg', 'Draft saved']
   return h(
     'table',
     { class: 'road-table' },
@@ -36,6 +37,7 @@ export function roadTable(g: RoadSummary, myId = '', faces = false) {
           r.bot ? ' 🤖' : '',
           r.prime ? ' ★' : '',
         ),
+        pts ? h('td', {}, h('b', {}, String(r.pts ?? 0))) : '',
         h(
           'td',
           {},
@@ -64,16 +66,19 @@ export function podium(g: RoadSummary, myId = '') {
       avatar(r.name),
       h('b', {}, r.name),
       h('small', {}, clock(r.time!)),
-      h('div', { class: 'block' }, String(r.place)),
+      h('div', { class: 'block' }, h('span', {}, String(r.place))),
     )
   return h('div', { class: 'podium' }, ...[top[1], top[0], top[2]].filter(Boolean).map(step))
 }
 
-/** The prime winner's own line, the hero of a crit whatever the finish. */
+/** The points or prime winner's own line, the hero of a crit whatever the finish. */
 function award(g: RoadSummary, myId: string) {
-  const r = g.award?.kind === 'prime' && g.riders.find((x) => x.id === g.award!.id)
+  const r = g.award && g.riders.find((x) => x.id === g.award!.id)
   if (!r) return ''
-  return h('p', { class: 'race-award' }, `★ ${r.id === myId ? 'You' : r.name} won the prime`)
+  const who = r.id === myId ? 'You' : r.name
+  const what =
+    g.award!.kind === 'prime' ? `★ ${who} won the prime` : `🏅 ${who} won on points (${r.pts})`
+  return h('p', { class: 'race-award' }, what)
 }
 
 /** Group-ride extras for the results screen. */

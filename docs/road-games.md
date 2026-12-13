@@ -1,7 +1,9 @@
 # Road games
 
 The road layer is the group free ride with the rules taken out. The server owns everyone's position on a route;
-a game is a small rule set on top. The races are built (`modes/race.py`); this is how to add another.
+a game is a small rule set on top. The races are built (`modes/race.py`: race, points, crit, handicap); this is how to add another.
+Riders reach a race from the home screen's Race card (`CFG.road.race`: a group-ride room on Nundah with Race picked
+and bots on the line) or by picking a game in any group-ride lobby.
 
 ## The layers
 
@@ -19,8 +21,8 @@ a game is a small rule set on top. The races are built (`modes/race.py`); this i
   scales `band` by FTP; kart lanes pick `lane` from the rider's input.
 - `after(sim, dt)`: each tick after the riders have moved. Scoring, eliminations, item boxes. Returns `fx`
   (`{k, id, text}`) for the clients to toast or animate.
-- `state(sim)`: anything the clients need each tick, sent as the tick's `game` field (the lap, a crit's prime,
-  time gaps between teams).
+- `state(sim)`: anything the clients need each tick, sent as the tick's `game` field (the lap, points, a crit's
+  prime, time gaps between teams).
 - `over(sim)`: when the ride ends (fourth rider home, last rider eliminated).
 - `results(sim)`: the rows of the results screen, in order.
 

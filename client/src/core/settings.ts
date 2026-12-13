@@ -13,8 +13,6 @@ export interface Settings {
   hudScale: number
   /** Colour-blind-friendly zone and gradient colours. */
   colourBlind: boolean
-  /** Spoken commentary during bus rides. */
-  announcer: boolean
   /** Zombie Bus: false rides without ERG (a gradient you set yourself); targets are then only scored. */
   busErg: boolean
   /** Dry remarks during free rides. */
@@ -29,15 +27,13 @@ export interface Settings {
   wind: 'off' | 'breeze' | 'blowy'
   /** Free ride: a steady camera with no shake, lean, tuck or widening view. */
   calmCamera: boolean
-  /** Free ride: freehub, wind, tyres, gear clunks and the sounds of the place. */
-  rideSounds: boolean
   /** Speed, distance, climb and weight as shown; everything is stored in metric. */
   units: Units
   /** Free ride: how far back the camera sits. */
   camDist: 'near' | 'standard' | 'far'
   /** Less motion: no camera shake, flourishes, flyover or confetti. Auto follows the device's own setting. */
   reducedMotion: 'auto' | 'on' | 'off'
-  /** Sound mix, 0..1 each, under the master volume: the bike, the place and the voice. */
+  /** Sound mix, 0..1 each (0 is off), under the master volume: the free-ride bike, the place and the announcer. */
   mixRide: number
   mixAmbience: number
   mixVoice: number
@@ -59,7 +55,6 @@ const DEFAULTS: Settings = {
   gfx: 'auto',
   hudScale: 0,
   colourBlind: false,
-  announcer: true,
   busErg: true,
   quips: true,
   freeRideView: '3d',
@@ -67,7 +62,6 @@ const DEFAULTS: Settings = {
   sky: 'clock',
   wind: 'off',
   calmCamera: false,
-  rideSounds: true,
   units: 'metric',
   camDist: 'standard',
   reducedMotion: 'auto',
@@ -95,10 +89,13 @@ function read(): Partial<Settings> {
  * Old saved settings brought up to date. Low power left the Graphics picker: a rider who had pinned it gets Potato,
  * the lowest level they can pick. Shift strength went back to a 100% default: every save used to write the whole
  * settings, so settings saved before `version` 2 holding exactly the old 150% default are taken as never changed
- * and get the new default; any other value is the rider's own and stays.
+ * and get the new default; any other value is the rider's own and stays. The Announcer and Free ride sounds switches
+ * became the Voice, Ride sounds and Ambience sliders at 0.
  */
 export function migrate(saved: Partial<Settings>): Partial<Settings> {
-  const s = { ...saved }
+  const { announcer, rideSounds, ...s } = saved as Partial<Settings> & Record<string, unknown>
+  if (announcer === false) s.mixVoice = 0
+  if (rideSounds === false) s.mixRide = s.mixAmbience = 0
   if ((s.gfx as string) === 'lowpower') s.gfx = 'potato'
   if (!s.version && Math.abs((s.shiftStrength ?? 0) - 1.5) < 1e-6) delete s.shiftStrength
   return s

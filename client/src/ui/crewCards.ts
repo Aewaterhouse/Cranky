@@ -45,12 +45,17 @@ function fill(el: HTMLElement, r: CardRider, me: boolean) {
   el.replaceChildren(
     ...block('Now', now),
     ...block('This ride', ride),
-    ...(hint ? [h('p', { class: 'cc-hint' }, 'Add your weight in Rider → Settings')] : []),
+    ...(hint ? [h('p', { class: 'cc-hint' }, 'Add your weight in Rider → Profile')] : []),
   )
 }
 
-const short = (n: string) =>
-  n.length > CFG.hud.cards.nameChars ? `${n.slice(0, CFG.hud.cards.nameChars - 1)}…` : n
+/** A long name loses whole words from the end ("Mountain Goat"), and is cut only when one word is too long. */
+const short = (n: string) => {
+  const max = CFG.hud.cards.nameChars
+  if (n.length <= max) return n
+  const space = n.lastIndexOf(' ', max)
+  return space > 0 ? n.slice(0, space) : `${n.slice(0, max - 1)}…`
+}
 
 /**
  * The crew as a narrow column of cards down the right edge: name and tier, 3 s watts and share, heart rate,

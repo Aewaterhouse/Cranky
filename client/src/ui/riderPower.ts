@@ -1,7 +1,7 @@
 import { CFG } from '../config'
 import { api } from '../core/api'
 import { crownLine, mateLine, type CrewRider } from '../core/crewCurve'
-import { type Profile } from '../core/curve'
+import { nonRising, type Profile } from '../core/curve'
 import {
   curveLines,
   fmtDur,
@@ -161,11 +161,7 @@ export function curveChart(p: Profile, mates: CrewRider[] = []) {
         l.label,
       ),
     ),
-    h(
-      'small',
-      { style: 'display:block' },
-      'Solid is a real effort, faint and hollow is estimated from FTP.',
-    ),
+    h('small', { style: 'display:block' }, 'Faint: estimated from FTP.'),
   )
   const chips = h(
     'div',
@@ -197,9 +193,7 @@ export function curveChart(p: Profile, mates: CrewRider[] = []) {
       h(
         'span',
         { class: 'dim' },
-        p.weightKg
-          ? 'Hover or tap the chart for details.'
-          : 'Add your weight in Settings for W/kg.',
+        p.weightKg ? 'Hover or tap the chart for details.' : 'Add your weight in Profile for W/kg.',
       ),
       unit,
     ),
@@ -215,7 +209,8 @@ export function powerTab(p: Profile) {
   const board = h('div', {})
   const crown = h('p', { class: 'crown-line' })
   api<CrewRider[]>('/api/crew/curves')
-    .then((all) => {
+    .then((raw) => {
+      const all = raw.map((m) => ({ ...m, best: nonRising(m.best) }))
       crown.textContent = crownLine(all, p.id)
       const mates = all.filter((m) => m.id !== p.id && Object.keys(m.best).length)
       if (mates.length) chart.replaceChildren(curveChart(p, mates))
@@ -239,37 +234,40 @@ export function powerTab(p: Profile) {
     crown,
     h('section', { class: 'panel' }, h('h2', { class: 'label' }, 'Power curve'), chart),
     board,
-    h(
-      'section',
-      { class: 'panel' },
-      h('h2', { class: 'label' }, 'Best efforts'),
-      h(
-        'table',
-        { class: 'curve' },
-        h(
-          'thead',
-          {},
+    // Before any ride every cell is a dash: no table until there is something in it.
+    !all.pts.some((q) => q.real)
+      ? ''
+      : h(
+          'section',
+          { class: 'panel' },
+          h('h2', { class: 'label' }, 'Best efforts'),
           h(
-            'tr',
-            {},
-            ...['Best', 'All time', 'Last 90 days', 'Last ride'].map((x) => h('th', {}, x)),
-          ),
-        ),
-        h(
-          'tbody',
-          {},
-          ...CFG.curveLabels.map((d) =>
+            'table',
+            { class: 'curve' },
             h(
-              'tr',
+              'thead',
               {},
-              h('th', {}, fmtDur(d)),
-              cell(all.pts.find((q) => q.d === d)),
-              cell(d90.pts.find((q) => q.d === d)),
-              cell(last.pts.find((q) => q.d === d)),
+              h(
+                'tr',
+                {},
+                ...['Best', 'All time', 'Last 90 days', 'Last ride'].map((x) => h('th', {}, x)),
+              ),
+            ),
+            h(
+              'tbody',
+              {},
+              ...CFG.curveLabels.map((d) =>
+                h(
+                  'tr',
+                  {},
+                  h('th', {}, fmtDur(d)),
+                  cell(all.pts.find((q) => q.d === d)),
+                  cell(d90.pts.find((q) => q.d === d)),
+                  cell(last.pts.find((q) => q.d === d)),
+                ),
+              ),
             ),
           ),
         ),
-      ),
-    ),
   )
 }

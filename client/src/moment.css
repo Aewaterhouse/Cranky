@@ -108,8 +108,21 @@
 .podium .p1 .block {
   height: 84px;
   background: var(--hazard);
-  color: var(--acc-ink);
-  text-shadow: 0 0 6px var(--acc);
+}
+/* The place on a solid badge, readable on the striped winner's block too */
+.podium .block span {
+  display: grid;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  background: var(--bg);
+  font-size: 1.2rem;
+}
+.podium .p1 .block span {
+  background: var(--acc-ink);
+  color: var(--acc);
+  border: 2px solid var(--acc);
 }
 .podium .p2 .block {
   height: 58px;
@@ -121,7 +134,7 @@
   color: var(--acc);
 }
 
-/* A crit's prime winner, under the podium */
+/* A race's points or prime winner, under the podium */
 .race-award {
   margin: 0 0 12px;
   padding: 8px 12px;

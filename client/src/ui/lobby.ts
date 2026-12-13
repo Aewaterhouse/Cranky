@@ -1,7 +1,7 @@
-import { keyHint } from '../core/keys'
 import { CFG } from '../config'
 import type { Profile } from '../core/curve'
-import type { Difficulty, Lobby, TrainerMode } from '../net/protocol'
+import type { Difficulty, Game, Lobby, TrainerMode } from '../net/protocol'
+import { FIRST_VIDEO, videoSource } from '../core/watchSync'
 import { GAMES } from '../modes/crew/games'
 import { campaignRow } from './campaignRow'
 import { seat } from './lobbySeat'
@@ -18,7 +18,7 @@ const SEATS = 6
 export interface LobbyCtx {
   profile: () => Profile
   status: HTMLElement
-  setup(plan: string, minutes: number): void
+  setup(plan: string): void
   tier(t: Tier): void
   /** This rider's trainer mode: ERG, or virtual gears with ERG off. */
   erg(on: boolean): void
@@ -26,6 +26,8 @@ export interface LobbyCtx {
   trainers(mode: TrainerMode): void
   bots(n: number): void
   difficulty(level: Difficulty): void
+  /** Host: Zombie Bus or Watch Party. */
+  game(game: Game): void
   start(): void
   /** Host: this bus ride is the crew's next campaign leg. */
   campaign(on: boolean): void
@@ -62,8 +64,6 @@ export function lobbyView(c: LobbyCtx) {
     settings.busErg ? 'erg' : 'gears',
     (v) => c.erg(v === 'erg'),
   )
-  const ERG_WHAT = `ERG holds your target for you. Gears: ERG off, you shift to hold it (${keyHint('gearUp')} harder, ${keyHint('gearDown')} easier, or a Zwift Click).`
-  const ergNote = h('p', { class: 'dim' }, ERG_WHAT)
   const TRAINERS: [TrainerMode, string][] = [
     ['choose', 'Each rider'],
     ['erg', 'All ERG'],
@@ -90,12 +90,6 @@ export function lobbyView(c: LobbyCtx) {
     botMore,
   )
   let bots = 0
-  const DIFF_WHAT: Record<Difficulty, string> = {
-    easy: 'A gentle chase. Ride the plan and you will make it.',
-    normal: 'The horde keeps coming. A good crew limps home.',
-    hard: 'Doomed unless the crew earns air strikes and gunships with clean riding.',
-    nightmare: 'You will not make it. Make them work for it.',
-  }
   const DIFF: [Difficulty, string][] = [
     ['easy', 'Easy'],
     ['normal', 'Normal'],
@@ -104,29 +98,31 @@ export function lobbyView(c: LobbyCtx) {
   ]
   const diffSeg = seg(DIFF, 'normal', (v) => c.difficulty(v), 'diff')
   const diffNote = h('span', { class: 'dim' })
-  const diffWhat = h('span', { class: 'dim diff-what' })
-  const diffRow = h(
-    'div',
-    { class: 'bot-row' },
-    h('span', {}, '💀 Horde'),
-    diffSeg,
-    diffNote,
-    diffWhat,
-  )
+  const diffRow = h('div', { class: 'bot-row' }, h('span', {}, '💀 Horde'), diffSeg, diffNote)
   const mutRow = h('div', { class: 'bot-row mut-row' })
   const camp = campaignRow(c.campaign)
-  const info = GAMES.bus
-  const gameRow = h(
+  let info = GAMES.bus
+  const gameRow = h('div', { class: 'game-cards' })
+  // Watch Party: a link pasted here goes on as the countdown starts.
+  const firstNote = h('span', { class: 'dim' })
+  const firstIn = h('input', {
+    placeholder: 'Paste a YouTube link',
+    value: sessionStorage.getItem(FIRST_VIDEO) ?? '',
+    oninput: () => {
+      const v = videoSource(firstIn.value)
+      if (v) sessionStorage.setItem(FIRST_VIDEO, v)
+      else sessionStorage.removeItem(FIRST_VIDEO)
+      firstNote.textContent = !firstIn.value ? '' : v ? '✓' : 'Not a video link'
+    },
+  }) as HTMLInputElement
+  const firstRow = h(
     'div',
-    { class: 'game-cards' },
-    h(
-      'button',
-      { class: 'game-card on', disabled: true },
-      h('span', { class: 'gc-icon' }, info.icon),
-      h('b', {}, info.name),
-      h('small', {}, info.blurb),
-    ),
+    { class: 'bot-row first-video' },
+    h('span', {}, '📺 First video'),
+    firstIn,
+    firstNote,
   )
+  let pickerGame = ''
   const startSlot = h('div', { class: 'start-slot' })
   const pickerBox = h('section', { class: 'panel', hidden: true })
   let picker: ReturnType<typeof planPicker> | null = null
@@ -139,6 +135,26 @@ export function lobbyView(c: LobbyCtx) {
     const mine = l.riders.find((r) => r.id === me.id)
     const tier = mine?.tier ?? me.tier
     const driver = l.riders.find((r) => r.id === l.host)?.name ?? 'the driver'
+    const game = l.game ?? 'bus'
+    info = GAMES[game]
+    gameRow.replaceChildren(
+      ...(isHost ? (Object.keys(GAMES) as Game[]) : [game]).map((g) =>
+        h(
+          'button',
+          {
+            class: `game-card${g === game ? ' on' : ''}`,
+            disabled: !isHost,
+            onclick: () => c.game(g),
+          },
+          h('span', { class: 'gc-icon' }, GAMES[g].icon),
+          h('b', {}, GAMES[g].name),
+        ),
+      ),
+    )
+    diffRow.hidden = game === 'watch'
+    firstRow.hidden = game !== 'watch'
+    title.textContent = `${info.name} lobby`
+    roof.textContent = info.name.toUpperCase()
 
     bots = l.riders.filter((r) => r.bot).length
     botN.textContent = String(bots)
@@ -148,10 +164,6 @@ export function lobbyView(c: LobbyCtx) {
     trainSeg.hidden = !isHost
     trainNote.textContent = isHost ? '' : TRAINERS.find(([t]) => t === trainers)![1]
     ergSeg.hidden = trainers !== 'choose'
-    ergNote.textContent =
-      trainers === 'choose'
-        ? ERG_WHAT
-        : `${driver} has everyone on ${trainers === 'erg' ? 'ERG' : 'gears (ERG off, you shift)'} this ride.`
     diffSeg.set(l.difficulty)
     mutRow.hidden = !l.mutator
     camp.update(l, isHost)
@@ -163,11 +175,15 @@ export function lobbyView(c: LobbyCtx) {
       )
     diffSeg.hidden = !isHost
     diffNote.textContent = isHost ? '' : DIFF.find(([d]) => d === l.difficulty)![1]
-    diffWhat.textContent = DIFF_WHAT[l.difficulty]
     botLess.disabled = bots === 0
     botMore.disabled = l.riders.length >= SEATS
     seats.replaceChildren(
-      ...Array.from({ length: SEATS }, (_, i) => seat(me.id, l.riders[i], l.host)),
+      ...l.riders.map((r) => seat(me.id, r, l.host)),
+      h(
+        'div',
+        { class: 'seat-slots' },
+        ...Array.from({ length: SEATS - l.riders.length }, () => seat(me.id)),
+      ),
     )
     link = `${location.origin}/?join=${l.code}`
     if (code.dataset.code !== l.code) {
@@ -177,35 +193,37 @@ export function lobbyView(c: LobbyCtx) {
     tierSeg.set(tier)
     tierNote.textContent = `${mainWatts(l.plan, tier, me.ftp)} on the big block at ${me.ftp} W FTP.`
 
-    const key = `${l.plan.id}|${l.minutes}|${l.plan.blocks.length}|${tier}|${isHost}`
+    const key = `${l.plan.id}|${l.plan.blocks.length}|${tier}|${isHost}|${game}`
     if (key !== runKey) {
       runKey = key
       run.replaceChildren(
-        h('h2', { class: 'label' }, 'The run'),
+        h('h2', { class: 'label' }, game === 'bus' ? 'The run' : 'Workout'),
         h(
           'div',
           { class: 'run-top' },
           h('h3', {}, l.plan.name),
           h('span', { class: 'dur-big' }, minsLabel(l.plan.blocks)),
         ),
-        h('div', { class: 'tags' }, ...tagEls(l.plan)),
+        h('div', { class: 'tags' }, ...tagEls(l.plan, { bus: game === 'bus' })),
         planGraph(l.plan.blocks, tier),
         h('p', { class: 'dim' }, l.plan.desc ?? ''),
-        isHost ? '' : h('p', { class: 'dim' }, `${driver} picks the run. It updates here live.`),
       )
     }
 
     pickerBox.hidden = !isHost
     if (isHost) {
-      if (!picker) {
+      if (!picker || pickerGame !== game) {
+        pickerGame = game
         picker = planPicker({
           plan: l.plan.id,
-          minutes: l.minutes,
-          first: 'bus',
+          game,
           onChange: c.setup,
         })
-        pickerBox.replaceChildren(h('h2', { class: 'label' }, 'Choose the run'), picker)
-      } else picker.set(l.plan.id, l.minutes)
+        pickerBox.replaceChildren(
+          h('h2', { class: 'label' }, game === 'bus' ? 'Choose the run' : 'Choose the workout'),
+          picker,
+        )
+      } else picker.set(l.plan.id)
     }
 
     const guests = l.riders.filter((r) => r.id !== l.host)
@@ -241,7 +259,6 @@ export function lobbyView(c: LobbyCtx) {
     tierSeg,
     tierNote,
     ergSeg,
-    ergNote,
   )
   const el = h(
     'div',
@@ -274,6 +291,7 @@ export function lobbyView(c: LobbyCtx) {
           seats,
           botRow,
           gameRow,
+          firstRow,
           diffRow,
           trainRow,
           mutRow,

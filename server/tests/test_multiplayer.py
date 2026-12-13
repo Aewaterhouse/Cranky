@@ -12,7 +12,7 @@ import uvicorn
 import websockets
 
 from zombie_bus_server import app as app_mod
-from zombie_bus_server.plan import generate
+from zombie_bus_server.plan import expand
 
 PLAN = {
     "id": "test-5",
@@ -105,7 +105,7 @@ def test_four_riders_five_minutes(server):
         app_mod.store.add_user(f"Bot{n}", "pw")
         TOKENS[n] = client.post("/api/login", json={"name": f"bot{n}", "password": "PW"}).json()["token"]
     code = client.post("/api/rooms", headers={"Authorization": f"Bearer {TOKENS[0]}"}).json()["code"]
-    app_mod.rooms[code].plan = generate(PLAN, 0)
+    app_mod.rooms[code].plan = expand(PLAN)
     results: dict = {}
 
     async def main():

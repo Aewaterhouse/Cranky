@@ -16,10 +16,9 @@ import { ghostPick } from './ghostPick'
 import { openLeaderboards } from './leaderboards'
 import type { HomeActions } from './home'
 import { toast } from './toast'
-import { routePicker } from './routePicker'
+import { offlineTag, routePicker } from './routePicker'
 import { needTrainer } from './trainer'
 import { UNIT } from './units'
-import { weekCard } from './weekCard'
 import '../passport.css'
 
 const km = (m: number) => UNIT.dist(m, m < 10000 ? 1 : 0)
@@ -90,7 +89,7 @@ export function freeRideSetup(
       h('button', { class: 'ghost', title: 'One lap fewer', onclick: step(-1) }, '−'),
       h('b', {}, `${laps} ${laps === 1 ? 'lap' : 'laps'}`),
       h('button', { class: 'ghost', title: 'One lap more', onclick: step(1) }, '+'),
-      h('span', { class: 'dim' }, `${km(r.distance * laps)} · end the ride whenever you like`),
+      h('span', { class: 'dim' }, km(r.distance * laps)),
     )
   }
   const go = h(
@@ -109,26 +108,9 @@ export function freeRideSetup(
     'button',
     {
       class: 'go',
-      title: 'Ride this route with the crew: make a room, share the code, add bots',
       onclick: needTrainer(() => sel && act.groupRide(sel.id, sel.loop ? laps : 1)),
     },
     'Group ride',
-  )
-  const codeIn = h('input', { maxlength: 4, placeholder: 'CODE', 'aria-label': 'Ride code' })
-  const joinForm = h(
-    'form',
-    {
-      class: 'by-code',
-      onsubmit: (e: Event) => {
-        e.preventDefault()
-        const code = codeIn.value.trim().toUpperCase()
-        if (code.length === 4) needTrainer(() => act.join(code))()
-        else toast('A ride code is four letters')
-      },
-    },
-    h('span', {}, 'Have a ride code?'),
-    codeIn,
-    h('button', { class: 'ghost' }, 'Join'),
   )
   const paint = () => {
     const mine = myRoutes()
@@ -145,9 +127,13 @@ export function freeRideSetup(
               () => (removeMyRoute(r.id), r.id === sel?.id && (sel = undefined), paint()),
             ),
           )
-        : [h('p', { class: 'dim' }, 'No routes yet. Import a GPX file to start.')]),
+        : []),
     )
-    startLabel.replaceChildren(sel ? h('b', {}, sel.name) : 'Pick a route')
+    const card = ROUTE_INDEX.find((r) => r.id === sel?.id)
+    startLabel.replaceChildren(
+      sel ? h('b', {}, sel.name) : 'Pick a route',
+      card ? offlineTag(card, paint) : '',
+    )
     ghosts.set(sel)
     lapsBox.hidden = !sel?.loop
     if (sel?.loop) lapsFor(sel)
@@ -182,26 +168,20 @@ export function freeRideSetup(
     h('button', { class: 'back', onclick: back }, '← Back'),
     h('h1', {}, 'Free ride'),
     h(
-      'p',
-      { class: 'lede' },
-      'No ERG. Your power moves you along a real route and the trainer follows the gradient.',
-    ),
-    h(
       'section',
       { class: 'panel' },
-      h('h2', { class: 'label' }, 'Routes'),
       h(
-        'button',
-        {
-          class: 'lb-open',
-          title: 'Crew times on every segment of the picked route',
-          onclick: () => openLeaderboards(p.id, sel?.id),
-        },
-        '🏆 Leaderboards',
+        'div',
+        { class: 'routes-head' },
+        h('h2', { class: 'label' }, 'Routes'),
+        h(
+          'button',
+          { class: 'ghost lb-open', onclick: () => openLeaderboards(p.id, sel?.id) },
+          '🏆 Leaderboards',
+        ),
       ),
       lib.el,
     ),
-    weekCard(p, pickBundled),
     h(
       'section',
       { class: 'panel' },
@@ -216,17 +196,6 @@ export function freeRideSetup(
       'Route data © OpenStreetMap contributors (ODbL); elevation from NASA SRTM',
     ),
     packCredits(),
-    h(
-      'section',
-      { class: 'panel' },
-      h('h2', { class: 'label' }, 'Ride together'),
-      h(
-        'p',
-        { class: 'dim' },
-        'Pick a bundled route and press Group ride to make a room, or join a mate with their code.',
-      ),
-      joinForm,
-    ),
     h('div', { class: 'startbar' }, startLabel, lapsBox, ghosts.el, group, go),
   )
 }

@@ -16,8 +16,35 @@ TIME_SCALE = float(os.environ.get("ZB_TIME_SCALE", "1"))
 COUNTDOWN_S = 5
 MAX_RIDERS = 6
 TARGET_CAP = 1.5  # no target or band edge is ever over this share of FTP
+# The power curve's durations (s), as the client's curveDurations; stored rides are re-measured at these.
+CURVE_DURATIONS = (
+    1,
+    2,
+    3,
+    5,
+    8,
+    10,
+    15,
+    20,
+    30,
+    45,
+    60,
+    90,
+    120,
+    180,
+    240,
+    300,
+    420,
+    600,
+    900,
+    1200,
+    1800,
+    2400,
+    3600,
+)
 ACT_LIMIT = (8, 4.0)  # a rider's game inputs (`act`): at most this many in this many seconds
 ROOM_IDLE_S = 600
+PRESENCE_TTL_S = 40  # a rider drops off "Riding now" this long after their last heartbeat
 DISCORD_WEBHOOK = os.environ.get("ZB_DISCORD_WEBHOOK", "")
 BACKUP_DIR = Path(os.environ.get("ZB_BACKUPS", DB_PATH.parent / "backups"))
 BACKUP_EVERY_S = 24 * 3600  # a backup older than this is replaced at startup
@@ -44,6 +71,14 @@ STRAVA_PIE_KJ = 420  # a meat pie's worth of kJ at the pedals, for the silly lin
 STRAVA_LIST_MAX = 4  # items per group of a Strava description before "+ N more" (a game result: twice)
 STRAVA_TEXT_MAX = 1500  # characters a description aims to stay under; groups are cut tighter until it does
 STRAVA_RATE_MARGIN = 10  # stop calling Strava this many requests short of either rate limit
+INTERVALS_API = "https://intervals.icu/api/v1"
+INTERVALS_TIMEOUT_S = 60  # an upload is processed while we wait
+INTERVALS_RETRY_S = 60  # first wait after a failed upload; it doubles each time
+INTERVALS_RETRY_MAX_S = 3600
+INTERVALS_TRIES = 8  # failed tries before a ride shows Retry in History
+INTERVALS_PLAN_CACHE_S = 300  # a rider's planned workouts are fetched again after this
+INTERVALS_PLAN_DAYS = 3  # planned workouts from yesterday to this many days ahead (the device picks today)
+INTERVALS_PLAN_MAX = 6  # most workout files downloaded per fetch
 ROOM_RESUME_MAX_AGE_S = 900  # a snapshot older than this is dropped at startup
 SNAPSHOT_S = 5  # real seconds between snapshots of a running room
 STALE_DATA_S = 3.0  # real seconds without data before a rider reads as zero power
@@ -353,6 +388,10 @@ ROAD_LANES = (-2.3, -1.1)  # two abreast, in metres right of the centre line (we
 ROAD_LATE_GAP_M = 5.0  # a late joiner starts this far behind the last rider still moving
 ROAD_FINISH_GRACE_S = 600  # the ride ends this long after the first rider finishes, whoever is still out
 ROAD_ABANDON_S = 600  # or after this many ride seconds with no human connected
+ROAD_SEAT_HOLD_S = 300  # a rider who drops out still counts as in the ride this long (the end waits for them)
+ROAD_BLIP_S = (
+    15.0  # real seconds a dropped rider keeps their last 3 s power on the road (a Wi-Fi blip), then coasts
+)
 ROAD_STOPPED_MS = 0.5  # slower than this reads as stopped
 # Road bots: (name, personality, kg, fitness, one-liner). Their FTP is the humans' median W/kg times their own
 # weight and fitness, so they ride with the people in the room. ROAD_BOT_X is the fraction of that FTP each
@@ -379,6 +418,9 @@ ROAD_BOT_X = {
 # long after the first rider home.
 RACE_GRACE_S = 180
 RACE_PODIUM = 3
+POINTS = (5, 3, 2, 1)  # points race: the first four across each lap's line
+POINTS_LAST_X = 2  # the last lap's sprint is worth this many times as much
+POINTS_WARN_M = 400  # the bell and banner go this far before each sprint line
 CRIT_PRIME_AT = (0.4, 0.6)  # a crit's prime is the line at the end of a random lap in this share of the laps
 # Segment efforts (free ride): the longest time and trace accepted, efforts per post, rows per leaderboard.
 EFFORT_MAX_S = 24 * 3600
@@ -392,3 +434,13 @@ TITLES = {
     "Fell Off King": "👑 Fell Off King",
     "Roadblock MVP": "🔨 Roadblock MVP",
 }
+
+CREW_GAMES = ("bus", "watch")  # the crew games a lobby can pick (`session.MODES`)
+# A game's workout when the host switches to it from a plan made for the other: a bus run, or a steady ride.
+GAME_PLAN = {"bus": "bus-crew-45", "watch": "z2-45"}
+# Watch Party: queue length, the biggest remote jump (s), a pretend speed for the results' distance (m/s)
+# and the reactions anyone can float over the video.
+WATCH_QUEUE_MAX = 20
+WATCH_SEEK_MAX = 600
+WATCH_SPEED = 8.0
+WATCH_EMOJI = ("😂", "🔥", "😱", "👏", "🥵", "💀")

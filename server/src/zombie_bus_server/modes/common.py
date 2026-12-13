@@ -15,9 +15,23 @@ if TYPE_CHECKING:
 class CrewGame:
     """What a bus room asks of its game beyond what the bus's own parts define."""
 
+    early_acts = False  # True: riders' input counts during the countdown too
+
     def event(self, room: Room, i: int) -> str:
         """The tick's `ev` for block `i`."""
         return event_for(room.plan["blocks"], i)
+
+    def ask(self, room: Room, r: Rider) -> dict | None:
+        """The game's question to this rider right now, or None."""
+        return None
+
+    def holds(self, room: Room) -> bool:
+        """True stops the room's clock: the workout waits (a watch party paused by its driver)."""
+        return False
+
+    def game(self, room: Room) -> dict | None:
+        """The tick's `game` field: whatever this game's HUD needs beyond the bus."""
+        return None
 
 
 def tally(active: Iterable[Rider], dt: float) -> None:

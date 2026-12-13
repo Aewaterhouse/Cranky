@@ -4,8 +4,9 @@ import { SFX } from '../../ui/audio'
 import type { Profile } from '../../core/curve'
 import { withLaps } from '../../core/route'
 import { loadRoute } from '../../core/routeLibrary'
-import { forgetBus, rememberBus } from '../../core/snapshot'
-import type { RoadLobby, RoadMsg } from '../../net/protocol'
+import { forgetBus, rememberBus, roadKey } from '../../core/snapshot'
+import { CFG } from '../../config'
+import type { RoadGame, RoadLobby, RoadMsg } from '../../net/protocol'
 import { WsClient } from '../../net/wsClient'
 import { h, show } from '../../ui/dom'
 import { roadLobbyView } from '../../ui/roadLobby'
@@ -20,6 +21,8 @@ import { RoadLink } from './roadLink'
 export interface GroupSetup {
   route: string
   laps: number
+  /** A race from the home screen's Race card: that game, with bots on the line. */
+  game?: RoadGame
 }
 
 /**
@@ -58,6 +61,7 @@ export async function groupRide(
   const status = h('span', { class: 'dim' }, 'connecting…')
   net.onStatus = (up) => (status.textContent = up ? '' : 'reconnecting…')
   net.onOpen = () => {
+    rememberBus(profile.id, room)
     net.send({
       t: 'join',
       name: profile.name,
@@ -66,7 +70,11 @@ export async function groupRide(
       look: profile.look,
       sim: usesSim(trainer),
     })
-    if (pending) net.send({ t: 'road', ...pending, style: 'social' })
+    if (pending) {
+      const race = !!pending.game && pending.game !== 'ride'
+      net.send({ t: 'road', ...pending, style: race ? 'race' : 'social' })
+      if (race) net.send({ t: 'bots', n: CFG.road.race.bots })
+    }
     pending = null
   }
   const leave = (p: Profile = profile) => {
@@ -91,6 +99,7 @@ export async function groupRide(
   const afterResults = (p: Profile) => {
     profile = p
     ride = undefined
+    net.watchMs = 0
     if (!inResults) return leave(p)
     inResults = false
     if (lobby) renderLobby(lobby)
@@ -102,7 +111,17 @@ export async function groupRide(
       const lap = await loadRoute(l.route)
       // My own best on the route rides along; nobody else sees it.
       const pr = myGhost(profile.id, lap)
-      ride = runFreeRide(withLaps(lap, l.laps), profile, trainer, afterResults, link, pr && [pr])
+      const snap = roadKey(profile.id, room)
+      ride = runFreeRide(
+        withLaps(lap, l.laps),
+        profile,
+        trainer,
+        afterResults,
+        link,
+        pr && [pr],
+        snap,
+      )
+      net.watchMs = CFG.net.watchMs
     } catch (e) {
       toast(`Could not load the route: ${(e as Error).message}`, 'bad')
       leave()
@@ -127,7 +146,11 @@ export async function groupRide(
       void ride.end(m.summary)
     } else if (m.t === 'error') {
       toast(m.msg, 'bad')
-      if (/No bus|full/.test(m.msg)) leave()
+      if (!/No bus|full/.test(m.msg)) return
+      // The room has gone mid-ride (a server restart that could not bring it back): keep my ride.
+      net.close()
+      if (ride) void ride.end()
+      else leave()
     }
   }
 }

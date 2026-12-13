@@ -1,12 +1,13 @@
+import { api } from '../core/api'
 import { ZONE_NAMES } from '../core/riderMetrics'
-import type { Profile } from '../core/curve'
+import { dateStr } from './historyDetail'
+import type { RideRow } from './historyList'
 import { h } from './dom'
 import { ZONE_COLOURS } from './planGraph'
 
 export function zoneBar(zones: number[]) {
   const total = zones.reduce((a, b) => a + b, 0)
-  if (!total)
-    return h('p', { class: 'dim' }, 'Ride a bit and your time in each zone shows up here.')
+  if (!total) return h('p', { class: 'dim' }, 'No rides yet.')
   return h(
     'div',
     { class: 'zones' },
@@ -37,39 +38,42 @@ export function zoneBar(zones: number[]) {
   )
 }
 
-const best = (r: Profile['rides'][number], d: number) => (r.best[d] ? `${r.best[d]} W` : '–')
-
-export function history(p: Profile) {
-  const rides = p.rides.slice(-12).reverse()
-  if (!rides.length) return h('p', { class: 'dim' }, 'No rides yet. Your first one lands here.')
-  return h(
-    'div',
-    { class: 'hist' },
-    h(
-      'div',
-      { class: 'hrow head' },
-      h('span', {}, 'Date'),
-      h('span', {}, 'Time'),
-      h('span', {}, 'kJ'),
-      h('span', {}, '5 s'),
-      h('span', {}, '1 min'),
-      h('span', {}, '20 min'),
-    ),
-    ...rides.map((r) =>
-      h(
-        'div',
-        { class: 'hrow' },
+/** The latest real rides, named; a click opens the ride. Test rides count nowhere, so they are left out here. */
+export function history(open: (n: number) => void) {
+  const box = h('div', { class: 'hist' }, h('p', { class: 'dim' }, 'Loading…'))
+  api<RideRow[]>('/api/rides').then(
+    (all) => {
+      const rows = all.filter((r) => !r.test).slice(0, 10)
+      if (!rows.length)
+        return box.replaceChildren(
+          h(
+            'p',
+            { class: 'dim' },
+            all.length ? "Test rides don't count. They're in History." : 'No rides yet.',
+          ),
+        )
+      box.replaceChildren(
         h(
-          'span',
-          { class: 'when' },
-          new Date(r.date).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }),
+          'div',
+          { class: 'hrow head' },
+          ...['Date', 'Ride', 'Time', 'Avg W', 'TSS'].map((x, i) =>
+            h('span', i === 1 ? { class: 'name' } : {}, x),
+          ),
         ),
-        h('span', {}, `${Math.round(r.secs / 60)} min`),
-        h('span', {}, String(Math.round(r.kj))),
-        h('span', {}, best(r, 5)),
-        h('span', {}, best(r, 60)),
-        h('span', {}, best(r, 1200)),
-      ),
-    ),
+        ...rows.map((r) =>
+          h(
+            'button',
+            { class: 'hrow', onclick: () => open(r.id) },
+            h('span', { class: 'when' }, dateStr(r.date).replace(/ \d{4}$/, '')),
+            h('span', { class: 'name' }, r.plan ?? 'Ride'),
+            h('span', {}, r.secs == null ? '–' : `${Math.round(r.secs / 60)} min`),
+            h('span', {}, r.avgPower == null ? '–' : `${Math.round(r.avgPower)} W`),
+            h('span', {}, r.tss == null ? '–' : String(Math.round(r.tss))),
+          ),
+        ),
+      )
+    },
+    () => box.replaceChildren(h('p', { class: 'dim' }, "Couldn't reach the server.")),
   )
+  return box
 }

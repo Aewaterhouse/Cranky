@@ -226,24 +226,28 @@
 }
 
 .route-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 10px;
-  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  margin: 0 -16px 12px;
+}
+.route-grid:empty {
+  display: none;
 }
 .route-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px 14px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r);
+  gap: 2px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--hair);
   cursor: pointer;
 }
+.route-card:hover {
+  background: var(--tint);
+}
 .route-card.on {
-  border-color: var(--acc);
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: inset 3px 0 0 var(--acc);
 }
 .route-card .del {
   align-self: flex-start;
@@ -265,7 +269,7 @@
   vector-effect: non-scaling-stroke;
 }
 .credit {
-  font-size: 0.75rem;
+  font-size: 11px;
   margin: 8px 0;
 }
 
@@ -278,12 +282,13 @@
   display: none;
 }
 .startbar .laps button {
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  font-size: 1.25rem;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  font-size: 18px;
 }
 
-/* Route cards: kept on this device for riding with no network (production builds only) */
+/* Start bar: the picked route kept on this device for riding with no network (production builds only) */
 .off-tag {
   align-self: flex-start;
   padding: 1px 8px;
@@ -298,20 +303,116 @@
   padding: 4px 10px;
   font-size: 0.78rem;
 }
-/* Route picker sections: the crew's real rides, then the map-built routes */
-.route-sec {
+/* Route picker: one row per route, name, profile, then the numbers */
+.routes-head {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin: 16px 0 8px;
-  font-size: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
 }
-.route-sec .dim {
-  font: 500 0.8rem var(--ui);
-  letter-spacing: 0;
-  text-transform: none;
+.routes-head .label {
+  margin: 0;
+}
+.route-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0 -16px;
+}
+.route-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.1fr) minmax(120px, 1.6fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--hair);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.route-row:hover {
+  background: var(--tint);
+}
+.route-row.on {
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: inset 3px 0 0 var(--acc);
+}
+.rr-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.rr-name b {
+  font: 700 20px/1.1 var(--head);
+}
+.rr-name small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--dim);
+}
+.route-row .mini-prof {
+  height: 34px;
+}
+.rr-stats {
+  display: flex;
+  gap: 16px;
+}
+.rr-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 52px;
+}
+.rr-stat b {
+  font: 700 19px/1.1 var(--head);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rr-stat small {
+  color: var(--dim);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.route-more {
+  margin-top: 4px;
+}
+.route-more .route-row {
+  padding: 8px 16px;
+}
+.route-more .rr-name b {
+  font-size: 17px;
+}
+@media (max-width: 640px) {
+  .route-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .rr-stat {
+    align-items: flex-start;
+  }
 }
 .route-more > summary {
   display: list-item;
+  padding: 10px 0 6px;
+  border-top: 1px solid var(--hair);
+  margin: 0 -16px;
+  padding-left: 16px;
+  color: var(--dim);
+  font-size: 13px;
   cursor: pointer;
+}
+.route-more .route-list {
+  border-bottom: 0;
+}
+.rr-name .feat-tag {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--acc);
+  color: var(--acc-ink);
+  font: italic 700 11px/1.3 var(--ui);
+  vertical-align: 3px;
+  white-space: nowrap;
 }

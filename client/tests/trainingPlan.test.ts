@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { planById, TRAINING_PLANS } from '../src/content'
 import {
   addDays,
+  firstMonday,
+  moveSession,
   perWeek,
   planDone,
   schedule,
   sessionState,
+  toggleOutside,
   workoutInfo,
   type TrainingPlan,
+  type PlanPick,
 } from '../src/core/trainingPlan'
 
 // 2026-11-16 is a Monday.
@@ -50,14 +54,19 @@ describe('schedule', () => {
       [addDays(MON, 11), 'e', 1],
     ])
   })
-  it('starts each plan week on the start day, mid-week too', () => {
+  it('runs plan weeks Monday to Sunday, from next Monday when too little of this week is left', () => {
     const thu = addDays(MON, 3)
     const s = schedule(plan, { id: 't', start: thu, days: [1, 3, 5] })
     expect(s.slice(0, 3).map((x) => x.date)).toEqual([
-      addDays(MON, 4),
       addDays(MON, 7),
       addDays(MON, 9),
+      addDays(MON, 11),
     ])
+    const tue = addDays(MON, 1)
+    expect(firstMonday(plan, { id: 't', start: tue, days: [3, 5, 6] })).toBe(MON)
+    expect(schedule(plan, { id: 't', start: tue, days: [1, 3, 5, 6] })[0].date).toBe(
+      addDays(MON, 2),
+    )
   })
   it('drops extras when there are fewer days than sessions', () => {
     const s = schedule(plan, { id: 't', start: MON, days: [6, 0] })
@@ -68,7 +77,7 @@ describe('schedule', () => {
 })
 
 describe('sessionState', () => {
-  const s = { date: MON, week: 0, workout: 'x' }
+  const s = { date: MON, planned: MON, week: 0, workout: 'x' }
   const info = { name: 'Sweet Spot 2x20', secs: 4000 }
   const at = (h: number) => new Date(`${MON}T${String(h).padStart(2, '0')}:00`).toISOString()
   it('is done by a ride of that workout that day, however short', () =>
@@ -86,6 +95,47 @@ describe('sessionState', () => {
   })
 })
 
+describe('moving sessions and riding outside', () => {
+  const fresh = () => ({ id: 't', start: MON, days: [1, 3, 5] })
+  it('moves a session to a free day and back', () => {
+    const pick: PlanPick = fresh()
+    moveSession(pick, schedule(plan, pick), MON, addDays(MON, 1))
+    const s = schedule(plan, pick)
+    expect(s[0]).toMatchObject({ date: addDays(MON, 1), planned: MON, workout: 'a' })
+    moveSession(pick, s, MON, MON)
+    expect(pick.moved).toEqual({})
+  })
+  it('swaps with a session already on that day', () => {
+    const pick: PlanPick = fresh()
+    moveSession(pick, schedule(plan, pick), MON, addDays(MON, 2))
+    const s = schedule(plan, pick)
+    expect(s.slice(0, 2).map((x) => [x.workout, x.date])).toEqual([
+      ['a', addDays(MON, 2)],
+      ['b', MON],
+    ])
+    moveSession(pick, s, addDays(MON, 2), addDays(MON, 4))
+    // b (now on Monday) to Friday swaps c back to Monday.
+    expect(
+      schedule(plan, pick)
+        .map((x) => x.date)
+        .slice(0, 3),
+    ).toEqual([addDays(MON, 2), addDays(MON, 4), MON])
+  })
+  it('counts a day ridden outside, not missed', () => {
+    const pick: PlanPick = fresh()
+    toggleOutside(pick, MON)
+    const s = schedule(plan, pick)[0]
+    const info = { name: 'X', secs: 600 }
+    expect(sessionState(s, info, [], addDays(MON, 1))).toBe('outside')
+    toggleOutside(pick, MON)
+    expect(sessionState(schedule(plan, pick)[0], info, [], addDays(MON, 1))).toBe('missed')
+  })
+  it('reads an old saved plan with no moves or marks', () => {
+    const s = schedule(plan, { id: 't', start: MON, days: [1, 3, 5] })
+    expect(s.every((x) => x.date === x.planned && !x.outside)).toBe(true)
+  })
+})
+
 describe('plan graduate', () => {
   it('graduates once the weeks are over with enough sessions ridden', () => {
     const tp = { id: 't', name: 'T', emoji: '', blurb: '', weeks: [['ss-2x15'], ['ss-2x15']] }
@@ -98,5 +148,7 @@ describe('plan graduate', () => {
     expect(planDone(pick, tp, both, after)?.graduated).toBe(true)
     expect(planDone(pick, tp, both, Date.parse('2026-01-12T12:00:00'))?.graduated).toBe(false)
     expect(planDone(undefined, tp, both)).toBeNull()
+    const outside = { ...pick, outside: ['2026-01-05', '2026-01-12'] }
+    expect(planDone(outside, tp, [], after)?.graduated).toBe(true)
   })
 })

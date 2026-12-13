@@ -7,15 +7,14 @@
   animation: res-in 0.5s ease-out both;
 }
 .res-hero h1 {
-  font-size: clamp(2.4rem, 6vw, 4rem);
+  font-size: 44px;
   color: var(--acc);
-  margin: 4px 0 6px;
-  text-shadow: 0 3px 0 #15130c;
+  margin: 4px 0 4px;
 }
 .res-hero p {
   margin: 0;
   color: var(--dim);
-  font-size: 1.05rem;
+  font-size: 15px;
 }
 .res-hero p b {
   color: var(--fg);
@@ -54,7 +53,7 @@
 }
 .res-tile span {
   display: block;
-  font-size: 0.72rem;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--dim);
@@ -62,16 +61,16 @@
 }
 .res-tile b {
   display: block;
-  font: 400 clamp(1.6rem, 3.4vw, 2.3rem) / 1.15 var(--display);
+  font: italic 700 36px / 1.1 var(--head);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .res-tile small {
   color: var(--dim);
-  font-size: 0.8rem;
+  font-size: 12px;
 }
 .res-tile.wide {
-  border-color: color-mix(in srgb, var(--acc) 50%, var(--line));
+  box-shadow: inset 3px 0 0 var(--acc);
 }
 .res-tile.wide b {
   color: var(--acc);
@@ -99,14 +98,14 @@
   border: 1px solid color-mix(in srgb, var(--acc) 55%, transparent);
 }
 .res-pr .flag {
-  font: 400 0.8rem var(--display);
+  font: italic 700 13px var(--head);
   background: var(--acc);
   color: var(--acc-ink);
   padding: 2px 8px;
   border-radius: 6px;
 }
 .res-pr b {
-  font: 400 1.3rem var(--display);
+  font: italic 700 24px var(--head);
   color: var(--acc);
 }
 .res-pr small {
@@ -120,11 +119,11 @@
   flex-wrap: wrap;
 }
 .res-won {
-  font-size: 1.05rem;
+  font-size: 15px;
 }
 .res-won b {
   color: var(--tox);
-  font: 400 1.3rem var(--display);
+  font: italic 700 24px var(--head);
 }
 
 .res-chart {
@@ -186,17 +185,19 @@
 }
 .res-spr {
   min-width: 96px;
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: 8px 12px;
+  border-radius: var(--r-s);
   text-align: center;
   background: var(--bg2);
-  border: 2px solid currentColor;
+  border: 1px solid color-mix(in srgb, currentColor 60%, transparent);
+  box-shadow: inset 0 3px 0 currentColor;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 .res-spr b {
-  font: 400 1.25rem var(--display);
+  font: italic 700 22px var(--head);
+  text-transform: uppercase;
 }
 .res-spr span {
   color: var(--fg);
@@ -223,19 +224,20 @@
 .res-score {
   border-radius: var(--r);
   padding: 10px 18px;
-  background: linear-gradient(135deg, #3a2f08, var(--bg2));
-  border: 1px solid var(--acc);
+  background: var(--bg2);
+  box-shadow: inset 3px 0 0 var(--acc);
 }
 .res-score span {
   display: block;
-  font-size: 0.72rem;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--dim);
   font-weight: 600;
 }
 .res-score b {
-  font: 400 clamp(2.2rem, 5vw, 3.4rem) / 1.1 var(--display);
+  font: italic 700 56px / 1 var(--head);
+  font-variant-numeric: tabular-nums;
   color: var(--acc);
 }
 .res-awards {
@@ -251,8 +253,7 @@
   border: 1px solid var(--line);
 }
 .res-award.mine {
-  border-color: var(--acc);
-  background: linear-gradient(135deg, #2b2410, var(--bg2));
+  box-shadow: inset 3px 0 0 var(--acc);
 }
 .res-trophy {
   position: absolute;
@@ -267,7 +268,8 @@
   color: var(--acc-ink);
 }
 .res-award b {
-  font: 400 1rem var(--display);
+  font: italic 700 18px var(--head);
+  text-transform: uppercase;
   display: block;
 }
 .res-award .who {
@@ -347,13 +349,10 @@ tr.me td {
 }
 .more-num .mn-row {
   display: grid;
-  grid-template-columns: 7.5rem 4.5rem 1fr;
+  grid-template-columns: 7.5rem 4.5rem;
   gap: 10px;
   align-items: baseline;
   padding: 4px 0;
-}
-.more-num .mn-row small {
-  opacity: 0.7;
 }
 .mn-cad {
   display: grid;
@@ -486,10 +485,13 @@ tr.me td {
   font-variant-numeric: tabular-nums;
 }
 
-/* Keep this ride? Discard, and the Strava countdown. */
-.res-keep {
+/* Keep this ride? Discard, and the Strava countdown, at the left of the results' button row. */
+.res-actions {
   align-items: center;
-  margin-top: 8px;
+}
+.res-keep {
+  margin-right: auto;
+  color: var(--dim);
 }
 .res-keep .linkish {
   background: none;

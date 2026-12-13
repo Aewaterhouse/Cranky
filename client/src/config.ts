@@ -10,6 +10,8 @@ export const CFG = {
   ftms: { resMax: 100, replyMs: 2000, backoffMs: [1000, 2000, 4000, 5000], silentMs: 60 },
   hr: { backoffMs: [1000, 2000, 4000, 5000], rest: 60, atFtp: 175, max: 200, lagS: 30 },
   click: { backoffMs: [1000, 2000, 4000, 5000] },
+  /** Watch party: a player more than `driftS` off the room's position jumps back; the sound dips `duckS` before a change. */
+  watch: { driftS: 2, duckS: 5, duckVolume: 25 },
   /** Shortest password a rider may set (the server's PASSWORD_MIN says the same). */
   account: { passwordMin: 8, username: /^[A-Za-z0-9 _-]{3,24}$/ },
   /** The body creator saves itself this long after the last change. */
@@ -26,7 +28,8 @@ export const CFG = {
     cadBands: [0, 70, 80, 90, 100, 110],
   },
   clock: { hz: 4, snapS: 1, gain: 0.2, windowS: 4, rateMin: 0.5, rateMax: 30, staleS: 3 },
-  recovery: { saveMs: 5000, maxAgeMs: 30 * 60 * 1000 },
+  /** Crash snapshots last maxAgeMs; the remembered room code (the home screen's Rejoin card) roomMaxAgeMs. */
+  recovery: { saveMs: 5000, maxAgeMs: 30 * 60 * 1000, roomMaxAgeMs: 6 * 3600 * 1000 },
   compliance: { band: 0.05, zeroAt: 0.2, avgWindowS: 3 },
   ftpTest: {
     rampFactor: 0.75,
@@ -38,8 +41,12 @@ export const CFG = {
   },
   sprint: { hit: 0.75, great: 0.95, mega: 1.0, comboCap: 8 },
   sprintDur: { min: 5, max: 30 },
-  net: { sendHz: 2, reconnectMs: 2000 },
-  /** Durations (s) the power curve is measured at; the fine steps give a smooth, detailed curve. */
+  /**
+   * Rooms: reconnect waits double from reconnectMs to reconnectMaxMs; a riding socket quiet for watchMs is replaced;
+   * a bus rider's ERG holds the last target ergGraceS after a drop, then 50% FTP until the room is back.
+   */
+  net: { sendHz: 2, reconnectMs: 1000, reconnectMaxMs: 10000, watchMs: 8000, ergGraceS: 20 },
+  /** Durations (s) the power curve is measured at; the fine steps give a smooth, detailed curve. The server keeps the same list (CURVE_DURATIONS). */
   curveDurations: [
     1, 2, 3, 5, 8, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 420, 600, 900, 1200, 1800, 2400,
     3600,
@@ -63,11 +70,11 @@ export const CFG = {
   crewColours: ['#c77dff', '#ff7a59', '#ff6fb5', '#d8dee9', '#8ab4ff', '#d4a373'],
   bestWindowDays: 90,
   ftpSuggestThreshold: 0.03,
-  trends: { ctlDays: 42, atlDays: 7, fitnessDays: 90, weeks: 12, heatWeeks: 26 },
   /** Weekly streak: a freeze forgives one missed week; one is earned every `freezeEvery` weeks, up to `freezeMax`. */
   streak: { freezeEvery: 4, freezeMax: 2 },
   /** Rider Overview: kJ per meat pie and per Tim Tam (a kJ at the pedals is about a kcal burned). */
-  funStats: { pieKj: 420, timTamKj: 95 },
+  /** Riding now: a riding client tells the server what it is on this often. */
+  presence: { beatMs: 12000 },
   /** Rider level: XP is kJ plus `perRide` a ride; level n starts at base × (n − 1)². */
   level: { base: 300, perRide: 50 },
   /** The daily challenge: the numbers in its goals. */

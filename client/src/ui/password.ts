@@ -41,7 +41,6 @@ export function changeUsername(id: string, current: string, done: (name: string)
         )
       },
     },
-    h('p', { class: 'dim' }, 'Used to log in, in any case. Your name on rides stays the same.'),
     input,
     h('button', { class: 'primary' }, 'Save username'),
     err,
@@ -90,11 +89,6 @@ export function setPasswordScreen(u: Me, next: () => void) {
       logo(true),
       h('p', { class: 'tag' }, `G’day ${u.name}. One thing before you ride.`),
       h('h2', {}, 'Set your password'),
-      h(
-        'p',
-        { class: 'dim' },
-        'Yours is still your name, which the whole crew knows. Pick your own.',
-      ),
       form,
     ),
   )

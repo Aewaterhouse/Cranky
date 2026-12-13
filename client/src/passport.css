@@ -33,6 +33,14 @@
   text-anchor: middle;
   opacity: 0.55;
 }
+.aus .inset {
+  fill: var(--bg2);
+  stroke: #6d8a6f;
+  stroke-width: 0.8;
+}
+.aus .bris {
+  fill: #8fa893;
+}
 .aus .lead {
   stroke: var(--dim);
   stroke-width: 0.6;
@@ -116,10 +124,7 @@
   height: 100%;
   background: var(--acc);
 }
-.route-card.feat {
-  outline: 1px dashed var(--acc);
-}
-.route-card .feat-tag {
+.feat-tag {
   color: var(--acc);
   font-size: 0.75rem;
   font-weight: 700;

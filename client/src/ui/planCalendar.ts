@@ -1,42 +1,31 @@
 import { TRAINING_PLANS } from '../content'
 import { api } from '../core/api'
 import type { Profile } from '../core/curve'
-import { dayKey } from '../core/fitness'
+import { dayKey } from '../core/day'
 import { saveProfile } from '../core/profile'
 import {
   addDays,
-  perWeek,
+  firstMonday,
   schedule,
   sessionState,
-  WEEKDAYS,
   workoutInfo,
   type RideLite,
   type Session,
   type SessionState,
 } from '../core/trainingPlan'
 import { h } from './dom'
+import { dayLabel, draggable, dropTarget, sessionSheet, sub, type CalCtx } from './planSession'
+import { picker } from './planStart'
 import { modal } from './toast'
 
 /** Opens a workout (by id) in the solo player. */
 type Go = (workout: string) => void
 const STATE: Record<SessionState, string> = {
   done: '✓ Done',
+  outside: 'Rode outside',
   missed: 'Missed',
   today: 'Today',
   upcoming: '',
-}
-const MON_FIRST = [1, 2, 3, 4, 5, 6, 0]
-const DEFAULT_DAYS = [2, 4, 6]
-
-const dayLabel = (d: string) =>
-  new Date(`${d}T12:00`).toLocaleDateString('en-AU', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  })
-const sub = (id: string) => {
-  const i = workoutInfo(id)
-  return `${Math.round(i.secs / 60)} min · ${i.tss} TSS`
 }
 
 /** Rides to match sessions against: the server's history, or this device's when offline. */
@@ -90,8 +79,8 @@ export function todayCard(p: Profile, go: Go, open: () => void) {
         h('button', { class: 'ghost', onclick: open }, '📅 Calendar'),
         !s
           ? ''
-          : st === 'done'
-            ? h('span', { class: 'tp-done' }, '✓ Done. Nice work.')
+          : st === 'done' || st === 'outside'
+            ? h('span', { class: 'tp-done' }, st === 'done' ? '✓ Done. Nice work.' : 'Rode outside')
             : h(
                 'button',
                 { class: 'primary', onclick: () => go(s.workout) },
@@ -105,59 +94,71 @@ export function todayCard(p: Profile, go: Go, open: () => void) {
   return card
 }
 
-function sessionCell(s: Session | undefined, date: string, st: SessionState | 'rest', go: Go) {
+function sessionCell(c: CalCtx, s: Session | undefined, date: string, st: SessionState | 'rest') {
   const kids = [h('small', {}, dayLabel(date))]
-  if (!s) return h('div', { class: 'pl-day rest', title: 'Rest day' }, ...kids, h('span', {}, '–'))
-  const i = workoutInfo(s.workout)
-  return h(
-    'button',
-    { class: `pl-day ${st}`, title: `Ride ${i.name}`, onclick: () => go(s.workout) },
-    ...kids,
-    h('b', {}, i.name),
-    h('span', { class: 'dim' }, sub(s.workout)),
-    h('em', {}, STATE[st as SessionState] ?? ''),
-  )
+  const cell = !s
+    ? h('div', { class: 'pl-day rest' }, ...kids, h('span', {}, '–'))
+    : h(
+        'button',
+        { class: `pl-day ${st}`, onclick: () => sessionSheet(c, s, st as SessionState) },
+        ...kids,
+        h('b', {}, workoutInfo(s.workout).name),
+        h('span', { class: 'dim' }, sub(s.workout)),
+        h('em', {}, STATE[st as SessionState] ?? ''),
+      )
+  if (s && st !== 'done') draggable(cell, s)
+  if (date >= c.first && date <= c.last) dropTarget(c, cell, date)
+  if (date === c.today) cell.classList.add('is-today')
+  return cell
 }
 
-/** The calendar: this plan week up top, then every week as a row of seven days. */
+/** The calendar: every plan week as a row of seven days, Monday first; tap or drag a session to move it. */
 function calendar(p: Profile, go: Go, redraw: () => void) {
   const a = active(p)!
   const pick = p.plan!
+  const first = firstMonday(a.tp, pick)
   const root = h('div', { class: 'plan-cal' })
   const paint = (rides: RideLite[]) => {
     const today = dayKey(Date.now())
+    const c: CalCtx = {
+      p,
+      sessions: a.sessions,
+      first,
+      last: addDays(first, a.tp.weeks.length * 7 - 1),
+      today,
+      go,
+      // Keep the rider's place after a move or a mark.
+      redraw: () => {
+        const y = scrollY
+        redraw()
+        scrollTo(0, y)
+      },
+    }
     const state = new Map(
       a.sessions.map((s) => [s.date, sessionState(s, workoutInfo(s.workout), rides, today)]),
     )
     const count = (k: SessionState) => [...state.values()].filter((v) => v === k).length
     const nowWeek = Math.floor(
-      (Date.parse(`${today}T12:00`) - Date.parse(`${pick.start}T12:00`)) / 864e5 / 7,
+      (Date.parse(`${today}T12:00`) - Date.parse(`${first}T12:00`)) / 864e5 / 7,
     )
-    // "2/3 ✓" per week: sessions done of those planned.
+    const days = (w: number) => Array.from({ length: 7 }, (_, d) => addDays(first, w * 7 + d))
+    // "2/3 ✓" per week: sessions done (or ridden outside) of those planned.
     const tally = (w: number) => {
-      const days = new Set(Array.from({ length: 7 }, (_, d) => addDays(pick.start, w * 7 + d)))
-      const mine = a.sessions.filter((x) => days.has(x.date))
-      const done = mine.filter((x) => state.get(x.date) === 'done').length
+      const mine = days(w).filter((d) => state.has(d))
+      const done = mine.filter((d) => ['done', 'outside'].includes(state.get(d)!)).length
       return `${done}/${mine.length}${done === mine.length && mine.length ? ' ✓' : ''}`
     }
-    const week = (w: number) =>
-      Array.from({ length: 7 }, (_, d) => {
-        const date = addDays(pick.start, w * 7 + d)
-        const s = a.sessions.find((x) => x.date === date)
-        const cell = sessionCell(s, date, s ? state.get(date)! : 'rest', go)
-        if (date === today) cell.classList.add('is-today')
-        return cell
-      })
+    const out = count('outside')
     root.replaceChildren(
       h(
         'p',
         { class: 'lede' },
         nowWeek < 0
-          ? `Starts ${dayLabel(pick.start)}.`
+          ? `Starts ${dayLabel(a.sessions[0]?.planned ?? first)}.`
           : nowWeek >= a.tp.weeks.length
             ? 'Plan finished.'
             : `Week ${nowWeek + 1} of ${a.tp.weeks.length}.`,
-        ` ${count('done')} done, ${count('missed')} missed, ${count('upcoming') + count('today')} to go.`,
+        ` ${count('done')} done,${out ? ` ${out} outside,` : ''} ${count('missed')} missed, ${count('upcoming') + count('today')} to go.`,
       ),
       ...a.tp.weeks.map((_, w) =>
         h(
@@ -169,7 +170,14 @@ function calendar(p: Profile, go: Go, redraw: () => void) {
             w === nowWeek ? `Week ${w + 1} · this week` : `Week ${w + 1}`,
             h('span', { class: 'pl-tally' }, tally(w)),
           ),
-          h('div', { class: 'pl-grid' }, ...week(w)),
+          h(
+            'div',
+            { class: 'pl-grid' },
+            ...days(w).map((d) => {
+              const s = a.sessions.find((x) => x.date === d)
+              return sessionCell(c, s, d, s ? state.get(d)! : 'rest')
+            }),
+          ),
         ),
       ),
       h(
@@ -177,7 +185,13 @@ function calendar(p: Profile, go: Go, redraw: () => void) {
         { class: 'row' },
         h(
           'button',
-          { onclick: () => ((pick.start = today), saveProfile(p), redraw()) },
+          {
+            onclick: () => (
+              (p.plan = { ...pick, start: today, moved: {}, outside: [] }),
+              saveProfile(p),
+              redraw()
+            ),
+          },
           'Restart from today',
         ),
         h('button', { class: 'ghost danger', onclick: () => leave(p, redraw) }, 'Leave plan'),
@@ -192,7 +206,7 @@ function calendar(p: Profile, go: Go, redraw: () => void) {
 function leave(p: Profile, redraw: () => void) {
   const close = modal(
     'Leave this plan?',
-    h('p', {}, 'Your rides stay in your history. You can pick a plan again any time.'),
+    h('p', {}, 'Your rides stay in your history.'),
     h(
       'div',
       { class: 'row' },
@@ -202,73 +216,6 @@ function leave(p: Profile, redraw: () => void) {
         { class: 'primary', onclick: () => (delete p.plan, saveProfile(p), close(), redraw()) },
         'Leave plan',
       ),
-    ),
-  )
-}
-
-/** Choose a plan, a start day and riding weekdays. */
-function picker(p: Profile, redraw: () => void) {
-  let id = TRAINING_PLANS[0].id
-  const days = new Set(DEFAULT_DAYS)
-  const date = h('input', { type: 'date', value: dayKey(Date.now()), 'aria-label': 'Start date' })
-  const go = h('button', { class: 'primary' }, 'Start plan')
-  const hint = h('p', { class: 'dim' })
-  const cards = h('div', { class: 'pl-cards' })
-  const dayBtns = h('div', { class: 'pl-days' })
-  const paint = () => {
-    const tp = TRAINING_PLANS.find((x) => x.id === id)!
-    const need = perWeek(tp)
-    cards.replaceChildren(
-      ...TRAINING_PLANS.map((x) =>
-        h(
-          'button',
-          { class: `pl-card${x.id === id ? ' on' : ''}`, onclick: () => ((id = x.id), paint()) },
-          h('span', { class: 'big-emoji' }, x.emoji),
-          h(
-            'span',
-            {},
-            h('b', {}, x.name),
-            h('small', {}, `${x.weeks.length} weeks · ${perWeek(x)} rides a week`),
-            h('span', { class: 'dim' }, x.blurb),
-          ),
-        ),
-      ),
-    )
-    dayBtns.replaceChildren(
-      ...MON_FIRST.map((d) =>
-        h(
-          'button',
-          {
-            class: days.has(d) ? 'on' : '',
-            'aria-pressed': String(days.has(d)),
-            onclick: () => (days.has(d) ? days.delete(d) : days.add(d), paint()),
-          },
-          WEEKDAYS[d],
-        ),
-      ),
-    )
-    hint.textContent = `Pick at least ${need} days. ${days.size > need ? 'Spare days are rest days.' : ''}`
-    go.disabled = days.size < need || !date.value
-  }
-  date.oninput = paint
-  go.onclick = () => {
-    p.plan = { id, start: date.value, days: [...days].sort() }
-    saveProfile(p)
-    redraw()
-  }
-  paint()
-  return h(
-    'div',
-    {},
-    cards,
-    h(
-      'section',
-      { class: 'panel' },
-      h('h2', { class: 'label' }, 'When do you ride?'),
-      dayBtns,
-      hint,
-      h('label', { class: 'pl-start' }, 'Start on ', date),
-      go,
     ),
   )
 }

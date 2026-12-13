@@ -38,11 +38,7 @@ export function weekCard(p: Profile, pick?: (r: RouteSummary) => void) {
             h(
               'span',
               { class: 'wk-foot' },
-              s.featuredDone
-                ? 'Done. It will still be there next time.'
-                : feat.loop
-                  ? 'Finish a lap of it.'
-                  : 'Finish it.',
+              s.featuredDone ? 'Done ✓' : '',
               pick ? h('button', { class: 'ghost', onclick: () => pick(feat) }, 'Pick it') : '',
             ),
           )
@@ -52,13 +48,7 @@ export function weekCard(p: Profile, pick?: (r: RouteSummary) => void) {
         { class: 'wk-item' },
         h('span', { class: 'dim' }, "Today's challenge"),
         h('b', {}, dailyChallenge().text),
-        h(
-          'span',
-          { class: 'wk-foot' },
-          p.dailyPaid === dayOf()
-            ? 'Done. A new one tomorrow.'
-            : 'Any ride counts. A new one every day.',
-        ),
+        p.dailyPaid === dayOf() ? h('span', { class: 'wk-foot' }, 'Done ✓') : '',
       ),
       h(
         'div',
@@ -70,13 +60,7 @@ export function weekCard(p: Profile, pick?: (r: RouteSummary) => void) {
           { class: 'wk-bar', role: 'progressbar', 'aria-valuenow': Math.round(frac * 100) },
           h('i', { style: `width:${(frac * 100).toFixed(1)}%` }),
         ),
-        h(
-          'span',
-          { class: 'wk-foot' },
-          s.vertDone
-            ? 'Target climbed. The stairs at work can wait.'
-            : 'Free-ride climbing this week, Monday to Sunday.',
-        ),
+        s.vertDone ? h('span', { class: 'wk-foot' }, 'Done ✓') : '',
       ),
     ),
   )

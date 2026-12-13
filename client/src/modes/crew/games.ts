@@ -4,9 +4,6 @@ import type { Game } from '../../net/protocol'
 export interface GameInfo {
   icon: string
   name: string
-  /** A few words for the home screen's card. */
-  tag: string
-  blurb: string
   start: string
   /** Three short lines on how to play, shown during the countdown. */
   how: [string, string, string]
@@ -23,11 +20,21 @@ export const GAMES: Record<Game, GameInfo> = {
       'Fall short for too long and you fall off. Ride hard to haul mates back.',
       'Roadblocks are all-out sprints. Smash them together.',
     ],
-    tag: 'Outrun the horde',
-    blurb: 'Hold your targets to keep the bus ahead of the horde.',
     start: 'Start the bus',
     countdown: 'BUS LEAVES IN',
     score: 'Bus score',
+  },
+  watch: {
+    icon: '📺',
+    name: 'Watch Party',
+    how: [
+      'The driver picks the workout and holds the remote.',
+      'Anyone can paste a YouTube link.',
+      'Pause the video and the workout waits.',
+    ],
+    start: 'Start the show',
+    countdown: 'THE SHOW STARTS IN',
+    score: 'Crew score',
   },
 }
 
@@ -37,7 +44,6 @@ const GONE: Record<string, [string, string]> = {
   ambo: ['🚑', 'Kidney Stone Express'],
   date: ['💘', 'Speed Dating'],
   climate: ['🌊', 'Climate Lawsuit'],
-  watch: ['📺', 'Watch Party'],
   last: ['🏁', 'Last Rider Standing'],
   ttt: ['⏱', 'Team Time Trial'],
   quiz: ['🍺', 'Pub Quiz'],
@@ -47,7 +53,7 @@ const GONE: Record<string, [string, string]> = {
 
 /** A crew game's icon, name and score label by id, the bus or one that has gone; undefined for anything else. */
 export function gameOf(id?: string | null): Pick<GameInfo, 'icon' | 'name' | 'score'> | undefined {
-  if (id === 'bus') return GAMES.bus
+  if (id === 'bus' || id === 'watch') return GAMES[id]
   const gone = id ? GONE[id] : undefined
   return gone && { icon: gone[0], name: gone[1], score: 'Score' }
 }

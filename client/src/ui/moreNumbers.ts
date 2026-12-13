@@ -3,7 +3,7 @@ import { extraMetrics } from '../core/rideMetrics'
 import { h } from './dom'
 
 const row = (label: string, value: string, what: string) =>
-  h('div', { class: 'mn-row' }, h('span', {}, label), h('b', {}, value), h('small', {}, what))
+  h('div', { class: 'mn-row', title: what }, h('span', {}, label), h('b', {}, value))
 
 /** The numbers beyond NP and TSS, for the results and history screens. Empty for a short ride. */
 export function moreNumbers(

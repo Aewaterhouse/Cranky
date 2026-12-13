@@ -6,14 +6,15 @@ import type { Grade, Plan, Tier } from '../types'
 
 export type TrainerMode = 'erg' | 'gears' | 'choose'
 export type Difficulty = 'easy' | 'normal' | 'hard' | 'nightmare'
-export type Game = 'bus'
+export type Game = 'bus' | 'watch'
 
 export type ClientMsg =
   | { t: 'join'; name: string; ftp: number; tier: Tier; look: Look; sim?: boolean }
   | { t: 'watch' }
-  | { t: 'setup'; plan: string; minutes: number }
+  | { t: 'setup'; plan: string }
   | { t: 'bots'; n: number }
   | { t: 'difficulty'; level: Difficulty }
+  | { t: 'game'; game: Game }
   | { t: 'start' }
   | { t: 'end' }
   | { t: 'tier'; tier: Tier }
@@ -81,7 +82,6 @@ export interface Lobby {
   host: string
   state: 'lobby' | 'running' | 'done'
   plan: Plan
-  minutes: number
   difficulty: Difficulty
   /** The host's pick for the ride: everyone on ERG, everyone on gears, or each rider chooses. */
   trainers?: TrainerMode
@@ -154,6 +154,21 @@ export interface Tick {
   load?: number
   /** Each rider's ride so far, at most once a second (absent on the ticks in between, and from older servers). */
   stats?: Record<string, RideStats>
+  /** The crew game's own state: a watch party's video and queue. */
+  game?: WatchState | null
+  /** The game has stopped the clock (a watch party paused by its driver): the workout waits. */
+  hold?: boolean
+}
+/** Watch party state (`tick.game`): the room's video is `pos` seconds in at ride time `at`. */
+export interface WatchState {
+  g: 'watch'
+  vid: string | null
+  title: string | null
+  playing: boolean
+  pos: number
+  at: number
+  /** Videos waiting their turn, with who added them. */
+  queue: { vid: string; title: string | null; by: string }[]
 }
 /** A rider's ride so far, worked out on the server from the power it has received. */
 export interface RideStats {
@@ -171,12 +186,13 @@ export interface RideStats {
 /** Road rooms (group free ride): see "Road rooms" in docs/protocol.md. */
 export type RoadStyle = 'social' | 'race'
 /** The road layer's rule sets (the server's `RULES`). */
-export type RoadGame = 'ride' | 'race' | 'crit' | 'handicap'
-/** A race's tick `game`: the leader's lap. */
+export type RoadGame = 'ride' | 'race' | 'points' | 'crit' | 'handicap'
+/** A race's tick `game`: the leader's lap and, in a points race, everyone's points. */
 export interface RaceState {
   kind: RoadGame
   lap: number
   laps: number
+  pts?: Record<string, number>
   /** Crit: the lap whose line is the prime, and who took it. */
   prime?: number
   primeBy?: string | null
@@ -246,11 +262,11 @@ export interface RoadSummary {
   secs: number
   style: RoadStyle
   together: boolean
-  /** A `RoadGame`, or the name of one that has gone (points, chaingang) on an old summary. */
+  /** A `RoadGame`, or chaingang (a game that has gone) on an old summary. */
   game?: string
-  /** Races: the first three across the line, in order, and the crit's prime winner. */
+  /** Races: the first three across the line, in order, and the points or prime winner. */
   podium?: string[]
-  award?: { kind: string; id: string } | null
+  award?: { kind: 'points' | 'prime'; id: string } | null
   riders: {
     id: string
     name: string
@@ -267,6 +283,9 @@ export interface RoadSummary {
     saved: number
     /** Races: seconds behind the winner (null for a rider who did not finish). */
     gap?: number | null
+    /** Points race: the rider's points and their place across the line. */
+    pts?: number
+    line?: number
     /** Crit: this rider won the prime. */
     prime?: boolean
   }[]

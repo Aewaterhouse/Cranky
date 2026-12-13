@@ -1,0 +1,41 @@
+/* Riding now, on the home screen. */
+.riding-now {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.riding {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.riding.sim {
+  opacity: 0.6;
+}
+.riding .ava.sm {
+  margin-right: 0;
+}
+.riding span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.riding small {
+  color: var(--dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.riding-nums {
+  align-items: end;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.riding-now:empty {
+  display: none;
+}

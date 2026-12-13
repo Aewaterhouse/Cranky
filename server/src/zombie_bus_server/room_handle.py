@@ -63,7 +63,8 @@ async def handle(room: Room, rid: str, ws: WebSocket, raw: dict) -> None:
         if room.paused:
             room.paused = False
             room.task = asyncio.create_task(room.run())
-        if room.host is None or not room.riders[room.host].connected:
+        room.owner = room.owner or rid
+        if room.host is None or not room.riders[room.host].connected or rid == room.owner:
             room.host = rid
         await room.lobby()
         if room.state == "done" and room.summary:
@@ -83,7 +84,7 @@ async def handle(room: Room, rid: str, ws: WebSocket, raw: dict) -> None:
     elif isinstance(msg, Act):
         now, (most, window) = time.monotonic(), C.ACT_LIMIT
         recent = room.acts[rid] = [t for t in room.acts.get(rid, []) if now - t < window]
-        if room.state == "running" and room.el >= 0 and len(recent) < most:
+        if room.state == "running" and (room.el >= 0 or room.mode.early_acts) and len(recent) < most:
             recent.append(now)
             room.mode.on_act(room, r, msg.k, msg.v)
     elif isinstance(msg, Ready) and room.state != "running":
@@ -98,11 +99,19 @@ async def handle(room: Room, rid: str, ws: WebSocket, raw: dict) -> None:
         if msg.plan not in load_plans():
             await room.send(r, {"t": "error", "msg": f"Unknown plan {msg.plan}"})
             return
-        room.plan_id, room.minutes, room.state = msg.plan, msg.minutes, "lobby"
+        room.plan_id, room.state = msg.plan, "lobby"
         room.deal()
         await room.lobby()
-    elif isinstance(msg, Game) and msg.game != "bus":  # a stale client picking a game that has gone
+    elif (
+        isinstance(msg, Game) and msg.game not in C.CREW_GAMES
+    ):  # a stale client picking a game that has gone
         await room.send(r, {"t": "error", "msg": "That game has gone. Zombie Bus is the crew game now."})
+    elif isinstance(msg, Game) and room.state != "running":
+        room.game, room.state = msg.game, "lobby"
+        if (load_plans()[room.plan_id].get("goal") == "bus") != (msg.game == "bus"):
+            room.plan_id = C.GAME_PLAN[msg.game]
+            room.deal()
+        await room.lobby()
     elif isinstance(msg, TrainerMode) and room.state != "running":
         room.trainers = msg.mode
         await room.lobby()

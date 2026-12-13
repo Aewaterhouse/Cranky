@@ -1,25 +1,4 @@
 /* Rider tab: sub-tabs, settings tables, charts. */
-.subtabs {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 18px;
-  padding: 4px;
-  overflow-x: auto;
-  background: var(--bg2);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-.subtabs button {
-  flex: 1;
-  border: 0;
-  background: none;
-  color: var(--dim);
-  white-space: nowrap;
-}
-.subtabs button.on {
-  background: var(--acc);
-  color: var(--acc-ink);
-}
 .rchart {
   display: block;
   width: 100%;
@@ -146,7 +125,7 @@
   border-radius: 3px;
 }
 .ctip small {
-  grid-column: 2 / 4;
+  grid-column: 1 / 4;
   color: var(--dim);
 }
 .lkey {
@@ -248,6 +227,11 @@ button.hl-row:hover {
 .ride-detail .res-actions {
   margin-top: 16px;
 }
+.rd-json {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 13px;
+}
 button.danger {
   color: var(--bad);
   border-color: var(--bad);
@@ -263,100 +247,32 @@ button.danger {
   }
 }
 
-/* Trends */
-.wk-bar {
-  fill: var(--acc);
-  opacity: 0.55;
-}
-.wk-bar.now {
-  opacity: 1;
-}
-.fline {
-  fill: none;
-  stroke-width: 2.2;
-  stroke-linejoin: round;
-}
-.fline.tsb {
-  stroke: var(--tox);
-  stroke-width: 1.5;
-}
-.tsb-fill {
-  fill: var(--tox);
-  opacity: 0.14;
-}
-.rchart .grid.zero {
-  stroke: var(--dim);
-}
-.heat {
-  max-width: 560px;
-}
-.hm {
-  fill: var(--bg2);
-}
-.hm.l1,
-.hm-key.l1 {
-  fill: var(--acc);
-  fill-opacity: 0.3;
-  background: color-mix(in srgb, var(--acc) 30%, var(--bg2));
-}
-.hm.l2,
-.hm-key.l2 {
-  fill: var(--acc);
-  fill-opacity: 0.55;
-  background: color-mix(in srgb, var(--acc) 55%, var(--bg2));
-}
-.hm.l3,
-.hm-key.l3 {
-  fill: var(--acc);
-  fill-opacity: 0.8;
-  background: color-mix(in srgb, var(--acc) 80%, var(--bg2));
-}
-.hm.l4,
-.hm-key.l4 {
-  fill: var(--acc);
-  background: var(--acc);
-}
-.hm-key {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin: 0 2px -2px;
-  border-radius: 3px;
-  background: var(--bg2);
-}
-.ctip small {
-  grid-column: 1 / 4;
-}
-
 /* Badges and timeline */
 .badges {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 10px;
+  margin: 0 -16px -16px;
 }
 .badge {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 12px;
-  background: var(--bg2);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  opacity: 0.5;
+  padding: 10px 16px;
+  border-top: 1px solid var(--hair);
+  opacity: 0.45;
   filter: grayscale(0.8);
 }
 .badge.got {
   opacity: 1;
   filter: none;
-  border-color: color-mix(in srgb, var(--medal) 60%, var(--line));
 }
 .badge b {
   display: block;
-  font-size: 0.95rem;
+  font-size: 14px;
 }
 .badge small {
   color: var(--dim);
-  font-size: 0.78rem;
+  font-size: 12px;
   line-height: 1.3;
 }
 .badge.bronze {
@@ -372,9 +288,9 @@ button.danger {
   flex: none;
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  font: normal 0.8rem var(--display);
+  width: 38px;
+  height: 38px;
+  font: italic 700 14px var(--head);
   color: #1b1500;
   background: radial-gradient(circle at 35% 30%, #fff8, transparent 55%), var(--medal);
   border-radius: 50%;
@@ -422,19 +338,38 @@ button.danger {
   gap: 6px;
   margin: 6px 0;
 }
-.chip {
+.chips .chip {
   padding: 3px 10px;
   color: var(--dim);
   background: none;
   border: 1px solid var(--c);
-  border-radius: 999px;
+  border-radius: var(--r-s);
+  font-size: 13px;
 }
-.chip.on {
+.chips .chip.on {
   color: #111;
   background: var(--c);
 }
+.seg.durs {
+  grid-template-columns: repeat(4, auto);
+}
+.seg.durs button {
+  white-space: nowrap;
+  padding-inline: 14px;
+}
+table.board {
+  max-width: 420px;
+}
+.board td:nth-child(2) {
+  width: 100%;
+  text-align: left;
+}
 .board tr.me {
   color: var(--acc);
+}
+.board td:last-child {
+  white-space: nowrap;
+  font-weight: 600;
 }
 
 /* Ride history: the little route map in a list row and the route card in a ride's detail */

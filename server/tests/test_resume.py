@@ -8,7 +8,7 @@ from test_avatars import GOOD
 from test_multiplayer import PLAN
 
 from zombie_bus_server import config
-from zombie_bus_server.plan import generate
+from zombie_bus_server.plan import expand
 from zombie_bus_server.session import Room
 from zombie_bus_server.store import Store
 
@@ -39,7 +39,7 @@ def test_room_resumes_after_restart(tmp_path):
     async def main():
         store = Store(tmp_path / "a.db")
         room = Room("ABCD", store)
-        room.plan = generate(PLAN, 0)
+        room.plan = expand(PLAN)
         ws = FakeWS()
         await room.handle("alex", ws, join("Alex"))
         await room.handle("luke", ws, join("Luke", 200))
@@ -87,7 +87,7 @@ def test_running_room_keeps_snapshotting_and_finish_deletes_it(tmp_path):
     async def main():
         store = Store(tmp_path / "b.db")
         room = Room("WXYZ", store)
-        room.plan = generate(PLAN, 0)
+        room.plan = expand(PLAN)
         ws = FakeWS()
         await room.handle("alex", ws, join("Alex"))
         assert store.load_rooms(900)[0]["state"] == "lobby"

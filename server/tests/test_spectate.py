@@ -6,7 +6,7 @@ from test_bots import SHORT
 from test_resume import FakeWS, join, ride
 
 from zombie_bus_server import config
-from zombie_bus_server.plan import generate
+from zombie_bus_server.plan import expand
 from zombie_bus_server.session import Room
 
 ACTIONS = [
@@ -14,7 +14,7 @@ ACTIONS = [
     {"t": "sprint", "blk": 2, "dur": 10, "avg": 300, "pct": 1, "grade": "MEGA", "combo": 1},
     {"t": "tier", "tier": "easy"},
     {"t": "start"},
-    {"t": "setup", "plan": "bus-crew-45", "minutes": 30},
+    {"t": "setup", "plan": "bus-crew-45"},
     {"t": "bots", "n": 3},
     {"t": "end"},
 ]
@@ -22,7 +22,7 @@ ACTIONS = [
 
 def new_room() -> Room:
     room = Room("TVTV")
-    room.plan = generate(SHORT, 0)
+    room.plan = expand(SHORT)
     return room
 
 
@@ -56,7 +56,7 @@ def test_spectator_cannot_act_even_as_the_host():
         await room.handle("h0", tv, {"t": "watch"})
 
         def snap():
-            return (room.plan_id, room.minutes, room.state, len(room.riders), room.riders["h0"].tier)
+            return (room.plan_id, room.state, len(room.riders), room.riders["h0"].tier)
 
         before = snap()
         for a in ACTIONS:

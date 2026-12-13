@@ -169,11 +169,11 @@ Everything in free ride was built on a PC with no graphics driver, no speakers, 
 - [ ] Open all (the button at the top of the column): the column scrolls with a finger when it runs past the bottom, and the scroll stays inside the column.
 - [ ] With every card open, nothing covers the power panel (top left), the clock (top centre) or the bus panel and plan strip (bottom).
 - [ ] Leave and rejoin a ride: the cards you had open are open again.
-- [ ] On a rider with no weight set, W/kg shows "–" and your own card says "Add your weight in Rider → Settings".
+- [ ] On a rider with no weight set, W/kg shows "–" and your own card says "Add your weight in Rider → Profile".
 
 ## Strava
 - [ ] On strava.com/settings/api, the app's Authorization Callback Domain is `www.cranky.life` (the host of `PUBLIC_URL`).
-- [ ] Connect from Safari on the iPad: Rider → Settings → Connect with Strava, approve, and you land back on Settings with "Strava connected" and your Strava name.
+- [ ] Connect from Safari on the iPad: Rider → Profile → Connect with Strava, approve, and you land back on Profile with "Strava connected" and your Strava name.
 - [ ] Connect from a laptop (another rider, or after Disconnect): the same.
 - [ ] In Bluefy, Settings carries the note about connecting from Safari or a laptop; after connecting in Safari, a ride finished in Bluefy still uploads.
 - [ ] Ride a short Zombie Bus (over 30 s): within a minute it is on Strava as a Virtual Ride titled "🧟 Zombie Bus · <plan> · survived with a … m gap" (or caught), with the score, crew, awards and your NP, time on target and share in the description.
@@ -183,6 +183,19 @@ Everything in free ride was built on a PC with no graphics driver, no speakers, 
 - [ ] Retry: revoke Cranky on strava.com (Settings → My Apps), then ride again: within a few minutes History shows the ride as "Strava: retry", with the reason in the ride. In Cranky, Disconnect and Connect with Strava again, open the ride and tap Retry: it uploads.
 - [ ] An older ride (from before connecting) shows Upload to Strava in History, and uploads.
 - [ ] Disconnect in Settings: Cranky disappears from strava.com → Settings → My Apps.
+
+## intervals.icu
+Nothing to register or set on Railway: each rider pastes their own API key.
+- [ ] Rider → Profile → intervals.icu: "Your API key" opens intervals.icu Settings; under Developer Settings, copy the API key (generate one if there is none), paste it and tap Connect: it says "Connected as <your name>".
+- [ ] A wrong key says "intervals.icu didn't accept that key".
+- [ ] "Use my intervals.icu FTP and weight" fills FTP and Weight with intervals.icu's (the indoor FTP if you set one there).
+- [ ] Ride over 30 s: within a minute it is on intervals.icu as a Virtual Ride with the same title and description as on Strava, with power, HR, cadence (and the map and laps on a free ride).
+- [ ] History tags the ride "intervals.icu"; the ride shows View on intervals.icu, which opens the activity.
+- [ ] With Strava connected too, the results screen says "Posting to Strava and intervals.icu in 60 s"; Don't post keeps it off both.
+- [ ] An older ride shows Upload to intervals.icu and uploads. If intervals.icu already has it (synced from Strava or Garmin), check whether you get a duplicate: intervals.icu de-dupes identical files only.
+- [ ] Put a structured ride on today in your intervals.icu calendar (a workout with power steps). Within five minutes the Ride tab and Solo workout show "intervals.icu · <name> · <n> min · Ride it"; the length and the steps in the ride match the calendar (try one with a ramp, repeats and a %FTP range). Ride it, and the upload matches the planned workout on intervals.icu.
+- [ ] A run, a ride with no steps, or nothing planned today: no row.
+- [ ] Regenerate the API key on intervals.icu, ride again: History shows "intervals.icu: retry"; Connect again with the new key and Retry uploads it.
 
 ## Rider bodies on an iPad (Bluefy) and a phone
 - [ ] Rider → Body opens with your rider pedalling. One finger on the preview turns them; two fingers pinch to zoom; the page doesn't scroll or zoom while you do.
@@ -216,7 +229,7 @@ Everything in free ride was built on a PC with no graphics driver, no speakers, 
 - [ ] Usernames: after deploying, open the site logged out and check no names or faces show. Log in as `LUKE` / your password (any case works). Change your username in Settings → Account, log out, log back in with the new one, and check your History, the Ladder and your Strava connection are all still there and your name on the ride screen hasn't changed.
 
 ## Don't keep this ride, 2026-11-16 (unit tests only)
-- [ ] Ride a short solo workout, End ride → Discard ride → Bin it: you land back home, and History, the crew feed and Trends show nothing new.
+- [ ] Ride a short solo workout, End ride → Discard ride → Bin it: you land back home, and History and the crew feed show nothing new.
 - [ ] Finish a ride with Strava connected: the results screen says "Posting to Strava in 60 s" and counts down. Tap Don't post: History shows "Not posted", and its Upload button posts it. Finish another and wait out the minute: it appears on Strava, and Discard is gone.
 - [ ] On the bus with a mate: Discard ride on your results; their ride and the crew result are still there.
 

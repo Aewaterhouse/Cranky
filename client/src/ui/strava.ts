@@ -60,27 +60,15 @@ const connectButton = () =>
   )
 
 /** Rider → Settings: connect once, then every finished ride goes up to Strava by itself. */
-export function stravaPanel() {
+export function stravaPanel(none: () => void) {
   const box = h('div', {}, h('p', { class: 'dim' }, 'Loading…'))
   const draw = (s: StravaStatus) => {
-    if (!s.configured)
-      return box.replaceChildren(
-        h('p', { class: 'dim' }, "Strava isn't set up on this server yet."),
-      )
+    if (!s.configured) return none()
     if (!s.connected)
       return box.replaceChildren(
         connectButton(),
-        h(
-          'p',
-          { class: 'dim' },
-          'Connect once and every ride you finish goes to Strava as a Virtual Ride. Cranky only uploads; it reads nothing from Strava.',
-        ),
         matchMedia('(pointer: coarse)').matches
-          ? h(
-              'p',
-              { class: 'dim' },
-              'On an iPad in Bluefy, Strava may open its own app and not come back here. If it does, connect once from Safari or a laptop: the connection is kept on the server, so uploads then work from any browser.',
-            )
+          ? h('p', { class: 'dim' }, 'Stuck in the Strava app? Connect once from Safari instead.')
           : '',
         stravaMark(),
       )
@@ -128,7 +116,7 @@ export interface StravaJob {
   error: string | null
 }
 
-const base64 = (b: Uint8Array) => {
+export const base64 = (b: Uint8Array) => {
   let s = ''
   for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000))
   return btoa(s)

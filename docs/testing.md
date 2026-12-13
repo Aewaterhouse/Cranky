@@ -334,10 +334,14 @@ Built against the simulated trainer and looked at in still screenshots from head
 - Free ride → Nundah → Group ride → add three bots → Game: Race, 2 laps → Start. Last-lap bell banner as the leader
   starts the last lap; finishers wait at the line; the race ends once you and two others are home; the podium
   shows (three on the steps, confetti, champagne, camera swinging), then results with gaps.
+- Game: Points race, 3 laps. A "SPRINT n · POINTS" banner and bell 400 m before each line, "+5 points" toasts and
+  a SPRINT POINTS table, points beside each name on the crew cards, "FINAL SPRINT · DOUBLE POINTS" on the last lap.
+  Results ranked by points with a Points column and "won on points"; the podium is the order across the line with
+  the points winner on the side box.
 - Game: Crit (laps jump to 8 on a loop). "PRIME NEXT LAP" then "PRIME!" with the winner's name around halfway; a ★
   on their card, "won the prime" on the results and the PRIME board beside the podium.
-- Podium alone: `/route-dev.html?route=nundah-crit&riders=3&podium=PRIME` (or `none`) on the dev server.
-- `e2e/ride.cjs` runs the race and the crit with three bots (1 and 2 laps; about 3 min at ZB_TIME_SCALE=10) and checks the
+- Podium alone: `/route-dev.html?route=nundah-crit&riders=3&podium=PRIME` (or `POINTS`, `none`) on the dev server.
+- `e2e/ride.cjs` runs the race, the points race and the crit with three bots (1, 2 and 2 laps; about 3 min at ZB_TIME_SCALE=10) and checks the
   results; the podium itself needs eyes.
 
 
@@ -349,3 +353,9 @@ Built against the simulated trainer and looked at in still screenshots from head
 - `pnpm dev`, then `/route-dev.html?route=mount-coot-tha-back&mood=route&d=1200`: tiles load around the rider within a few seconds, no coarse road shows through the fine road at tile edges, the rider rides in the left lane, birds burst off the verge now and then, a funny sign stands back from the road every couple of km, the city vista shows from the top.
 - Free ride → the route picker: Routes first (baked), "More routes (rough)" folded underneath; the setup screen's "Data credits for the detailed routes" lists OpenStreetMap, the Queensland DEM notice and the canopy data.
 - Ride Mount Coot-tha Back on an iPad: note the frame rate and worst frame (`?perf=1`) at the bottom, the steepest part of the climb and the lookout, and send them to cranky-routes.
+
+## Dropping out and rejoining (2026-12-13)
+- In a bus ride, turn Wi-Fi off for 5 s: a small Reconnecting… pill shows at the top, the ride carries on, the pill goes when Wi-Fi is back. Off for 30 s on ERG: the trainer eases to 50% FTP after 20 s and back to the plan when the room returns.
+- In a race, reload the page mid-race: Rejoin on the home screen, pick the trainer, and you are back on the road where you stopped (behind), not in the lobby. Finish: your time is in the results and the ride saved has the whole ride, before and after the reload.
+- Close the laptop lid mid-ride for a minute and open it: the ride reconnects by itself within about 10 s.
+- `E2E_PORT=8310 scripts/e2e.sh` drops the guest's socket mid bus ride and mid race, and reloads the guest mid race.

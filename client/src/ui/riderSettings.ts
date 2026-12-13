@@ -11,23 +11,21 @@ import {
   wkgStr,
   zoneBounds,
 } from '../core/riderMetrics'
-import { TIER_NAME, TIERS, type Tier } from '../types'
+import { TIER_NAME, TIERS } from '../types'
 import { h, seg } from './dom'
 import { toast } from './toast'
 import { ZONE_COLOURS } from './planGraph'
 import { chartBox, niceTicks, svgEl } from './svg'
 import { stravaPanel } from './strava'
+import { icuPanel } from './intervals'
 import { setSimFtp } from './trainer'
 
-const TIER_HELP: Record<Tier, string> = {
-  hard: 'The workout as written: every target at 100%.',
-  medium: `Targets at ${CFG.tierFactor.medium * 100}%. Still a proper workout.`,
-  easy: `Targets at ${CFG.tierFactor.easy * 100}%. Recovery day or new to the bike.`,
-}
 const num = (value: number | undefined, min: number, max: number, placeholder = '') =>
   h('input', { type: 'number', value: value ?? '', min, max, placeholder, inputmode: 'decimal' })
 const field = (input: HTMLElement, unit: string) =>
   h('label', { class: 'ftp' }, input, h('span', {}, unit))
+const panel = (title: string, ...kids: (Node | string)[]) =>
+  h('section', { class: 'panel' }, h('h2', { class: 'label' }, title), ...kids)
 const day = (t: number) =>
   new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })
 
@@ -108,7 +106,6 @@ function zoneTables(p: Profile) {
       h(
         'p',
         { class: 'dim' },
-        'Edit the upper bounds. Recorded time in zone keeps the standard bounds so rides stay comparable. ',
         h(
           'button',
           {
@@ -190,11 +187,12 @@ export function riderSettings(p: Profile, changed: () => void) {
     save()
     suggest()
     hist.replaceChildren(ftpChart(p))
+    showHist()
   }
   ftp.addEventListener('change', setFtp)
   const wu = settings.units
   const shown = (kg?: number) => (kg ? +weightIn(kg, wu).toFixed(1) : undefined)
-  const weight = num(shown(p.weightKg), 30, 560, 'optional')
+  const weight = num(shown(p.weightKg), 30, 560, 'Optional')
   weight.setAttribute('step', '0.1')
   weight.addEventListener('change', () => {
     const v = Math.round(weightToKg(+weight.value, wu) * 10) / 10
@@ -204,7 +202,7 @@ export function riderSettings(p: Profile, changed: () => void) {
     save()
   })
   const hrInput = (key: 'maxHr' | 'restHr', min: number, max: number) => {
-    const i = num(p[key], min, max, 'optional')
+    const i = num(p[key], min, max)
     i.addEventListener('change', () => {
       const v = Math.round(+i.value)
       p[key] = v >= min && v <= max ? v : undefined
@@ -216,33 +214,28 @@ export function riderSettings(p: Profile, changed: () => void) {
   }
   const hrBox = h('div', {}, hrTable(p))
   const hist = h('div', {}, ftpChart(p))
-  const help = h('p', { class: 'dim' }, TIER_HELP[p.tier])
+  const histPanel = panel('FTP history', hist)
+  const showHist = () => (histPanel.hidden = new Set(ftpSeries(p).map((q) => q.ftp)).size < 2)
+  showHist()
+  const strava = panel(
+    'Strava',
+    stravaPanel(() => strava.remove()),
+  )
   const tiers = seg(
     TIERS.map((t) => [t, `${TIER_NAME[t]} · ${Math.round(CFG.tierFactor[t] * 100)}%`]),
     p.tier,
-    (t) => ((p.tier = t), saveProfile(p), (help.textContent = TIER_HELP[t])),
+    (t) => ((p.tier = t), saveProfile(p)),
   )
   suggest()
-  const panel = (title: string, ...kids: (Node | string)[]) =>
-    h('section', { class: 'panel' }, h('h2', { class: 'label' }, title), ...kids)
   return h(
     'div',
     { class: 'cols' },
     h(
       'div',
       {},
-      panel(
-        'FTP',
-        h('div', { class: 'row' }, field(ftp, 'W'), kg),
-        h('p', { class: 'dim' }, 'Every target is a percentage of this. Too hard? Lower it.'),
-        tip,
-      ),
-      panel(
-        'Weight',
-        field(weight, unitNames(wu).weight),
-        h('p', { class: 'dim' }, 'Optional. Gives you W/kg on your power curve.'),
-      ),
-      panel('Default tier', tiers, help),
+      panel('FTP', h('div', { class: 'row' }, field(ftp, 'W'), kg), tip),
+      panel('Weight', field(weight, unitNames(wu).weight)),
+      panel('Zombie Bus effort', tiers),
       panel(
         'Heart rate',
         h(
@@ -251,20 +244,29 @@ export function riderSettings(p: Profile, changed: () => void) {
           h('label', { class: 'field' }, 'Max', field(hrInput('maxHr', 100, 230), 'bpm')),
           h('label', { class: 'field' }, 'Resting', field(hrInput('restHr', 30, 100), 'bpm')),
         ),
-        h(
-          'p',
-          { class: 'dim' },
-          'Optional. Colours your heart rate by zone. A resting rate switches the table to heart-rate reserve.',
-        ),
         hrBox,
       ),
     ),
     h(
       'div',
       {},
-      panel('Strava', stravaPanel()),
+      strava,
+      panel(
+        'intervals.icu',
+        icuPanel((f, kgs) => {
+          if (f) {
+            ftp.value = String(f)
+            setFtp()
+          }
+          if (kgs) {
+            weight.value = String(shown(kgs))
+            weight.dispatchEvent(new Event('change'))
+          }
+          toast('Using your intervals.icu numbers', 'good')
+        }),
+      ),
       panel('Power zones', zoneTables(p)),
-      panel('FTP history', hist),
+      histPanel,
     ),
   )
 }

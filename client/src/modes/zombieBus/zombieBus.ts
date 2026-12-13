@@ -19,6 +19,9 @@ import { h, show } from '../../ui/dom'
 import { makeHud } from '../../ui/hud'
 import type { Trainer } from '../../types'
 import { howTo } from '../crew/howTo'
+import { FIRST_VIDEO } from '../../core/watchSync'
+import { videoStage } from '../../scene/videoStage'
+import { makeWatchPanel } from '../../ui/hudWatch'
 import { RideController } from '../rideController'
 import { busGears } from './busGears'
 import { camButton, camKey } from '../../ui/camButton'
@@ -54,7 +57,17 @@ export function startBusRide(
   holdBack()
   if (location.search.includes('debug')) debugPanel()
   let l = lobby0
-  const world = new World(stage)
+  // A watch party shows the room's video in place of the road.
+  const watch = l.game === 'watch'
+  const act = (k: string, v: string) => net.send({ t: 'act', k, v })
+  const video = watch
+    ? videoStage(
+        stage,
+        (t) => hud.toast(t),
+        (vid, t) => act('title', `${vid}\t${t}`.slice(0, 300)),
+      )
+    : null
+  const world = watch ? null : new World(stage)
   const plan = l.plan
   const total = planTotal(plan.blocks)
   const key = busKey(profile.id, l.code)
@@ -82,7 +95,7 @@ export function startBusRide(
     },
     () => {
       if (isHost() && confirm('End the ride for everyone?')) net.send({ t: 'end' })
-      else if (!isHost() && confirm('Leave the bus?')) leave()
+      else if (!isHost() && confirm(watch ? 'Leave?' : 'Leave the bus?')) leave()
     },
     {
       erg: {
@@ -111,21 +124,28 @@ export function startBusRide(
       rec: ride.rec,
       meId: profile.id,
       weightKg: profile.weightKg,
-      quitLabel: () => (isHost() ? 'End ride' : 'Leave the bus'),
-      onAct: (k, v) => net.send({ t: 'act', k, v }),
+      quitLabel: () => (isHost() ? 'End ride' : watch ? 'Leave' : 'Leave the bus'),
+      onAct: act,
+      ...(watch
+        ? {
+            game: 'watch' as const,
+            panel: makeWatchPanel(act, isHost),
+            emojis: ['😂', '🔥', '😱', '👏', '🥵', '💀'],
+          }
+        : {}),
     },
   )
   hud.setTier(profile.tier)
   stage.append(hud.root)
   // How to play, during the countdown.
-  const how = howTo()
+  const how = howTo(l.game)
   stage.append(how.el)
   // C or the camera button: the next camera view (Chase, High, Rear, Side).
   const cycleView = () => {
-    const v = world.cycleView()
+    const v = world?.cycleView()
     if (v) hud.toast(`Camera: ${VIEW_NAMES[v]}`)
   }
-  hud.root.querySelector('.dock-l')?.append(camButton(cycleView))
+  if (world) hud.root.querySelector('.dock-l')?.append(camButton(cycleView))
   const offCam = camKey(() => hud.root.isConnected, cycleView)
   ride.onSprint = (r) => {
     SFX[r.grade]()
@@ -166,15 +186,30 @@ export function startBusRide(
     const el = running ? clock.now(performance.now()) : null
     return el === null ? null : frameAt(plan.blocks, el, profile.tier, profile.ftp)
   }
+  // Lost the room: ERG holds the last target for a grace, then eases to 50% FTP until the ticks come back.
+  let eased = false
   const scheduler = setInterval(() => {
     const f = localFrame()
-    if (f) ride.setFrame(f)
+    if (f) return void ride.setFrame(f)
+    const away = net.downAt !== null && performance.now() - net.downAt > CFG.net.ergGraceS * 1000
+    if (!away || eased || !ride.frame?.tgt) return
+    eased = true
+    ride.setFrame({ ...ride.frame, tgt: Math.round(profile.ftp * CFG.erg.failsafePct) })
+    hud.toast('No connection: easing to 50% FTP')
   }, 1000 / CFG.clock.hz)
   let lastI = -2
   let lastEv = ''
   let lastCount = 0
+  let held = false
+  let duck = false // the last seconds before a change of target: a watch party dips its video
 
   function tick(m: Tick) {
+    // A watch party's first video, pasted in the lobby, goes on as the countdown starts.
+    const first = watch && sessionStorage.getItem(FIRST_VIDEO)
+    if (first) {
+      sessionStorage.removeItem(FIRST_VIDEO)
+      act('add', first)
+    }
     const me = m.riders[profile.id]
     if (me && me.tier !== profile.tier) {
       profile.tier = me.tier
@@ -182,8 +217,11 @@ export function startBusRide(
       saveProfile(profile)
     }
     clock.tick(m.el, performance.now())
-    running = m.i >= 0
+    eased = false
+    running = m.i >= 0 && !m.hold
     if (running) how.show(false)
+    if (!!m.hold !== held)
+      hud.banner((held = !!m.hold) ? '⏸ Paused by the driver' : '▶ Back on', 2500)
     if (m.i < 0) {
       hud.countdown(Math.ceil(-m.el), ride.live)
       how.show(true)
@@ -193,6 +231,7 @@ export function startBusRide(
       if (f) {
         if (f.i === m.i) f.tgt = me?.tgt ?? f.tgt
         ride.setFrame(f)
+        duck = !!f.next && f.next.in <= CFG.watch.duckS
         hud.frame(f, ride.live, total, m.ev)
         const count = f.next?.type === 'sprint' ? Math.ceil(f.next.in) : 0
         if (count !== lastCount && count > 0 && count <= 3) SFX.countdown()
@@ -203,8 +242,10 @@ export function startBusRide(
       }
     }
     lastI = m.i
-    if (m.ev !== lastEv) moodAudio((lastEv = m.ev))
+    if (m.ev !== lastEv && !watch) moodAudio((lastEv = m.ev))
+    video?.update(m.game, m.el, duck)
     for (const fx of m.fx) {
+      if (!world) break
       FX_SOUND[fx.k]?.()
       if (fx.k === 'hit' || fx.k === 'crash') world.fx('hit')
       if (fx.k === 'smash' || fx.k === 'crash') world.fx('smash')
@@ -217,30 +258,31 @@ export function startBusRide(
     }
     const b = m.bus
     const calm = m.i < 0 || m.ev in { warmup: 1, cooldown: 1 }
-    world.state = {
-      speed: b.speed,
-      gap: b.gap,
-      armour: b.armour,
-      weather: b.weather,
-      boss: b.boss,
-      zed: b.zed,
-      mood: (calm ? 'drill' : m.ev) as Mood,
-      roadblock: b.rb,
-      trophies: l.trophies,
-      gunship: b.gunship,
-      riders: Object.entries(m.riders).map(([id, r]) => ({
-        id,
-        me: id === profile.id,
-        name: r.name,
-        c: r.s,
-        st: r.st,
-        cadence: r.cad,
-        look: lk[id],
-        hr: r.hr,
-        hrp: r.hrp,
-        effort: r.tgt ? r.w / r.tgt : r.w > 0 ? 1 : 0,
-      })),
-    }
+    if (world)
+      world.state = {
+        speed: b.speed,
+        gap: b.gap,
+        armour: b.armour,
+        weather: b.weather,
+        boss: b.boss,
+        zed: b.zed,
+        mood: (calm ? 'drill' : m.ev) as Mood,
+        roadblock: b.rb,
+        trophies: l.trophies,
+        gunship: b.gunship,
+        riders: Object.entries(m.riders).map(([id, r]) => ({
+          id,
+          me: id === profile.id,
+          name: r.name,
+          c: r.s,
+          st: r.st,
+          cadence: r.cad,
+          look: lk[id],
+          hr: r.hr,
+          hrp: r.hrp,
+          effort: r.tgt ? r.w / r.tgt : r.w > 0 ? 1 : 0,
+        })),
+      }
     hud.tick(m)
   }
 
@@ -254,7 +296,8 @@ export function startBusRide(
     clearSnap(key)
     stopAudio()
     await ride.stop()
-    world.dispose()
+    world?.dispose()
+    video?.dispose()
   }
   return {
     tick,
@@ -266,7 +309,7 @@ export function startBusRide(
     async finish() {
       let postcard = ''
       try {
-        postcard = world.snapshot()
+        postcard = world?.snapshot() ?? ''
       } catch {
         /* no snapshot */
       }

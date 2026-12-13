@@ -1,0 +1,44 @@
+{
+ "id": "thr-2x10",
+ "name": "Threshold 2x10",
+ "goal": "threshold",
+ "desc": "Two 10 minute blocks at FTP.",
+ "blocks": [
+  {
+   "type": "ramp",
+   "dur": 480,
+   "pct": [
+    50,
+    75
+   ],
+   "label": "Warm-up"
+  },
+  {
+   "type": "set",
+   "rep": 2,
+   "blocks": [
+    {
+     "type": "steady",
+     "dur": 600,
+     "pct": 98,
+     "label": "Threshold"
+    },
+    {
+     "type": "steady",
+     "dur": 300,
+     "pct": 50,
+     "label": "Recover"
+    }
+   ]
+  },
+  {
+   "type": "ramp",
+   "dur": 240,
+   "pct": [
+    60,
+    45
+   ],
+   "label": "Cool-down"
+  }
+ ]
+}

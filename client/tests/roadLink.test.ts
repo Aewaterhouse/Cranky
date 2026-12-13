@@ -117,6 +117,16 @@ describe('group ride link', () => {
     expect(link.correct(0, 0, 0.2)[1]).toBeCloseTo(10) // physics speed, without the tow
   })
 
+  it('rides on by itself while the room is out of reach, then takes the server line back', () => {
+    const { link, clock } = make()
+    link.tick(tick(60, { me: at(500, 10), kev: at(520) }))
+    clock.t += R.staleS + 5
+    expect(link.correct(570, 10, 0.2)).toEqual([570, 10]) // no tug back to the last tick
+    expect(link.clock()).toBeCloseTo(60 + R.staleS + 5) // the ride clock runs on
+    link.tick(tick(68, { me: at(520, 0), kev: at(600) })) // the server coasted me: I am behind
+    expect(link.correct(570, 10, 0.2)).toEqual([520, 0])
+  })
+
   it("a race's bell rings and holds a banner for a few seconds", () => {
     const { link, clock } = make()
     const rang: string[] = []
@@ -126,6 +136,16 @@ describe('group ride link', () => {
     expect(link.banner()).toEqual(['LAST LAP', ''])
     clock.t += R.bannerS + 0.1
     expect(link.banner()).toBeUndefined()
+  })
+
+  it("a points race tags each card with the rider's points and toasts each sprint", () => {
+    const { link } = make()
+    const m = tick(60, { me: at(500), kev: at(600) }, [{ k: 'points', id: 'kev', text: '+5' }])
+    link.tick({ ...m, game: { kind: 'points', lap: 2, laps: 3, pts: { kev: 5 } } })
+    expect(link.takeNotes()).toEqual(['Kev +5 points'])
+    expect(link.banner()).toEqual(['SPRINT POINTS', 'Kev 5 · You 0'])
+    expect(link.tag('me')).toBe('0 pts')
+    expect(link.others()[0].tag).toBe('5 pts')
   })
 
   it("a crit's prime winner gets a star on their card and the PRIME! banner", () => {
@@ -176,9 +196,15 @@ describe('group ride link', () => {
     expect(p.title).toBe('CRIT · Nundah')
     expect(p.rest).toEqual([])
     expect(podiumOf({ ...g, award: null }, []).rest.map((r) => r.name)).toEqual(['Bob'])
-    // An old summary from a points race that has gone: no side box, its name over the steps.
-    const gone = podiumOf({ ...g, game: 'points', award: { kind: 'points', id: 'bob' } }, [])
-    expect([gone.award, gone.title, gone.rest.length]).toEqual([undefined, 'POINTS · Nundah', 1])
+    const pts = podiumOf({ ...g, game: 'points', award: { kind: 'points', id: 'bob' } }, [])
+    expect([pts.award?.sign, pts.award?.who.name, pts.title]).toEqual([
+      'POINTS',
+      'Bob',
+      'POINTS RACE · Nundah',
+    ])
+    // An old summary from a chaingang, a game that has gone: no side box, its name over the steps.
+    const gone = podiumOf({ ...g, game: 'chaingang', award: null }, [])
+    expect([gone.award, gone.title, gone.rest.length]).toEqual([undefined, 'CHAINGANG · Nundah', 1])
   })
 
   it('says who joined, who finished and who caught whom', () => {

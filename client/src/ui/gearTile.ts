@@ -36,7 +36,7 @@ export function stepStrength(d: number) {
 }
 
 /** Shift strength slider (50 to 300%), saved to settings; rides read it on every trainer update. */
-export function strengthSlider() {
+export function strengthSlider(labelled = true) {
   const S = CFG.gears.strength
   const val = h('b', { class: 'pct' })
   const show = () => (val.textContent = strengthPct())
@@ -54,10 +54,12 @@ export function strengthSlider() {
     input.value = String(Math.round(settings.shiftStrength * 100))
     show()
   })
+  const bar = h('div', { class: 'diff gsl' }, input, val)
+  if (!labelled) return bar
   return h(
     'label',
     { class: 'field', title: 'How much each virtual gear changes the trainer gradient.' },
     'Shift strength',
-    h('div', { class: 'diff gsl' }, input, val),
+    bar,
   )
 }

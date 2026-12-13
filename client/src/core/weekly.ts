@@ -20,12 +20,12 @@ export const weekOf = (t = Date.now(), tzMin = new Date(t).getTimezoneOffset()) 
   Math.floor((t - tzMin * 60000 + 3 * DAY) / (7 * DAY))
 
 /**
- * This week's featured route: the same for everyone, worked out from the week alone. It steps through the
- * routes by a stride that shares no factor with their number, so it is never last week's again and every
- * route gets a turn before any repeats.
+ * This week's featured route: the same for everyone, worked out from the week alone, and only ever a baked
+ * route. It steps through them by a stride that shares no factor with their number, so it is never last
+ * week's again and every one gets a turn before any repeats.
  */
 export function featuredRoute(routes: RouteSummary[], week = weekOf()): RouteSummary | undefined {
-  const sorted = [...routes].sort((a, b) => a.id.localeCompare(b.id))
+  const sorted = routes.filter((r) => r.baked).sort((a, b) => a.id.localeCompare(b.id))
   const n = sorted.length
   const stride = [7, 5, 3, 11, 13].find((s) => n % s !== 0) ?? 1
   return sorted[(((week * stride) % n) + n) % n]

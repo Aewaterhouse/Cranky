@@ -45,6 +45,9 @@ const stat = (label: string, v: string) =>
 
 /** Full-screen group summary for the TV. Nothing personal and nothing saved. */
 export function tvEnd(g: GroupSummary & { score: number }, onLeave: () => void) {
+  // Falls, armour and sprint grades are the bus's, as on the results screen.
+  const bus = (g.mode ?? 'bus') === 'bus'
+  const sprinted = bus && g.riders.some((r) => r.sprints.length)
   return h(
     'div',
     { class: 'tv-screen tve' },
@@ -52,14 +55,14 @@ export function tvEnd(g: GroupSummary & { score: number }, onLeave: () => void) 
     h(
       'div',
       { class: 'tve-score' },
-      h('small', {}, 'BUS SCORE'),
+      h('small', {}, bus ? 'BUS SCORE' : 'SCORE'),
       h('b', {}, g.score.toLocaleString()),
     ),
     h(
       'div',
       { class: 'tve-stats' },
       stat('DISTANCE', `${(g.distance / 1000).toFixed(1)} km`),
-      stat('ARMOUR', String(Math.round(g.armour))),
+      bus ? stat('ARMOUR', String(Math.round(g.armour))) : '',
       stat('SYNC', `${Math.round(g.syncPct)}%`),
     ),
     h(
@@ -85,7 +88,13 @@ export function tvEnd(g: GroupSummary & { score: number }, onLeave: () => void) 
         h(
           'tr',
           {},
-          ...['Rider', 'Compliance', 'In zone', 'Falls', 'Sprints'].map((x) => h('th', {}, x)),
+          ...[
+            'Rider',
+            'Compliance',
+            'In zone',
+            ...(bus ? ['Falls'] : []),
+            ...(sprinted ? ['Sprints'] : []),
+          ].map((x) => h('th', {}, x)),
         ),
         ...g.riders.map((r) =>
           h(
@@ -94,18 +103,23 @@ export function tvEnd(g: GroupSummary & { score: number }, onLeave: () => void) 
             h('td', {}, avatar(r.name, 'sm'), r.name),
             h('td', {}, pctStr(r.compliance)),
             h('td', {}, fmt(r.inBandSecs)),
-            h('td', {}, String(r.falls)),
-            h(
-              'td',
-              {},
-              ...r.sprints.map((s) =>
-                h(
-                  'i',
-                  { class: 'tvb-g', style: `--g:${GRADE_COLOUR[s as keyof typeof GRADE_COLOUR]}` },
-                  s,
-                ),
-              ),
-            ),
+            bus ? h('td', {}, String(r.falls)) : '',
+            sprinted
+              ? h(
+                  'td',
+                  {},
+                  ...r.sprints.map((s) =>
+                    h(
+                      'i',
+                      {
+                        class: 'tvb-g',
+                        style: `--g:${GRADE_COLOUR[s as keyof typeof GRADE_COLOUR]}`,
+                      },
+                      s,
+                    ),
+                  ),
+                )
+              : '',
           ),
         ),
       ),

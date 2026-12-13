@@ -34,10 +34,11 @@ export const ROAD_CFG = {
     /** Rider list: rows shown, name length, and the speed (m/s) below which gaps are in metres. */
     riders: { rows: 7, nameChars: 10, movingMs: 1 },
     /** Crew cards (right edge): name length on a card, and the haul-back countdown a fallen rider shows. */
-    cards: { nameChars: 9, haulS: 20 },
+    cards: { nameChars: 14, haulS: 20 },
     toastS: 3,
-    /** Tolerance bar: green inside the compliance band, amber out to `warn` off target, red beyond; the bar spans ±`span`. */
-    tol: { warn: 0.1, span: 0.3 },
+    /** Tolerance bar: green inside the compliance band, amber out to `warn` off target, red beyond; the bar spans ±`span`.
+     * On ERG the trainer holds the target, so the push or ease hint waits until power has been off it for `ergHintS`. */
+    tol: { warn: 0.1, span: 0.3, ergHintS: 10 },
     /** Workouts: the "Next" chip shows this many seconds before a change; the countdown starts this many seconds out. */
     nextS: 10,
     countS: 3,
@@ -168,13 +169,6 @@ export const ROAD_CFG = {
       gapM: 15,
       cadence: 85,
     },
-    library: {
-      /** Length filter bounds in km: short below `short`, long from `long`. */
-      lengthKm: { short: 25, long: 60 },
-      /** Climb in metres needed for difficulty 2 to 5; an average gradient of `steepPct` or more adds one. */
-      gainForLevel: [150, 400, 800, 1400],
-      steepPct: 6,
-    },
   },
   /** Segments and ghosts (free ride Phase F). */
   segments: {
@@ -205,6 +199,8 @@ export const ROAD_CFG = {
     repeatTiers: [5, 20],
     /** Brisbane routes start within `km` of the city. */
     brisbane: { at: [153.03, -27.47], km: 25 },
+    /** Routes within `km` of Brisbane are drawn `zoom` times larger in a box centred at `at` (map units) in the Coral Sea. */
+    inset: { km: 30, zoom: 12, at: [374, 56] },
   },
   /** Weekly goals: finishing the featured route, and the rider's own climbing target. */
   weekly: {
@@ -236,6 +232,8 @@ export const ROAD_CFG = {
     /** My own rider: this share of the gap to the server's position is closed per second; past `snapM` it jumps. */
     correct: 0.6,
     snapM: 40,
+    /** No tick for this long (s): the room is out of reach, so my rider rides on by itself until it is back. */
+    staleS: 2,
     /** A rider is "caught" or "dropped" when the gap to them crosses `nearM` inwards or `farM` outwards. */
     nearM: 8,
     farM: 60,
@@ -248,5 +246,9 @@ export const ROAD_CFG = {
     bannerS: 4,
     /** Picking a crit on a loop sets at least this many laps. */
     critLaps: 8,
+    /** The home screen's Race card: a race on this route, with this many bots on the line. */
+    race: { route: 'nundah-crit', bots: 5 },
   },
+  /** A new rider's first-ride banner opens free ride on this route. */
+  firstRoute: { id: 'mount-coot-tha-back', name: 'Mount Coot-tha' },
 }

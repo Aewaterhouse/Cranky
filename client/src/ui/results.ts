@@ -3,7 +3,7 @@ import '../results.css'
 import { CFG } from '../config'
 import { gameOf } from '../modes/crew/games'
 import { badgeCard, headline, lastTime, nextUp, scoreContext } from './resultsTop'
-import { ftpSuggestion, level, recordFtp, type Profile } from '../core/curve'
+import { ftpSuggestion, level, nonRising, recordFtp, type Profile } from '../core/curve'
 import { rideRewards } from './resultsRewards'
 import { saveProfile } from '../core/profile'
 import { postRide } from '../core/rideQueue'
@@ -64,7 +64,7 @@ export function finishRide(
   doneLabel = 'Done',
   road?: RoadSummary,
   still?: string,
-  /** A crew ride: a second way out, back to the home screen, beside the 'ride again' button. */
+  /** A crew ride: Done, back to the home screen, beside the Ride again button. */
   menu?: (p: Profile) => void,
 ) {
   const choice = takeEndChoice()
@@ -74,9 +74,13 @@ export function finishRide(
     toast('Ride binned. Nothing was saved.')
     return onDone(profile)
   }
-  const before = profile.allTime
+  // One compliance figure per rider: a crew ride's is the one the crew table and awards use.
+  const mine = group?.riders.find((r) => r.id === profile.id)
+  if (mine) s = { ...s, compliance: mine.compliance }
+  const before = nonRising(profile.allTime)
   const { p: earned, unlocked, week } = rideRewards(profile, s, group)
   let p = earned
+  if (s.test) profile.rodeTest = true
   saveProfile(p)
   // The crew's result rides along (without the scene still) so History can rebuild the bus postcard.
   const crew = group && { ...group, postcard: undefined }
@@ -186,13 +190,13 @@ export function finishRide(
       ),
       // What you earned leads, then the game's story, then the training numbers.
       s.record.secs < 30
-        ? h('div', { class: 'card' }, 'Under 30 s, so this one is not saved to your History.')
+        ? h('div', { class: 'card' }, 'Under 30 s: not saved.')
         : s.test
           ? h(
               'div',
               { class: 'card test-ride' },
               h('b', {}, 'Test ride (simulator). '),
-              'It is in your History, but it counts for nothing: no bests, streaks, badges, ladder or Strava.',
+              'Not counted.',
             )
           : '',
       level(p).n > level(profile).n
@@ -310,7 +314,6 @@ export function finishRide(
                     ),
                   ),
                 ),
-                h('p', { class: 'dim' }, 'Percent is of your 90-day best for that length.'),
               )
             : '',
         ),
@@ -322,34 +325,37 @@ export function finishRide(
           h('button', { class: 'ghost', onclick: () => downloadJson(s) }, 'Export JSON'),
         ),
       ),
+      // One row on every results screen: Discard on the left; Postcard, then the way on, on the right.
       h(
         'div',
         { class: 'row res-actions' },
-        group ? h('button', { onclick: () => postcard(group, s.planName) }, 'Postcard') : '',
-        s.route
+        keep.bin,
+        h('span', { class: 'res-keep' }, keep.line),
+        group || s.route
           ? h(
               'button',
               {
                 title: 'A PNG of the ride for the group chat',
                 onclick: async () =>
-                  savePng(
-                    await ridePostcard(
-                      s,
-                      p.weightKg || CFG.freeRide.defaultKg,
-                      still,
-                      settings.units,
-                    ),
-                    `cranky-${s.route!.id}-${new Date(s.record.date).toLocaleDateString('en-CA')}`,
-                  ),
+                  group
+                    ? postcard(group, s.planName)
+                    : savePng(
+                        await ridePostcard(
+                          s,
+                          p.weightKg || CFG.freeRide.defaultKg,
+                          still,
+                          settings.units,
+                        ),
+                        `cranky-${s.route!.id}-${new Date(s.record.date).toLocaleDateString('en-CA')}`,
+                      ),
               },
-              'Save postcard',
+              'Postcard',
             )
           : '',
         s.test ? '' : stravaCardButton(p, s, group, still),
-        menu ? h('button', { onclick: () => (keep.keep(), menu(p)) }, '⌂ Main menu') : '',
+        menu ? h('button', { onclick: () => (keep.keep(), menu(p)) }, 'Done') : '',
         h('button', { class: 'primary', onclick: () => (keep.keep(), onDone(p)) }, doneLabel),
       ),
-      keep.el,
     ),
   )
 }

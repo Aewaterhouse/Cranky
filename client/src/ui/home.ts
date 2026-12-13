@@ -3,11 +3,12 @@ import type { GhostSpec } from '../core/ghost'
 import { CFG } from '../config'
 import { PLANS } from '../content'
 import { api } from '../core/api'
-import { generate, parsePlan } from '../core/plan'
+import { parsePlan } from '../core/plan'
 import { clearSnap, loadSnap, rememberedBus, soloKey, type SoloSnap } from '../core/snapshot'
 import type { Profile } from '../core/curve'
 import type { Route } from '../core/route'
 import type { Plan } from '../types'
+import type { RoadGame } from '../net/protocol'
 import { avatar, fmt, h } from './dom'
 import { toast } from './toast'
 import { freeRideSetup } from './freeRideSetup'
@@ -15,20 +16,24 @@ import { weekCard } from './weekCard'
 import { crewFeed } from './crewFeed'
 import { comingUp } from './comingUp'
 import { GAMES } from '../modes/crew/games'
+import type { Game } from '../net/protocol'
 import { hello, mode } from './homeCards'
 import { soloSetup } from './solo'
 import { planScreen, todayCard } from './planCalendar'
+import { icuTodayRow } from './icuToday'
 import { needTrainer } from './trainer'
+import type { Riding } from '../core/presence'
+import { ridingNow } from './ridingNow'
 
 export interface HomeActions {
   drill(plan: Plan): void
   /** `ghosts` are the best efforts picked to ride along. */
   freeRide(route: Route, ghosts?: GhostSpec[]): void
   /** Make a group-ride room on a bundled route. Joining one by code is `join`. */
-  groupRide(route: string, laps: number): void
+  groupRide(route: string, laps: number, game?: RoadGame): void
   resume(snap: SoloSnap): void
-  /** Opens a new Zombie Bus room. */
-  create(): void
+  /** Opens a new crew room, set to `game` if given (Zombie Bus otherwise). */
+  create(game?: Game): void
   join(code: string): void
   watch(code: string): void
   logout(): void
@@ -37,31 +42,26 @@ interface Room {
   code: string
   /** `road` is a group ride on a route; `plan` is then the route's name. */
   kind?: 'bus' | 'road'
+  game?: string | null
   state: string
   plan: string
   host: string | null
   riders: string[]
 }
 
-export const DURATIONS = [0, 15, 30, 45, 60, 75, 90]
 const POLL_MS = 3000
 
-export function planFor(id: string, minutes: number): Plan {
-  const raw = PLANS.find((p) => p.id === id)!
-  return minutes ? generate(raw, minutes) : parsePlan(raw)
-}
+export const planFor = (id: string): Plan => parsePlan(PLANS.find((p) => p.id === id)!)
+
+const what = (r: Room) =>
+  r.kind !== 'road' ? 'bus' : r.game && r.game !== 'ride' ? 'race' : 'group ride'
 
 function rejoinCard(r: Room, join: (code: string) => void) {
   return h(
     'section',
     { class: 'resume' },
     h('span', { class: 'big-emoji' }, r.kind === 'road' ? '🚴' : '🚌'),
-    h(
-      'span',
-      {},
-      h('b', {}, `Rejoin ${r.kind === 'road' ? 'ride' : 'bus'} ${r.code}`),
-      h('small', {}, r.plan),
-    ),
+    h('span', {}, h('b', {}, `Rejoin ${what(r)} ${r.code}`), h('small', {}, r.plan)),
     h('button', { class: 'primary', onclick: needTrainer(() => join(r.code)) }, 'Rejoin'),
   )
 }
@@ -77,7 +77,7 @@ function busCard(r: Room, act: HomeActions) {
     h(
       'header',
       {},
-      h('h3', {}, `${r.host ?? 'Someone'}’s ${road ? 'group ride' : 'bus'}`),
+      h('h3', {}, `${r.host ?? 'Someone'}’s ${what(r)}`),
       h(
         'span',
         { class: `state${running ? ' run' : ''}` },
@@ -112,7 +112,7 @@ function busCard(r: Room, act: HomeActions) {
           title: 'Watch on this screen',
           onclick: () => watch(r.code),
         },
-        full ? 'Full · Watch' : '📺 Watch',
+        full ? 'Full · Watch' : '🖥️ Watch',
       ),
     ),
   )
@@ -140,12 +140,13 @@ function resumeCard(p: Profile, act: HomeActions) {
 
 export function rideTab(p: Profile, act: HomeActions) {
   const list = h('div', { class: 'buses' })
+  const now = h('div', { class: 'riding-now' })
   const rejoin = h('div')
   // A mate's ride that is still boarding goes to the very top, loud, so nobody scrolls past it.
   const boarding = h('div')
   let seen = ''
-  const render = (rooms: Room[] | null) => {
-    const key = JSON.stringify(rooms)
+  const render = (rooms: Room[] | null, riding: Riding[] = []) => {
+    const key = JSON.stringify([rooms, riding])
     if (key === seen) return
     seen = key
     const mine = rooms?.find((r) => r.code === rememberedBus(p.id))
@@ -167,9 +168,12 @@ export function rideTab(p: Profile, act: HomeActions) {
           )
         : '',
     )
+    // A rider on a live crew ride can be watched from their row.
+    const live = new Set(rooms?.map((r) => r.code))
+    now.replaceChildren(...ridingNow(riding, (c) => live.has(c), act.watch))
     if (!rooms) return list.replaceChildren(h('p', { class: 'dim' }, 'Looking for buses…'))
     list.replaceChildren(
-      ...(rooms.length
+      ...(rooms.length || riding.length
         ? rooms.map((r) => busCard(r, act))
         : [
             h(
@@ -177,15 +181,20 @@ export function rideTab(p: Profile, act: HomeActions) {
               { class: 'empty' },
               h('span', { class: 'big-emoji' }, '🛣️'),
               h('b', {}, 'Nobody is riding yet'),
-              h('span', {}, 'Start the bus above and it shows up here for your mates to join.'),
             ),
           ]),
     )
   }
   const poll = async () => {
-    const rooms = await api<Room[]>('/api/rooms').catch(() => [])
+    const [rooms, riding] = await Promise.all([
+      api<Room[]>('/api/rooms').catch(() => []),
+      api<Riding[]>('/api/presence').catch(() => []),
+    ])
     if (!list.isConnected) return clearInterval(timer)
-    render(rooms)
+    render(
+      rooms,
+      riding.filter((r) => r.id !== p.id),
+    )
   }
   const timer = setInterval(poll, POLL_MS)
   render(null)
@@ -200,12 +209,24 @@ export function rideTab(p: Profile, act: HomeActions) {
       sessionStorage.getItem('zombiebus.code') ??
       '',
   })
+  const tvBtn = h(
+    'button',
+    {
+      type: 'button',
+      class: 'ghost tv-btn',
+      title: 'Show a crew ride on the telly: type its code first',
+      disabled: code.value.trim().length !== 4,
+    },
+    '🖥️ Watch on TV',
+  )
+  code.addEventListener('input', () => (tvBtn.disabled = code.value.trim().length !== 4))
   const withCode = (go: (c: string) => void) => (e: Event) => {
     e.preventDefault()
     const c = code.value.trim().toUpperCase()
     if (c.length === 4) go(c)
     else code.focus()
   }
+  tvBtn.onclick = withCode(act.watch)
   // Check the code before asking for a trainer, so a typo is caught straight away and the letters stay put.
   const joinCode = withCode((c) =>
     api(`/api/rooms/${c}`).then(
@@ -213,11 +234,16 @@ export function rideTab(p: Profile, act: HomeActions) {
       () => (toast(`No ride with the code ${c}. Check the letters?`, 'bad'), code.select()),
     ),
   )
-  const goWorkout = (id: string) => needTrainer(() => act.drill(planFor(id, 0)))()
+  const goWorkout = (id: string) => needTrainer(() => act.drill(planFor(id)))()
   const today = h('div')
   const home = () => (
     setBack(null),
-    today.replaceChildren(p.plan ? todayCard(p, goWorkout, openPlan) : hello(p, act)),
+    today.replaceChildren(
+      icuTodayRow(p, (plan) => needTrainer(() => act.drill(plan))()),
+      p.plan
+        ? todayCard(p, goWorkout, openPlan)
+        : hello(p, () => open(freeRideSetup(p, act, home, CFG.firstRoute))),
+    ),
     wrap.replaceChildren(main)
   )
   /** A screen inside the Ride tab; Back (or its own back button) returns to the tab. */
@@ -238,59 +264,42 @@ export function rideTab(p: Profile, act: HomeActions) {
       h(
         'div',
         { class: 'home-games home-modes' },
-        mode('🏔️', 'Free ride', 'Real roads, solo or with the crew', () =>
+        mode('mountain', 'Free ride', 'Any route, your pace', () =>
           open(freeRideSetup(p, act, home)),
         ),
-        mode('🚴', 'Solo workout', 'A structured workout on ERG', () =>
-          open(soloSetup(p, act, home)),
+        mode('flag', 'Race', 'Crit against the crew', () =>
+          needTrainer(() => act.groupRide(CFG.road.race.route, CFG.road.critLaps, 'race'))(),
         ),
-        mode(
-          '📈',
-          'Training plan',
-          p.plan ? 'Your calendar and what is next' : 'A few weeks, your riding days',
-          openPlan,
-        ),
+        mode('bolt', 'Solo workout', 'Intervals and tests', () => open(soloSetup(p, act, home))),
+        mode('calendar', 'Training plan', 'Week by week', openPlan),
       ),
       h('h2', { class: 'label' }, 'Crew games'),
       h(
-        'p',
-        { class: 'lede' },
-        'Everyone rides at their own FTP. Start the bus, share the code, bots fill the empty seats.',
-      ),
-      h(
         'div',
         { class: 'home-games' },
-        h(
-          'button',
-          { class: 'home-game', onclick: () => needTrainer(() => act.create())() },
-          h('span', { class: 'gc-icon' }, GAMES.bus.icon),
-          h('b', {}, GAMES.bus.name),
-          h('small', {}, GAMES.bus.tag),
+        ...(
+          [
+            ['bus', 'bus', 'Hold the bus together'],
+            ['watch', 'tv', 'Ride along to a video'],
+          ] as const
+        ).map(([g, ico, meta]) =>
+          mode(ico, GAMES[g].name, meta, () => needTrainer(() => act.create(g))(), `game-${g}`),
         ),
       ),
       h(
         'div',
         { class: 'hero-grid' },
-        h('div', {}, h('h2', { class: 'label' }, 'Open rides'), list),
+        h('div', {}, h('h2', { class: 'label' }, 'Riding now'), now, list),
         h(
           'div',
           { class: 'start' },
           h(
             'form',
             { class: 'by-code', onsubmit: joinCode },
-            h('span', {}, 'Got a code?'),
+            h('span', {}, 'Code'),
             code,
             h('button', {}, 'Join'),
-            h(
-              'button',
-              {
-                type: 'button',
-                class: 'ghost',
-                title: 'Show a crew ride on the telly: type its code, then tap here',
-                onclick: withCode(act.watch),
-              },
-              '📺 Watch on a TV',
-            ),
+            tvBtn,
           ),
         ),
       ),

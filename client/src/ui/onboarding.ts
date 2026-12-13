@@ -1,61 +1,39 @@
+import { api } from '../core/api'
 import type { Profile } from '../core/curve'
 import { saveProfile } from '../core/profile'
 import { h } from './dom'
 import { modal } from './toast'
-import { currentTrainer, openTrainer, useSim } from './trainer'
+import { btBrowser, currentTrainer, openTrainer, useSim } from './trainer'
 
 const SEEN = (id: string) => `cranky.welcomed.${id}`
 
-/** First-run welcome: FTP, what the tiers and "compliance" mean, and pairing a trainer. Shown once per rider per device. */
+/** First-run welcome: FTP, then pairing a trainer. Shown once per rider per device. */
 export function maybeWelcome(p: Profile, refresh: () => void) {
-  if (localStorage.getItem(SEEN(p.id)) || p.stats.rides > 0) return
+  if (localStorage.getItem(SEEN(p.id)) || p.stats.rides > 0 || p.rodeTest) return
   localStorage.setItem(SEEN(p.id), '1')
+  // Someone with only test rides (on another device, or from before `rodeTest`) has ridden: no welcome.
+  api<unknown[]>('/api/rides').then(
+    (rows) => {
+      if (!rows.length) return welcome(p, refresh)
+      p.rodeTest = true
+      saveProfile(p)
+      refresh()
+    },
+    () => welcome(p, refresh),
+  )
+}
+
+function welcome(p: Profile, refresh: () => void) {
   const ftp = h('input', { type: 'number', value: p.ftp, min: 50, max: 600 })
   const body = h('div', { class: 'welcome' })
   const steps: (() => Node[])[] = [
     () => [
-      h(
-        'p',
-        {},
-        `G'day ${p.name}. Cranky runs your smart trainer for workouts on your own and games with the crew.`,
-      ),
-      h(
-        'p',
-        {},
-        "Everything is scaled to your FTP: the power you could hold for about an hour. If you don't know it, 200 W is a fair first guess, and there are FTP tests under Solo workout.",
-      ),
+      h('p', {}, `G'day ${p.name}.`),
+      h('p', { class: 'dim' }, 'Not sure of your FTP? 200 W is a fair guess.'),
       h('label', { class: 'field' }, h('span', {}, 'Your FTP (watts)'), ftp),
     ],
     () => [
-      h(
-        'ul',
-        { class: 'welcome-points' },
-        h(
-          'li',
-          {},
-          h('b', {}, 'A target, not a race. '),
-          'Your trainer holds your target power for you (ERG): keep the pedals turning.',
-        ),
-        h(
-          'li',
-          {},
-          h('b', {}, 'Scored on you. '),
-          'Points come from staying near your own target, so a 150 W rider and a 350 W rider ride together.',
-        ),
-        h(
-          'li',
-          {},
-          h('b', {}, 'Pick your effort. '),
-          'Full is the workout as written, Medium 90%, Easy 80%.',
-        ),
-      ),
-    ],
-    () => [
-      h(
-        'p',
-        {},
-        'Last step: connect your trainer. Close MyWhoosh, Zwift and the Wahoo app first, since only one app can control it. Use Chrome or Edge.',
-      ),
+      h('p', {}, `Close Zwift, MyWhoosh and the Wahoo app first. Use ${btBrowser()}.`),
       h(
         'button',
         { class: 'ghost', onclick: () => (useSim(Number(ftp.value) || p.ftp), close(), refresh()) },

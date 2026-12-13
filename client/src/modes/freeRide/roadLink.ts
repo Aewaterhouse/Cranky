@@ -19,13 +19,14 @@ export const ordinal = (n: number) => ORD[n] ?? `${n}th`
 const TITLES: Record<string, string> = {
   ride: 'RIDE',
   race: 'RACE',
+  points: 'POINTS RACE',
   crit: 'CRIT',
   handicap: 'HANDICAP',
 }
 
 /**
- * Who stands where at the end of a race: the first three across the line, the prime winner on the side box
- * with its sign, and the words over the top. Looks come from the riders as last drawn.
+ * Who stands where at the end of a race: the first three across the line, the points or prime winner on the
+ * side box with its sign, and the words over the top. Looks come from the riders as last drawn.
  */
 export function podiumOf(g: RoadSummary, drawn: { id: string; look?: RoadRider['look'] }[]) {
   const who = (id: string): PodiumRider => ({
@@ -34,11 +35,14 @@ export function podiumOf(g: RoadSummary, drawn: { id: string; look?: RoadRider['
     look: drawn.find((r) => r.id === id)?.look,
   })
   const game = g.game ?? 'race'
-  const prime = g.award?.kind === 'prime' ? g.award.id : undefined
-  const up = new Set([...(g.podium ?? []), prime])
+  const award = g.award && {
+    who: who(g.award.id),
+    sign: g.award.kind === 'prime' ? 'PRIME' : 'POINTS',
+  }
+  const up = new Set([...(g.podium ?? []), g.award?.id])
   return {
     top: (g.podium ?? []).map(who),
-    award: prime ? { who: who(prime), sign: 'PRIME' } : undefined,
+    award: award || undefined,
     /** Everyone else, clapping beside the steps in finishing order; the last holds the wooden spoon. */
     rest: g.riders.filter((r) => !up.has(r.id)).map((r) => who(r.id)),
     title: `${TITLES[game] ?? game.toUpperCase()} · ${g.name}`,
@@ -108,6 +112,9 @@ export class RoadLink {
       if (fx.k === 'finish' && fx.id) {
         const place = ordinal(+(fx.text ?? 0))
         this.notes.push(fx.id === this.me ? `Finished: ${place}` : `${name} finished ${place}`)
+      } else if (fx.k === 'points' && fx.id) {
+        this.notes.push(`${fx.id === this.me ? 'You' : name} ${fx.text} points`)
+        this.flash = ['SPRINT POINTS', this.table(), this.got + R.bannerS]
       } else if (fx.k === 'bell') {
         this.flash = [fx.text ?? '', fx.id ? name : '', this.got + R.bannerS]
         this.onBell(fx.text ?? '')
@@ -148,9 +155,9 @@ export class RoadLink {
     return this.riders[this.me]
   }
 
-  /** The server's ride clock now, in seconds. */
+  /** The server's ride clock now, in seconds (run on locally while the room is out of reach). */
   clock() {
-    return Math.max(0, this.el + this.age())
+    return Math.max(0, this.el + Math.max(0, this.now() - this.got))
   }
 
   /** Seconds until the start: 0 once the ride is under way, Infinity before the first tick. */
@@ -194,9 +201,22 @@ export class RoadLink {
     return this.race?.kind === 'handicap' ? (p * CFG.road.handicapWkg * kg) / Math.max(1, ftp) : p
   }
 
-  /** A race's tag for a rider's card: the crit's prime. */
+  /** The points table after a sprint: the top three and me ("Shaz 9 · Dave 6 · Kat 4 · You 1"). */
+  private table() {
+    const pts = this.race?.pts ?? {}
+    const rows = [...this.info.keys()]
+      .map((id) => [id, pts[id] ?? 0] as const)
+      .sort((a, b) => b[1] - a[1])
+    const top = rows.filter(([id], i) => i < 3 || id === this.me)
+    return top
+      .map(([id, p]) => `${id === this.me ? 'You' : (this.info.get(id)?.name ?? 'Someone')} ${p}`)
+      .join(' · ')
+  }
+
+  /** A race's tag for a rider's card: their points, or the crit's prime. */
   tag(id: string) {
-    return this.race?.primeBy === id ? '★ prime' : undefined
+    const pts = this.race?.pts
+    return pts ? `${pts[id] ?? 0} pts` : this.race?.primeBy === id ? '★ prime' : undefined
   }
 
   /** Everyone else, carried on from the last tick at their speed. */
@@ -254,6 +274,8 @@ export class RoadLink {
     const m = this.mine()
     if (!m) return [d, v]
     if (m.st === 'finished') return [m.d, 0]
+    // Out of reach: ride on from my own power; the first tick back puts me where the server has me.
+    if (this.now() - this.got > R.staleS) return [d, v]
     const want = m.d + m.v * this.age()
     const k = Math.min(1, R.correct * dt)
     const err = want - d
