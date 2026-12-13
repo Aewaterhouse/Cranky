@@ -66,7 +66,7 @@ def drive(room: RoadRoom, rngs: dict[str, random.Random]) -> None:
     """Sets every bot's power, cadence and a faked heart rate for this tick."""
     sim = room.sim
     for r in room.riders.values():
-        if r.bot and sim and sim.el > 0:
+        if r.bot and sim and sim.el > max(0.0, sim.movers[r.id].start_el):
             rng = rngs.setdefault(r.id, random.Random(f"{room.code}:{r.id}"))
             # Form on the day, drawn once per ride: bots split up and no two rides play out the same.
             key = f"{r.id}:form:{id(sim)}"

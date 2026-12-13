@@ -39,7 +39,7 @@ const GAMES: [RoadGame, string, string][] = [
   ['race', 'Race', ''],
   ['points', 'Points race', 'Sprint every lap: 5, 3, 2, 1 points, double on the last.'],
   ['crit', 'Crit', 'A prime around halfway.'],
-  ['handicap', 'Handicap', 'Everyone on the same W/kg.'],
+  ['handicap', 'Handicap', 'Slowest off first.'],
 ]
 
 /** Group-ride lobby, built once and patched in place: who is in, the route, and the host's choices. */

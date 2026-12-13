@@ -128,7 +128,7 @@ client sends what the trainer measures and draws what the server says. Same sock
 | --- | --- |
 | `lobby` | `kind: 'road', code, host, state, route, laps, distance (m, all laps), style, together, draft, game, riders: [{id, name, ftp, kg, connected, look, bot, line}]`; `line` is a bot's one-line character, null for people |
 | `tick` | `kind: 'road', el, riders: {id: {d, v, w, cad, hr, lane, draft, band, st, fin}}, game, fx`; 4 Hz |
-| `end` | `summary: {kind: 'road', game, route, name, laps, distance, secs, style, together, podium?, award?, riders: [{id, name, bot, place, time, dist, late, avgPower, wkg, saved, gap?, pts?, line?, prime?}]}` |
+| `end` | `summary: {kind: 'road', game, route, name, laps, distance, secs, style, together, podium?, award?, riders: [{id, name, bot, place, time, dist, late, avgPower, wkg, saved, gap?, pts?, line?, prime?, head?}]}` |
 
 `el` is ride seconds, negative during the countdown. Per rider: `d` metres along the whole ride (all laps),
 `v` ground speed in m/s (the keep-together band included), `lane` metres right of the centre line, `draft` the
@@ -149,7 +149,11 @@ lap line (5, 3, 2 and 1 to the first four, double on the last lap) with a `bell`
 winner (null if nobody scored). A crit's tick `game` adds
 `prime` (the lap whose line is the prime) and `primeBy` (who took it, null before); its bells are `PRIME NEXT LAP`
 as the leader starts the prime lap and `PRIME!` (with `id` the winner) at the line; its rows carry `prime` (true
-for the winner) and the summary `award: {kind: 'prime', id}`. A race ends once every human present is home and three riders (or everyone)
+for the winner) and the summary `award: {kind: 'prime', id}`. A handicap's tick `game` adds `starts: {id: s}`,
+the ride clock second each starter rolls off (slowest at 0, the scratch rider last); a rider is held at the line
+(`st` `stopped`, `d` 0) until then. Its rows are in finish order, `gap` is seconds behind the first across the
+line, `time` is from the rider's own start and `head` is their head start on the scratch rider (null for a late
+joiner). A race ends once every human present is home and three riders (or everyone)
 have finished, or 3 min after the first rider home.
 
 Results: `time` is null for a rider who did not finish; `dist` is what they rode; `late` marks a late joiner

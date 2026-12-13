@@ -213,8 +213,6 @@ class RoadRoom(Room):
             fresh = r.bot or now - r.last_data <= (C.STALE_DATA_S if r.connected else C.ROAD_BLIP_S)
             p = r.p if r.connected else r.w
             m.p, m.cad, m.hr, m.here = (p if fresh else 0.0), (r.cad if fresh else 0.0), r.hr, r.connected
-            if sim.game == "handicap":  # everyone rides as if their FTP were HANDICAP_WKG times their weight
-                m.p *= C.HANDICAP_WKG * self.kg_of(r.id) / max(1, r.ftp)
         fx = sim.step(dt)
         return {
             "t": "tick",

@@ -17,8 +17,8 @@ and bots on the line) or by picking a game in any group-ride lobby.
 ## What a rule set can override
 
 - `place(sim, m)`: where a rider starts. Handicap start gaps and "team two starts a minute back" go here.
-- `tune(sim, live)`: each tick before the physics, set every rider's `draft`, `band` and `lane`. A handicap
-  scales `band` by FTP; kart lanes pick `lane` from the rider's input.
+- `tune(sim, live)`: each tick before the physics, set every rider's `draft`, `band` and `lane`. Kart lanes
+  pick `lane` from the rider's input. A rider whose `start_el` is still ahead is held at the line.
 - `after(sim, dt)`: each tick after the riders have moved. Scoring, eliminations, item boxes. Returns `fx`
   (`{k, id, text}`) for the clients to toast or animate.
 - `state(sim)`: anything the clients need each tick, sent as the tick's `game` field (the lap, points, a crit's
