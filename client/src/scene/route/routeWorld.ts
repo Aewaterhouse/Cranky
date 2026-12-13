@@ -293,8 +293,7 @@ export class RouteWorld {
     this.sky.update(env, this.t, this.camera.position)
     this.rain.update(mood === 'routeShower', this.camera.position, this.t, dt)
     const { level } = this.quality
-    const figs = this.riders.group.children
-    this.weather.update(mood, level, dt, this.t, figs, this.riders.meSpeed, ox, oz)
+    this.weather.update(mood, level, dt, this.t, this.riders.near, this.riders.meSpeed, ox, oz)
     this.confetti.update(dt)
     this.skyline.update(this.field, me.x, me.y, me.z, env, dt, this.sea.wet)
     this.city.update(this.field, me.x, me.y, me.z, env)
