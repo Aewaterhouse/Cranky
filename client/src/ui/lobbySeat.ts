@@ -2,7 +2,7 @@ import type { Lobby } from '../net/protocol'
 import { TIER_NAME } from '../types'
 import { avatar, h } from './dom'
 
-/** One lobby seat: who is in it (name, titles, ready, tier, FTP, bot or ERG, the driver), or an empty one. */
+/** One lobby seat: who is in it (name, titles, ready, tier, FTP, bot or ERG, the driver), or a small empty slot. */
 export const seat = (meId: string, r?: Lobby['riders'][number], host?: string) =>
   r
     ? h(
@@ -35,9 +35,4 @@ export const seat = (meId: string, r?: Lobby['riders'][number], host?: string) =
             ),
         r.id === host ? h('span', { class: 'driver' }, 'Driver') : '',
       )
-    : h(
-        'div',
-        { class: 'seat vacant' },
-        h('span', { class: 'ghost-ava' }, '?'),
-        h('small', {}, 'waiting…'),
-      )
+    : h('span', { class: 'seat-slot', title: 'Empty seat' })

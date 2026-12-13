@@ -178,7 +178,12 @@ export function lobbyView(c: LobbyCtx) {
     botLess.disabled = bots === 0
     botMore.disabled = l.riders.length >= SEATS
     seats.replaceChildren(
-      ...Array.from({ length: SEATS }, (_, i) => seat(me.id, l.riders[i], l.host)),
+      ...l.riders.map((r) => seat(me.id, r, l.host)),
+      h(
+        'div',
+        { class: 'seat-slots' },
+        ...Array.from({ length: SEATS - l.riders.length }, () => seat(me.id)),
+      ),
     )
     link = `${location.origin}/?join=${l.code}`
     if (code.dataset.code !== l.code) {
