@@ -1,6 +1,6 @@
 {
  "id": "ss-10",
- "name": "Sweet Spot 3x10",
+ "name": "Sweet Spot 4x10",
  "goal": "sweet-spot",
  "desc": "10 minute sweet spot blocks with short rests.",
  "blocks": [
@@ -15,7 +15,7 @@
   },
   {
    "type": "set",
-   "rep": 3,
+   "rep": 4,
    "blocks": [
     {
      "type": "steady",
