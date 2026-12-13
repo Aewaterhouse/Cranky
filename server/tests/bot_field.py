@@ -6,7 +6,7 @@ from collections import Counter
 
 from zombie_bus_server import config as C
 from zombie_bus_server import road_bots
-from zombie_bus_server.bot_brain import Brain, drive
+from zombie_bus_server.bot_brain import Brain, drive, spend
 from zombie_bus_server.modes.road import RoadSim
 from zombie_bus_server.road_room import RoadRoom
 
@@ -15,7 +15,16 @@ HUMAN_WKG, HUMAN_KG = 2.4, 72
 FINALE_M = 800  # the lead group is counted this far out, before the sprint strings it out
 
 
-def field(route: str, laps: int, game: str, grade: str, bots: int, seed: int, agg: str = "balanced"):
+def field(
+    route: str,
+    laps: int,
+    game: str,
+    grade: str,
+    bots: int,
+    seed: int,
+    agg: str = "balanced",
+    wkg: float = HUMAN_WKG,
+):
     """A grid of bots and one steady 'human' who sits in and never works or attacks."""
     room = RoadRoom(f"S{seed}")
     room.grade, room.agg = grade, agg
@@ -24,7 +33,7 @@ def field(route: str, laps: int, game: str, grade: str, bots: int, seed: int, ag
     sim = RoadSim(route, laps, False, game, seed=seed)
     for rid, b in brains.items():
         sim.add(rid, room.kg_of(rid), round(b.cp), bot=True)
-    cp = HUMAN_WKG * HUMAN_KG
+    cp = wkg * HUMAN_KG
     brains["h"] = Brain("h", "allrounder", cp, 180 * HUMAN_KG, 12 * HUMAN_KG, traits={"patience": 1e9})
     sim.add("h", HUMAN_KG, round(cp))
     sim.grid(["h"])
@@ -48,6 +57,29 @@ def group_of(sim: RoadSim) -> dict[str, int]:
         g += k > 0 and live[k - 1].d - m.d > C.ROAD_BOT_GROUP_GAP_M
         out[m.id] = g
     return out
+
+
+TERRAIN = ("climb", "flat", "desc", "other")
+
+
+def terrain(g: float) -> str:
+    return "climb" if g > 4 else "desc" if g < -3 else "flat" if abs(g) < 2 else "other"
+
+
+def where(sim: RoadSim, d: float) -> str:
+    """Where a move started: on a climb (near its crest or not), off a descent, or on the flat."""
+    g = sim.road.grade_at
+    if g(d) >= 2:
+        return "crest" if min(g(d + s) for s in (50, 100, 150)) < 2 else "climb"
+    return "off-descent" if min(g(d - s) for s in (50, 100, 150)) < -2 else "flat"
+
+
+def terrain_stats(rows: list[dict]) -> dict:
+    """Main bunch watts on climbs >4%, flats and descents <-3%, % coasting downhill, where moves start."""
+    t = {k: [sum(r["terr"][k][i] for r in rows) for i in range(3)] for k in TERRAIN}
+    out = {f"w_{k}": round(t[k][0] / max(1, t[k][1])) for k in ("climb", "flat", "desc")}
+    out["coast_desc"] = round(100 * t["desc"][2] / max(1, t["desc"][1]))
+    return out | {"at": dict(sum((r["at"] for r in rows), Counter()))}
 
 
 def stats(rows: list[dict]) -> dict:
@@ -74,6 +106,8 @@ def race(route: str, laps: int, game: str, grade: str, bots: int, seed: int, agg
     """Runs one race to the line and returns what happened."""
     sim, brains = field(route, laps, game, grade, bots, seed, agg)
     out = {"break": False, "late": [], "with": set(), "chase_s": Counter(), "bunch": None, "human": None}
+    out |= {"terr": {k: [0.0, 0, 0] for k in TERRAIN}, "at": Counter()}
+    made = {b.id: 0 for b in brains.values()}
     while sim.first_fin is None and sim.el < 4 * 3600:
         drive(sim, brains, DT)
         sim.step(DT)
@@ -89,7 +123,15 @@ def race(route: str, laps: int, game: str, grade: str, bots: int, seed: int, agg
             out["break"] |= (sim.movers[group[-1]].d - max(rest)) / max(lead.v, 1) >= 5
         gof = group_of(sim)
         sizes = Counter(gof.values())
+        main = sizes.most_common(1)[0][0]
         for b in brains.values():
+            m = sim.movers[b.id]
+            if b.moves > made[b.id]:
+                made[b.id] = b.moves
+                out["at"][where(sim, m.d)] += 1
+            if b.id != "h" and gof.get(b.id) == main and sim.el > 30:
+                t = out["terr"][terrain(sim.road.grade_at(m.d))]
+                t[0], t[1], t[2] = t[0] + m.p, t[1] + 1, t[2] + (m.p < 5)
             if b.state == "pull" and b.chasing and sizes[gof.get(b.id, -1)] >= 3:
                 out["chase_s"][b.kind] += DT
             if b.state == "attack" and b.move == "late" and b.id not in out["late"]:
@@ -105,3 +147,49 @@ def race(route: str, laps: int, game: str, grade: str, bots: int, seed: int, agg
     out["stick"] = out["bunch"] <= 4 and win.id in out["front"]
     out["kmh"] = sim.road.distance / win.fin * 3.6
     return out
+
+
+def chase(route: str, laps: int, grade: str, bots: int, seed: int, wkg: float, go_m: float) -> dict:
+    """A person who sits in, then attacks `go_m` from the line: a 12 s jump, then 1.3 x FTP while their W'
+    lasts and FTP after. Says whether they got clear (5 s), whether and how soon the bunch caught them, the
+    biggest gap and who won."""
+    sim, brains = field(route, laps, "race", grade, bots, seed, wkg=wkg)
+    h, hb = sim.movers["h"], brains["h"]
+    hb.wbal = hb.wp = 200 * HUMAN_KG
+    out = {"go": None, "caught": None, "gap_s": 0.0, "follow": False}
+    while sim.first_fin is None and sim.el < 4 * 3600:
+        drive(sim, brains, DT)
+        if out["go"] is None and h.d >= sim.road.distance - go_m:
+            out["go"] = sim.el
+            del brains["h"]
+        if out["go"] is not None and out["caught"] is None:
+            h.p = h.ftp * (2.2 if sim.el - out["go"] < 12 else 1.3 if hb.wbal > 0 else 1.0)
+            spend(hb, h.p, DT)
+            gof = group_of(sim)
+            main = Counter(gof.values()).most_common(1)[0][0]  # the bunch (0 m if h is in it)
+            gap = h.d - max(
+                (sim.movers[i].d for i, g in gof.items() if g == main and g != gof["h"]), default=h.d
+            )
+            out["gap_s"] = max(out["gap_s"], gap / max(3.0, h.v))
+            out["follow"] |= any(b.state == "bridge" and b.move.startswith("h:") for b in brains.values())
+            if out["gap_s"] >= 5 and gap <= C.ROAD_BOT_GROUP_GAP_M:
+                out["caught"] = sim.el - out["go"]
+                brains["h"] = hb
+        sim.step(DT)
+    win = min((m for m in sim.movers.values() if m.fin), key=lambda m: m.fin).id
+    return out | {"won": win == "h", "solo": win == "h" and out["caught"] is None}
+
+
+def chase_stats(rows: list[dict]) -> dict:
+    caught = [r["caught"] for r in rows if r["caught"] is not None]
+    clear = [r for r in rows if r["gap_s"] >= 5]
+    return {
+        "n": len(rows),
+        "clear": round(100 * len(clear) / len(rows)),
+        "caught": round(100 * len(caught) / max(1, len(clear))),
+        "catch_s": round(sum(caught) / max(1, len(caught))),
+        "gap_s": round(sum(r["gap_s"] for r in clear) / max(1, len(clear)), 1),
+        "solo_win": round(100 * sum(r["solo"] for r in clear) / max(1, len(clear))),
+        "won": round(100 * sum(r["won"] for r in rows) / len(rows)),
+        "followed": round(100 * sum(r["follow"] for r in rows) / len(rows)),
+    }
