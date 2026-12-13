@@ -140,6 +140,12 @@ export const VIS = {
     lane: -1.7,
     /** Ghost riders (a best effort ridden again): how solid, how far towards white, and metres right of the rider's lane. */
     ghost: { opacity: 0.4, pale: 0.55, lanes: [1.2, 2.3] },
+    /**
+     * Race riders past the nearest `full` (within `nearM` of the camera rider) are drawn cheaply, all in two
+     * instanced meshes in their jersey colour and without name tags. A full figure keeps its place until it is
+     * `holdM` further off than that, so riders on the edge do not flicker between the two.
+     */
+    riderLod: { full: 7, nearM: 40, holdM: 10 },
     /** The camera-distance setting: scales `camBack` and `camHeight` (1 is standard). */
     camDist: 1,
     /** A hidden tab draws no more often than this (ms). */
