@@ -85,6 +85,9 @@ STALE_DATA_S = 3.0  # real seconds without data before a rider reads as zero pow
 
 TIER_FACTOR = {"hard": 1.0, "medium": 0.9, "easy": 0.8}
 TIERS = ["hard", "medium", "easy"]
+# Rep stepper: up to double a workout's default reps while the ride stays under REP_CAP_S (client CFG.reps)
+REP_CAP_S = 7200
+REP_MAX_FACTOR = 2
 
 # Rider states
 FELL_AFTER_S = 30

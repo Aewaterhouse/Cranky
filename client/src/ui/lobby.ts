@@ -10,6 +10,7 @@ import { settings } from '../core/settings'
 import { h, seg } from './dom'
 import { planGraph } from './planGraph'
 import { mainWatts, minsLabel, planPicker, tagEls } from './planPicker'
+import { repStepper } from './repStepper'
 import { toast } from './toast'
 import { trainerCheck } from './trainer'
 
@@ -202,6 +203,7 @@ export function lobbyView(c: LobbyCtx) {
           'div',
           { class: 'run-top' },
           h('h3', {}, l.plan.name),
+          isHost ? repStepper(l.plan.id, c.setup) : '',
           h('span', { class: 'dur-big' }, minsLabel(l.plan.blocks)),
         ),
         h('div', { class: 'tags' }, ...tagEls(l.plan, { bus: game === 'bus' })),
@@ -215,7 +217,7 @@ export function lobbyView(c: LobbyCtx) {
       if (!picker || pickerGame !== game) {
         pickerGame = game
         picker = planPicker({
-          plan: l.plan.id,
+          plan: l.plan.id.split('@')[0],
           game,
           onChange: c.setup,
         })
@@ -223,7 +225,7 @@ export function lobbyView(c: LobbyCtx) {
           h('h2', { class: 'label' }, game === 'bus' ? 'Choose the run' : 'Choose the workout'),
           picker,
         )
-      } else picker.set(l.plan.id)
+      } else picker.set(l.plan.id.split('@')[0])
     }
 
     const guests = l.riders.filter((r) => r.id !== l.host)

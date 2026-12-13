@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import Ajv from 'ajv'
 import { readdirSync, readFileSync } from 'node:fs'
-import { frameAt, parsePlan, planTotal, blockTarget } from '../src/core/plan'
+import { frameAt, parsePlan, planTotal, blockTarget, repRange, withReps } from '../src/core/plan'
+import { planById } from '../src/content'
 import schema from '../../content/schema/workout.schema.json'
 
 const dir = new URL('../../content/workouts/', import.meta.url)
@@ -15,9 +16,9 @@ describe('plans', () => {
     expect(parsePlan(p).blocks.length).toBeGreaterThan(0)
   })
   it('expands sets', () => {
-    const p = parsePlan(raw('ss-2x15'))
-    expect(p.blocks.filter((b) => b.label === 'Sweet spot')).toHaveLength(2)
-    expect(planTotal(p.blocks)).toBe(600 + 2 * (900 + 300) + 300)
+    const p = parsePlan(raw('ss-15'))
+    expect(p.blocks.filter((b) => b.label === 'Sweet spot')).toHaveLength(3)
+    expect(planTotal(p.blocks)).toBe(600 + 3 * (900 + 300) + 300)
   })
   it('rejects bad plans', () => {
     expect(() => parsePlan({ id: 'x', name: 'x', blocks: [{ type: 'sprint', dur: 60 }] })).toThrow(
@@ -52,7 +53,7 @@ describe('plans', () => {
     expect(blockTarget({ type: 'sprint', dur: 10 }, 'hard', 0)).toBeNull()
   })
   it('frames carry watts and next block', () => {
-    const p = parsePlan(raw('ss-2x15'))
+    const p = parsePlan(raw('ss-15'))
     const f = frameAt(p.blocks, 700, 'hard', 250)!
     expect(f.tgt).toBe(225)
     expect(f.next?.label).toBe('Recover')
@@ -65,5 +66,37 @@ describe('plans', () => {
     const set = p.blocks.find((b: { type: string }) => b.type === 'set')
     expect(set.rep).toBe(+m[1])
     expect([+m[2], +m[2] * 60]).toContain(set.blocks[0].dur)
+  })
+})
+
+describe('rep stepper', () => {
+  it('sets the reps, id and name, within bounds', () => {
+    const ss = raw('ss-15')
+    expect(repRange(ss)).toEqual([1, 5])
+    const four = withReps(ss, 4)
+    expect([four.id, four.name]).toEqual(['ss-15@4', 'Sweet Spot 4x15'])
+    expect(planTotal(parsePlan(four).blocks)).toBe(600 + 4 * 1200 + 300)
+    expect(withReps(ss, 3)).toBe(ss)
+    expect(withReps(ss, 99).id).toBe('ss-15@5')
+    expect(withReps(ss, -2).id).toBe('ss-15@1')
+    expect(withReps(raw('microbursts'), 4).name).toBe('Microbursts ×4')
+  })
+  it('leaves bus runs, tests and two-set workouts alone', () => {
+    for (const id of ['bus-crew-45', 'ftp-20min-test', 'openers', 'z2-60'])
+      expect([id, repRange(raw(id))]).toEqual([id, undefined])
+  })
+  it('resolves rep ids and old ids', () => {
+    expect(planById('ss-15@2')?.name).toBe('Sweet Spot 2x15')
+    expect(planById('ss-2x15')?.id).toBe('ss-15@2')
+    expect(planById('ss-3x15')?.id).toBe('ss-15')
+    expect(planById('vo2-5x4')?.name).toBe('VO2 5x4')
+    expect(planById('nope@3')).toBeUndefined()
+  })
+  it('every alias points at a workout', () => {
+    const aliases = JSON.parse(
+      readFileSync(new URL('../../content/workout-aliases.json', import.meta.url), 'utf8'),
+    )
+    for (const [old, to] of Object.entries<string>(aliases))
+      expect([old, planById(old)?.id]).toEqual([old, to])
   })
 })

@@ -1,31 +1,31 @@
 {
- "id": "vo2-6x3",
- "name": "VO2 6x3",
- "goal": "vo2",
- "desc": "Six 3 minute efforts at 115%.",
+ "id": "thr-10",
+ "name": "Threshold 3x10",
+ "goal": "threshold",
+ "desc": "10 minute threshold blocks.",
  "blocks": [
   {
    "type": "ramp",
    "dur": 600,
    "pct": [
     50,
-    75
+    70
    ],
    "label": "Warm-up"
   },
   {
    "type": "set",
-   "rep": 6,
+   "rep": 3,
    "blocks": [
     {
      "type": "steady",
-     "dur": 180,
-     "pct": 115,
-     "label": "VO2"
+     "dur": 600,
+     "pct": 100,
+     "label": "Threshold"
     },
     {
      "type": "steady",
-     "dur": 180,
+     "dur": 300,
      "pct": 50,
      "label": "Recover"
     }
