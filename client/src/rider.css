@@ -1,25 +1,4 @@
 /* Rider tab: sub-tabs, settings tables, charts. */
-.subtabs {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 18px;
-  padding: 4px;
-  overflow-x: auto;
-  background: var(--bg2);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-.subtabs button {
-  flex: 1;
-  border: 0;
-  background: none;
-  color: var(--dim);
-  white-space: nowrap;
-}
-.subtabs button.on {
-  background: var(--acc);
-  color: var(--acc-ink);
-}
 .rchart {
   display: block;
   width: 100%;

@@ -67,7 +67,7 @@ function testsCard(p: Profile, act: HomeActions) {
           h('span', { class: 'dim' }, what),
           h(
             'button',
-            { class: 'primary', onclick: needTrainer(() => act.drill(planFor(id))) },
+            { onclick: needTrainer(() => act.drill(planFor(id))) },
             'Start',
           ),
         ),

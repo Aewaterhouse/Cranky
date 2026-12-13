@@ -1,19 +1,23 @@
 :root {
-  --bg: #111214;
-  --bg2: #18191d;
-  --card: #1e1f24;
-  --card2: #26282e;
-  --line: #33353d;
+  --bg: #0f1012;
+  --bg2: #15161a;
+  --card: #1a1b1f;
+  --card2: #232429;
+  --line: #2d2f35;
+  --hair: rgb(255 255 255 / 0.07);
+  --tint: rgb(255 255 255 / 0.035);
   --fg: #f3f0e6;
-  --dim: #9c998f;
+  --dim: #8f8c84;
   --acc: #f2b705;
   --acc-ink: #1b1500;
   --tox: #7fd13b;
   --bad: #ff5a4e;
-  --r: 14px;
+  --r: 10px;
+  --r-s: 6px;
   --display: 'Bungee', 'Impact', sans-serif;
+  --head: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --ui: 'Inter', system-ui, sans-serif;
-  --hazard: repeating-linear-gradient(-45deg, var(--acc) 0 10px, #15130c 10px 20px);
+  --hazard: repeating-linear-gradient(-45deg, var(--acc) 0 6px, #15130c 6px 12px);
   color-scheme: dark;
 }
 * {
@@ -22,35 +26,40 @@
 body {
   margin: 0;
   color: var(--fg);
-  font: 16px/1.45 var(--ui);
-  background:
-    radial-gradient(1200px 500px at 15% -10%, #2a2410 0, transparent 60%),
-    radial-gradient(900px 500px at 110% 10%, #16240f 0, transparent 55%), var(--bg);
+  font: 14px/1.4 var(--ui);
+  background: radial-gradient(1400px 260px at 50% -120px, rgb(242 183 5 / 0.06), transparent 70%)
+    var(--bg);
   background-attachment: fixed;
 }
 #app {
   min-height: 100vh;
 }
 .page {
-  max-width: 1100px;
+  max-width: 1080px;
   margin: 0 auto;
-  padding: 24px 24px 64px;
+  padding: 20px 24px 56px;
 }
 h1,
 h2,
 h3 {
-  font-family: var(--display);
-  font-weight: 400;
+  font-family: var(--head);
+  font-weight: 700;
   letter-spacing: 0.01em;
   line-height: 1.1;
 }
 h1 {
-  margin: 8px 0 16px;
-  font-size: 2.2rem;
+  margin: 4px 0 16px;
+  font-size: 30px;
+  font-style: italic;
+  text-transform: uppercase;
 }
 h2 {
-  margin: 0 0 10px;
-  font-size: 1.15rem;
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+h3 {
+  font-size: 16px;
+  font-weight: 600;
 }
 .card {
   background: var(--card);
@@ -60,27 +69,28 @@ h2 {
   margin: 12px 0;
 }
 .card.hl {
-  border-color: var(--acc);
+  box-shadow: inset 3px 0 0 var(--acc);
 }
 .row {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
   align-items: end;
 }
 .field {
   display: flex;
   flex-direction: column;
-  font-size: 0.85em;
+  font-size: 12px;
   color: var(--dim);
-  gap: 6px;
+  gap: 4px;
 }
 input,
 select,
 button {
   font: inherit;
-  padding: 10px 14px;
-  border-radius: 10px;
+  line-height: 1.25;
+  padding: 7px 12px;
+  border-radius: var(--r-s);
   border: 1px solid var(--line);
   background: var(--bg2);
   color: var(--fg);
@@ -99,10 +109,11 @@ button {
   transition:
     transform 0.08s,
     filter 0.15s,
-    background 0.15s;
+    background 0.15s,
+    border-color 0.15s;
 }
 button:hover:not(:disabled) {
-  filter: brightness(1.12);
+  filter: brightness(1.15);
 }
 button:active:not(:disabled) {
   transform: translateY(1px);
@@ -120,20 +131,69 @@ button.primary {
 button.ghost {
   background: transparent;
 }
+/* The signature go button: a slanted race-number plate, the label kept upright. Outside a page or modal, opt in with .plate. */
+.plate,
+.mega-go,
+.page button.primary,
+.modal button.primary {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  border-color: transparent;
+}
+.plate::before,
+.mega-go::before,
+.page button.primary::before,
+.modal button.primary::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: var(--r-s);
+  background: var(--acc);
+  transform: skewX(-8deg);
+}
+.plate:hover:not(:disabled)::before,
+.mega-go:hover:not(:disabled)::before,
+.page button.primary:hover:not(:disabled)::before,
+.modal button.primary:hover:not(:disabled)::before {
+  background:
+    repeating-linear-gradient(-60deg, rgb(0 0 0 / 0.09) 0 6px, transparent 6px 12px), var(--acc);
+}
+.page button.primary:disabled,
+.modal button.primary:disabled {
+  opacity: 1;
+  color: var(--dim);
+}
+.page button.primary:disabled::before,
+.modal button.primary:disabled::before {
+  background: var(--card2);
+}
 .dim {
   color: var(--dim);
-  font-size: 0.875em;
+  font-size: 0.9em;
 }
 table {
   border-collapse: collapse;
   width: 100%;
-  font-size: 0.9em;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 th,
 td {
   text-align: left;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--line);
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--hair);
+}
+th {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+tbody tr:hover {
+  background: var(--tint);
 }
 .live {
   font-variant-numeric: tabular-nums;
@@ -143,9 +203,8 @@ td {
   margin: 4px 0;
 }
 .code {
-  font-size: 3em;
-  letter-spacing: 0.2em;
-  font-weight: 900;
+  font: italic 700 3em/1 var(--head);
+  letter-spacing: 0.16em;
   color: var(--acc);
 }
 .plan-graph {

@@ -1,6 +1,7 @@
 import { CFG } from '../config'
 import { liveStreak, type Profile } from '../core/curve'
 import { h } from './dom'
+import { icon, type IconName } from './icons'
 
 /**
  * The top of home for a rider without a training plan: a first ride to try, or a welcome back with what they have
@@ -46,11 +47,11 @@ export function hello(p: Profile, firstRide: () => void) {
   )
 }
 
-/** A big card for one of the solo modes, alongside the crew games. */
-export const mode = (icon: string, name: string, go: () => void) =>
+/** A tile for a ride mode or crew game on home: line icon, name and a one-line meta. */
+export const mode = (ico: IconName, name: string, meta: string, go: () => void, cls = 'home-mode') =>
   h(
     'button',
-    { class: 'home-game home-mode', onclick: go },
-    h('span', { class: 'gc-icon' }, icon),
-    h('b', {}, name),
+    { class: `home-game ${cls}`, onclick: go },
+    icon(ico),
+    h('span', { class: 'gc-text' }, h('b', {}, name), h('small', {}, meta)),
   )
