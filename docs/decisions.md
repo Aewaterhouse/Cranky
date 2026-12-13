@@ -1030,3 +1030,10 @@ Phase B2 item 3: the solo workout player and the Zombie Bus ride now read like t
 - No auto "Rode outside" from intervals.icu or Strava: the client only has the rider's own Cranky rides and today's planned intervals.icu workout, so it would need a new API call.
 - The driver gets the wheel back (2026-12-13): a crew room remembers who made it (`owner`). A dropout still hands the wheel to the next connected rider, but when the maker rejoins they drive again. Before, a Wi-Fi blip mid-ride left the maker a passenger for good, so they could not switch to Watch Party or start the next ride.
 - Watch Party captions off (2026-12-13): a YouTube video's default captions sat in the strip the player crops at the bottom, half hidden behind Add a video. The player unloads YouTube's captions module; riders cannot reach YouTube's own controls to turn them back on anyway.
+
+## 2026-12-13 Owner's calls on the rider review
+- Route of the week is only ever a baked route (`baked` in the route index: Full Gas Friday, Mount Coot-tha Backs, Nundah Crit), stepping through them a week at a time. It is worked out on the client alone; the server keeps no featured-route state and segment boards are per segment, so the server needed no change.
+- The Ladder top tab is now Crew, with Season ladder, Power (the crew W and W/kg board, still also on Rider → Power) and Routes (the route and segment boards, opening on the route of the week). Passport's leaderboards button is gone; free ride setup keeps its Leaderboards button.
+- The first-ride banner reads "First ride, X? Try Mount Coot-tha" and opens free ride setup with Mount Coot-tha Backs picked (`CFG.firstRoute`).
+- Bus lobby: empty seats are a row of small dashed slots under the riders, so the lobby settings fit on a 1180×820 iPad.
+- One Settings place: keep both Profile and App settings.
