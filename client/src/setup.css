@@ -369,21 +369,19 @@
   background: rgb(127 209 59 / 0.16);
   color: var(--tox);
 }
-.seat.vacant {
-  justify-content: center;
-  background: transparent;
-  border: 2px dashed #34363e;
-  color: var(--dim);
+.seat-slots {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
 }
-.ghost-ava {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
+.seat-slots:empty {
+  display: none;
+}
+.seat-slot {
+  flex: 1;
+  height: 28px;
   border: 2px dashed #34363e;
-  font: 1.1rem var(--display);
-  color: #34363e;
+  border-radius: 10px;
 }
 .bus-floor i {
   position: absolute;

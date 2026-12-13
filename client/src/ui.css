@@ -447,6 +447,9 @@ a {
 .welcome-dots i.on {
   background: var(--acc);
 }
+.crew-parts {
+  margin-bottom: 14px;
+}
 .ladder .chips {
   margin-bottom: 16px;
 }

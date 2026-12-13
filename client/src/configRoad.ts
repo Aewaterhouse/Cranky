@@ -247,4 +247,6 @@ export const ROAD_CFG = {
     /** The home screen's Race card: a race on this route, with this many bots on the line. */
     race: { route: 'nundah-crit', bots: 5 },
   },
+  /** A new rider's first-ride banner opens free ride on this route. */
+  firstRoute: { id: 'mount-coot-tha-back', name: 'Mount Coot-tha' },
 }
