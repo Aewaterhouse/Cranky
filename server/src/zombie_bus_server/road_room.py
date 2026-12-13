@@ -3,16 +3,16 @@
 from __future__ import annotations
 
 import asyncio
-import random
 import time
+from dataclasses import asdict
 from typing import TYPE_CHECKING
 
 from fastapi import WebSocket
 
+from . import bot_brain, road_bots
 from . import config as C
-from . import road_bots
 from .modes.road import RULES, RoadSim
-from .protocol import Bots, ClientMsg, Data, End, Join, RoadSetup, Start, Watch
+from .protocol import Bots, ClientMsg, Data, End, Join, RoadSetup, Share, Start, Watch
 from .ride_stats import profile_kg
 from .road_route import load_lap
 from .session import Rider, Room
@@ -30,21 +30,25 @@ class RoadRoom(Room):
         super().__init__(code, store)
         self.route, self.laps = C.ROAD_DEFAULT_ROUTE, C.ROAD_DEFAULT_LAPS
         self.style, self.together, self.drafting, self.game = "social", True, C.DRAFT_DEFAULT, "ride"
+        self.share, self.shares = C.HANDICAP_FTP_X, {}  # handicap effort share: the room's and overrides
+        self.grade: str | None = None  # the host's pick; None follows the room's suggestion
+        self.agg, self.races = C.ROAD_BOT_AGG_DEFAULT, 0
+        self.roster: dict[str, dict] = {}  # bot id -> kind, kg, nick, line for this race
+        self.brains: dict[str, bot_brain.Brain] = {}
         self.sim: RoadSim | None = None
-        self.rngs: dict[str, random.Random] = {}
         self.empty_s = 0.0
         self.plan = {"name": load_lap(self.route).name}  # what the list of open rooms shows
 
     def kg_of(self, rid: str) -> float:
-        """A rider's weight from their stored profile; a bot's from its card."""
-        if rid in road_bots.BOTS:
-            return road_bots.BOTS[rid][2]
+        """A rider's weight from their stored profile; a bot's from the roster."""
+        if rid in self.roster:
+            return self.roster[rid]["kg"]
         profile = self.store.get_profile(rid) if self.store else None
         return float((profile or {}).get("weightKg") or C.ROAD_DEFAULT_KG)
 
     def weight_of(self, rid: str) -> float | None:
         """The weight a rider set (a bot's from its card), or None: no W/kg on the crew cards."""
-        return road_bots.BOTS[rid][2] if rid in road_bots.BOTS else profile_kg(self.store, rid)
+        return self.roster[rid]["kg"] if rid in self.roster else profile_kg(self.store, rid)
 
     def lobby_msg(self) -> dict:
         lap = load_lap(self.route)
@@ -61,6 +65,10 @@ class RoadRoom(Room):
             "together": self.together,
             "draft": self.drafting,
             "game": self.game,
+            "share": self.share,
+            "grade": road_bots.grade(self),
+            "suggest": road_bots.suggest(self),
+            "agg": self.agg,
             "riders": [
                 {
                     "id": r.id,
@@ -71,8 +79,9 @@ class RoadRoom(Room):
                     "connected": r.connected,
                     "look": r.look,
                     "bot": r.bot,
-                    "line": road_bots.BOTS[r.id][4] if r.bot else None,
+                    **{k: self.roster.get(r.id, {}).get(k) for k in ("line", "nick", "kind")},
                     "sim": r.sim,
+                    "share": self.shares.get(r.id),
                 }
                 for r in self.riders.values()
             ],
@@ -91,6 +100,13 @@ class RoadRoom(Room):
             "together": self.together,
             "draft": self.drafting,
             "game": self.game,
+            "share": self.share,
+            "shares": self.shares,
+            "grade": self.grade,
+            "agg": self.agg,
+            "races": self.races,
+            "roster": self.roster,
+            "brains": {rid: asdict(b) for rid, b in self.brains.items()},
             "riders": [r.to_dict() for r in self.riders.values()],
             "sim": self.sim.to_dict() if self.sim else None,
         }
@@ -105,6 +121,14 @@ class RoadRoom(Room):
         room.drafting, room.game = d.get("draft", C.DRAFT_DEFAULT), d.get("game", "ride")
         room.game = room.game if room.game in RULES else "ride"  # a saved room of a game that has gone
         room.plan = {"name": load_lap(room.route).name}
+        room.share, room.shares = d.get("share", C.HANDICAP_FTP_X), d.get("shares", {})
+        room.grade, room.agg, room.races = (
+            d.get("grade"),
+            d.get("agg", C.ROAD_BOT_AGG_DEFAULT),
+            d.get("races", 0),
+        )
+        room.roster = d.get("roster", {})
+        room.brains = {rid: bot_brain.Brain(**b) for rid, b in d.get("brains", {}).items()}
         room.riders = {x["id"]: Rider.from_dict(x) for x in d["riders"]}
         room.sim = RoadSim.from_dict(d["sim"]) if d["sim"] else None
         room.paused = room.state == "running"
@@ -124,6 +148,8 @@ class RoadRoom(Room):
                     return
                 road_bots.set_bots(self, bots - 1)
             r = self.riders[rid] = Rider(rid, msg.name, msg.ftp, "hard", look=msg.look)
+            if (share := self.store and self.store.share(rid)) is not None:
+                self.shares[rid] = share
             if self.state == "running" and self.sim:  # late: on the back of the group
                 self.sim.add(rid, self.kg_of(rid), r.ftp)
         r.note_sim(msg.sim, self.state == "running")
@@ -134,8 +160,8 @@ class RoadRoom(Room):
         self.owner = self.owner or rid
         if self.host is None or not self.riders[self.host].connected or rid == self.owner:
             self.host = rid
-        if self.state == "lobby":
-            road_bots.assume_ftps(self)
+        if self.state != "running":
+            road_bots.draw(self)
         await self.lobby()
         if self.state == "done" and self.summary:
             await self.send(r, {"t": "end", "summary": self.summary})
@@ -155,7 +181,7 @@ class RoadRoom(Room):
         if isinstance(msg, Data):
             r.p, r.w, r.cad, r.hr, r.last_data = msg.p, msg.w, msg.cad, msg.hr or None, time.monotonic()
             r.sim = r.sim or msg.sim
-        elif not isinstance(msg, RoadSetup | Bots | Start | End):
+        elif not isinstance(msg, RoadSetup | Share | Bots | Start | End):
             return
         elif rid != self.host:
             await self.send(r, {"t": "error", "msg": "Only the host can do that."})
@@ -171,7 +197,11 @@ class RoadRoom(Room):
             self.game = msg.game if msg.game in RULES else self.game
             self.together = self.together and not RULES[self.game].race
             await self.lobby()
+        elif isinstance(msg, Share) and self.state != "running":
+            self.set_share(msg.id, msg.share)
+            await self.lobby()
         elif isinstance(msg, Bots) and self.state != "running":
+            self.grade, self.agg = msg.grade or self.grade, msg.agg or self.agg
             road_bots.set_bots(self, msg.n)
             await self.lobby()
         elif isinstance(msg, Start) and self.state != "running":
@@ -180,11 +210,27 @@ class RoadRoom(Room):
         elif isinstance(msg, End) and self.state == "running":
             await self.finish()
 
+    def set_share(self, rid: str | None, share: float | None) -> None:
+        """The room's handicap share, or a human's override (remembered for their next race)."""
+        if rid is None:
+            self.share = share or C.HANDICAP_FTP_X
+        elif rid in self.riders and not self.riders[rid].bot:
+            if share is None:
+                self.shares.pop(rid, None)
+            else:
+                self.shares[rid] = share
+            if self.store:
+                self.store.set_share(rid, share)
+
     def start(self) -> None:
-        road_bots.assume_ftps(self)
+        road_bots.draw(self)
+        self.brains = road_bots.brains(self)
         self.sim = RoadSim(self.route, self.laps, self.together, self.game, self.drafting)
+        if self.game == "handicap":
+            self.sim.rules.share, self.sim.rules.shares = self.share, dict(self.shares)
         for r in self.riders.values():
             self.sim.add(r.id, self.kg_of(r.id), r.ftp, r.bot)
+        self.sim.grid([r.id for r in self.humans()])
         self.state, self.summary, self.empty_s = "running", None, 0.0
         self.task = asyncio.create_task(self.run())
 
@@ -206,15 +252,16 @@ class RoadRoom(Room):
         """Feeds the riders' latest power to the sim, advances it one tick and returns the tick message."""
         sim, now = self.sim, time.monotonic()
         assert sim
-        road_bots.drive(self, self.rngs)
+        bot_brain.drive(sim, self.brains, dt)
         for r in self.riders.values():
             m = sim.movers[r.id]
+            if r.bot and r.id in self.brains:
+                r.p = r.w = m.p
+                continue
             # A dropped rider rides on at their 3 s power for a blip, so a short Wi-Fi drop costs nothing.
             fresh = r.bot or now - r.last_data <= (C.STALE_DATA_S if r.connected else C.ROAD_BLIP_S)
             p = r.p if r.connected else r.w
             m.p, m.cad, m.hr, m.here = (p if fresh else 0.0), (r.cad if fresh else 0.0), r.hr, r.connected
-            if sim.game == "handicap":  # everyone rides as if their FTP were HANDICAP_WKG times their weight
-                m.p *= C.HANDICAP_WKG * self.kg_of(r.id) / max(1, r.ftp)
         fx = sim.step(dt)
         return {
             "t": "tick",
@@ -248,5 +295,7 @@ class RoadRoom(Room):
             "together": self.together,
             "riders": rows,
         }
+        self.races += 1
+        road_bots.draw(self)  # a new field for the next race
         await self.broadcast({"t": "end", "summary": self.summary})
         await self.lobby()

@@ -218,7 +218,7 @@ async function race(page, game, laps, want, guest) {
   for (const p of guest ? [page, guest] : [page]) {
     await p.waitForSelector('text=Back to lobby', { timeout: 240000 }).catch(async (e) => {
       console.error(
-        `${p === guest ? 'guest' : 'host'} at the end:\n${(await p.innerText('body')).slice(0, 600)}`,
+        `${p === guest ? 'guest' : 'host'} at the end:\n${(await p.innerText('body')).slice(0, 3000)}`,
       )
       throw e
     })
@@ -277,6 +277,7 @@ async function race(page, game, laps, want, guest) {
     console.log('e2e passed')
   } catch (e) {
     console.error(String(e))
+    if (errors.length) console.error(`page errors:\n${[...new Set(errors)].slice(0, 10).join("\n")}`)
     process.exitCode = 1
   } finally {
     await browser.close()

@@ -3,6 +3,7 @@ import type { Look } from '../../core/body'
 import { clamp } from '../math'
 import { makeRider } from '../riders'
 import { VIS } from '../params'
+import { FarRiders } from './farRiders'
 import { bendLean, levelPhase, newRoadPose, poseWants, type RoadPose } from './riderPose'
 import { newPose, type Pose, type RoadPath } from './roadPath'
 
@@ -68,6 +69,11 @@ interface Entry {
   /** Metres right of the centreline as drawn, eased towards the reported offset. */
   off?: number
   seen: boolean
+  ghost?: boolean
+  colour: THREE.Color
+  /** Drawn as a full figure (else by `FarRiders`), and how near that makes it for the swap, m. */
+  full: boolean
+  gap: number
   /** What the rider is heading for (0 or 1 each) and where the pose has eased to. */
   want: RoadPose
   now: RoadPose
@@ -76,6 +82,10 @@ interface Entry {
 /** Rider figures placed on the road. Positions arrive a few times a second and are smoothed in between. */
 export class RoadRiders {
   group = new THREE.Group()
+  /** The riders drawn as full figures this frame. */
+  readonly near: THREE.Object3D[] = []
+  private far = new FarRiders()
+  private others: Entry[] = []
   /** Where "me" was drawn last frame. */
   readonly me = newPose()
   meD = 0
@@ -93,8 +103,12 @@ export class RoadRiders {
    * (`VIS.route.lane`) is zero there and only the spread around it shows.
    */
   laneZero = 0
+  /** A baked pack's [least, most] offset at `d` that keeps a rider on the road. */
+  room?: (d: number) => [number, number]
 
-  constructor(private path: RoadPath) {}
+  constructor(private path: RoadPath) {
+    this.group.add(this.far.group)
+  }
 
   update(riders: RoadRider[], me: string, dt: number) {
     for (let i = 0; i < this.list.length; i++) this.list[i].seen = false
@@ -103,12 +117,19 @@ export class RoadRiders {
       const s = riders[i]
       let e = this.map.get(s.id)
       if (!e) {
-        const r = makeRider(
-          COLOURS[this.map.size % COLOURS.length],
-          s.id === GHOST_ME ? me : s.id.replace('ghost:', ''),
-          true,
-        )
-        e = { id: s.id, r, d: s.d, told: s.d, err: 0, phase: this.map.size, seen: true } as Entry
+        const colour = COLOURS[this.map.size % COLOURS.length]
+        const r = makeRider(colour, s.id === GHOST_ME ? me : s.id.replace('ghost:', ''), true)
+        e = {
+          id: s.id,
+          r,
+          d: s.d,
+          told: s.d,
+          err: 0,
+          phase: this.map.size,
+          ghost: s.ghost,
+        } as Entry
+        e.colour = new THREE.Color(colour)
+        e.full = true
         e.want = newRoadPose()
         e.now = newRoadPose()
         r.tag.scale.multiplyScalar(TAG_SCALE)
@@ -144,15 +165,15 @@ export class RoadRiders {
       // My own ghost has my body (not my hat: a ghost's parts are made see-through once, when it appears).
       const look = s.id === GHOST_ME ? { body: mine?.look?.body } : s.look
       if (e.look !== look) r.setLook((e.look = look))
-      r.pose('ride', e.phase, 0, now)
-      r.bike.roll(e.d)
-      r.root.position.set(p.x + p.rx * e.off, p.y - e.off * Math.sin(p.bank), p.z + p.rz * e.off)
+      const room = this.room?.(e.d)
+      const off = room ? Math.min(room[1], Math.max(room[0], e.off)) : e.off
+      r.root.position.set(p.x + p.rx * off, p.y - off * Math.sin(p.bank), p.z + p.rz * off)
       const lean = bendLean(s.speed, p.curv)
       r.root.rotation.set(Math.atan(p.grade), Math.atan2(-p.fx, -p.fz), -lean - p.bank, 'YXZ')
       if (s.id === me) {
         Object.assign(this.me, p)
         this.meD = e.d
-        this.meOffset = e.off
+        this.meOffset = off
         this.meSpeed = s.speed
         this.meLean = lean
         this.meTuck = now.tuck
@@ -165,5 +186,39 @@ export class RoadRiders {
       this.map.delete(e.id)
       this.list.splice(i, 1)
     }
+    this.lod(me)
+  }
+
+  /**
+   * Picks the riders nearest "me" to draw in full (with hysteresis, see `VIS.route.riderLod`) and poses them;
+   * the rest go to the cheap instanced riders. Me and ghosts are always full.
+   */
+  private lod(me: string) {
+    const L = VIS.route.riderLod
+    const at = this.map.get(me)?.r.root.position
+    const o = this.others
+    o.length = 0
+    for (const e of this.list) {
+      if (e.id === me || e.ghost || !at) e.full = true
+      else {
+        e.gap = e.r.root.position.distanceTo(at) - (e.full ? L.holdM : 0)
+        o.push(e)
+      }
+    }
+    o.sort((a, b) => a.gap - b.gap)
+    for (let i = 0; i < o.length; i++) o[i].full = i < L.full && o[i].gap < L.nearM
+    this.near.length = 0
+    this.far.begin()
+    for (const e of this.list) {
+      e.r.root.visible = e.full
+      if (!e.full) {
+        this.far.add(e.r.root, e.colour)
+        continue
+      }
+      e.r.pose('ride', e.phase, 0, e.now)
+      e.r.bike.roll(e.d)
+      this.near.push(e.r.root)
+    }
+    this.far.end()
   }
 }

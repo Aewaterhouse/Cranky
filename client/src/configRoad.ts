@@ -212,8 +212,8 @@ export const ROAD_CFG = {
    * client predicts with the same numbers, and content/tests/road-vectors.json fails if they drift).
    */
   road: {
-    /** HANDICAP_WKG on the server: a handicap race rides everyone at this FTP in W/kg. */
-    handicapWkg: 3.5,
+    /** Handicap effort share (HANDICAP_FTP_X and HANDICAP_SHARE on the server): the host steps it by `step`. */
+    handicap: { share: 0.85, min: 0.6, max: 1, step: 0.05 },
     draft: {
       fullM: 1.5,
       decayM: 6,
@@ -241,13 +241,13 @@ export const ROAD_CFG = {
     showW: 5,
     lapsMax: 20,
     /** Places on the road (the server's ROAD_MAX_RIDERS). */
-    seats: 8,
+    seats: 30,
     /** A race's bell banner (last lap, sprint, prime) stays up this long (s). */
     bannerS: 4,
     /** Picking a crit on a loop sets at least this many laps. */
     critLaps: 8,
     /** The home screen's Race card: a race on this route, with this many bots on the line. */
-    race: { route: 'nundah-crit', bots: 5 },
+    race: { route: 'nundah-crit', bots: 11 },
   },
   /** A new rider's first-ride banner opens free ride on this route. */
   firstRoute: { id: 'mount-coot-tha-back', name: 'Mount Coot-tha' },

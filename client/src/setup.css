@@ -173,6 +173,36 @@
   font-weight: 700;
   text-transform: uppercase;
 }
+.sum-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.sum-name h3 {
+  margin: 0;
+}
+.reps {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+}
+.reps b {
+  min-width: 2.4em;
+  text-align: center;
+  font: italic 700 18px/1 var(--head);
+  font-variant-numeric: tabular-nums;
+}
+.reps .rep-btn {
+  border: 0;
+  background: none;
+  padding: 4px 10px;
+  font-size: 18px;
+  line-height: 1;
+}
 .sum-stats {
   display: grid;
   grid-template-columns: 1fr 1fr;

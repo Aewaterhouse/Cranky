@@ -55,6 +55,7 @@ class Rules:
 
     name = "ride"
     race = False  # a race never keeps the group together
+    staggered = False  # riders start one by one (a handicap), not off a grid
 
     def place(self, sim: RoadSim, m: Mover) -> None:
         """Where a rider starts: on the line before the start, later on the back of whoever is moving."""
@@ -110,7 +111,7 @@ class Rules:
         rows = []
         for m in sim.movers.values():
             secs = max(1e-6, (m.fin if m.fin is not None else sim.el) - m.start_el)
-            full = m.fin is not None and m.start_d == 0
+            full = m.fin is not None and m.start_d <= 0
             rows.append(
                 {
                     "id": m.id,
@@ -160,6 +161,19 @@ class RoadSim:
         self.order.append(rid)
         return m
 
+    def grid(self, first: list[str]) -> None:
+        """Lines everyone up behind the start in rows across the road: `first` (the people) at the front."""
+        if self.rules.staggered:
+            return
+        bots = [i for i in self.movers if i not in first]
+        self.rng.shuffle(bots)
+        self.order = [i for i in first if i in self.movers] + bots
+        n = len(C.ROAD_GRID_LANES)
+        for k, rid in enumerate(self.order):
+            m = self.movers[rid]
+            m.d = m.start_d = -(k // n) * C.ROAD_GRID_ROW_M
+            m.lane = C.ROAD_GRID_LANES[k % n]
+
     def ranked(self) -> list[Mover]:
         """Riders still out, front first. One bubble pass with a metre of slack, so lanes do not flicker."""
         o = [i for i in self.order if self.movers[i].fin is None]
@@ -177,7 +191,8 @@ class RoadSim:
         if self.el <= 0:
             return []
         fx: list[dict] = []
-        live = [m for m in self.movers.values() if m.fin is None]
+        # A handicap holds riders at the line until their start.
+        live = [m for m in self.movers.values() if m.fin is None and self.el > m.start_el]
         self.rules.tune(self, live)
         road = self.road
         for m in live:

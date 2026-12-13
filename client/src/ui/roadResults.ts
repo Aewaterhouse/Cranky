@@ -44,6 +44,7 @@ export function roadTable(g: RoadSummary, myId = '', faces = false) {
           r.time == null ? `${km(r.dist)} ridden` : clock(r.time),
           r.gap ? h('small', {}, ` +${clock(r.gap)}`) : '',
           r.late ? h('small', {}, ' joined late') : '',
+          r.head ? h('small', {}, ` · ${clock(r.head)} start`) : '',
         ),
         h('td', {}, `${r.avgPower} W`),
         h('td', {}, r.wkg.toFixed(2)),

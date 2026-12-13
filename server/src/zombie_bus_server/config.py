@@ -85,6 +85,9 @@ STALE_DATA_S = 3.0  # real seconds without data before a rider reads as zero pow
 
 TIER_FACTOR = {"hard": 1.0, "medium": 0.9, "easy": 0.8}
 TIERS = ["hard", "medium", "easy"]
+# Rep stepper: up to double a workout's default reps while the ride stays under REP_CAP_S (client CFG.reps)
+REP_CAP_S = 7200
+REP_MAX_FACTOR = 2
 
 # Rider states
 FELL_AFTER_S = 30
@@ -338,7 +341,7 @@ BOT_GRADES = {"FAIL": 10, "HIT": 45, "GREAT": 35, "MEGA": 9, "LEGEND": 1}
 # client/src/config.ts; content/tests/road-vectors.json is run by both test suites and fails if either drifts.
 ROAD_TICK_HZ = 4
 ROAD_COUNTDOWN_S = 10  # longer than the bus's: the road world takes a few seconds to load
-ROAD_MAX_RIDERS = 8
+ROAD_MAX_RIDERS = 30
 ROAD_DEFAULT_KG = 75
 ROAD_BIKE_KG = 9
 ROAD_CRR = 0.004
@@ -393,27 +396,140 @@ ROAD_BLIP_S = (
     15.0  # real seconds a dropped rider keeps their last 3 s power on the road (a Wi-Fi blip), then coasts
 )
 ROAD_STOPPED_MS = 0.5  # slower than this reads as stopped
-# Road bots: (name, personality, kg, fitness, one-liner). Their FTP is the humans' median W/kg times their own
-# weight and fitness, so they ride with the people in the room. ROAD_BOT_X is the fraction of that FTP each
-# personality holds (`x`) and what it does instead when its moment comes.
-ROAD_BOT_WKG = 3.0  # assumed W/kg when no human has a weight and FTP to copy
-ROAD_BOT_JITTER = 0.04
-ROAD_BOT_CAD = 88
-HANDICAP_WKG = 3.5  # a handicap race scales every rider to this FTP in W/kg: the share of FTP decides it
-ROAD_BOTS = [
-    ("Diesel Dave", "diesel", 84, 1.0, "Sits on the same watts all day. Has never once looked back."),
-    ("Surging Shaz", "surger", 62, 1.02, "Attacks, regrets it, recovers, attacks again."),
-    ("Mountain Goat Mick", "climber", 58, 1.05, "Weighs nothing. Waits for the hill, then leaves."),
-    ("Sprinter Trev", "sprinter", 88, 0.97, "Does no work until the sign. Then does all of it."),
-    ("Wheelsucker Wozza", "sucker", 76, 0.95, "Will do a turn next lap. He promises."),
-]
-ROAD_BOT_X = {
-    "diesel": {"x": 0.8},
-    "surger": {"x": 0.7, "surge_x": 1.2, "surge_s": 20, "every_s": 90},
-    "climber": {"x": 0.72, "climb_x": 1.0, "climb_pct": 3.0},
-    "sprinter": {"x": 0.72, "sprint_x": 2.2, "sprint_m": 300},
-    "sucker": {"x": 0.84, "sit_x": 0.66},
+# Road bots (`road_bots.py`, `bot_brain.py`). The host picks a grade; each grade is a row of Coggan's power
+# profile (all-rounder W/kg): label, FTP (= CP), 5 s peak, and W' in J/kg. Archetypes scale it.
+ROAD_BOT_GRADES = {
+    "E": ("Easy", 1.7, 9.7, 150),
+    "D": ("Beginner", 2.3, 11.6, 150),
+    "C": ("Club", 3.0, 13.7, 180),
+    "B": ("Strong", 3.7, 16.1, 210),
+    "A": ("Racer", 4.5, 18.5, 240),
 }
+ROAD_BOT_GRADE_CUTS = ((4.2, "A"), (3.36, "B"), (2.625, "C"), (2.0, "D"))  # the room's median FTP W/kg
+ROAD_BOT_DEFAULT_GRADE = "C"
+ROAD_BOT_FORM = (0.98, 1.02)  # a bot's form on the day, drawn once per race
+# Aggressiveness: scales how often bots attack, surge and follow, never how strong they are.
+ROAD_BOT_AGG = {"calm": 0.35, "balanced": 1.0, "aggressive": 1.7, "chaos": 3.0}
+ROAD_BOT_AGG_DEFAULT = "balanced"
+# Archetypes: FTP, W' and 5 s multipliers, weight range, pull (share of CP at the front), turn length (s),
+# sprint distance (m from the line, 0: never sprints), chance to follow a move, nicknames and one-liners.
+ROAD_BOT_TYPES = {
+    "sprinter": {
+        "ftp": 0.92, "wp": 1.4, "p5": 1.18, "kg": (76, 90), "pull": 0.6, "turn": (5, 10),
+        "sprint": (180, 250), "follow": 0.0,
+        "nicks": ("the Fridge", "Big Unit", "Rocket", "the Ute"),
+        "lines": ("Does no work until the sign. Then does all of it.",
+                  "Has never seen the front before 200 m to go."),
+    },
+    "puncher": {
+        "ftp": 0.97, "wp": 1.3, "p5": 1.08, "kg": (62, 72), "pull": 0.75, "turn": (10, 20),
+        "sprint": (350, 450), "follow": 0.35,
+        "nicks": ("Firecracker", "Mozzie", "Jack-in-the-box", "Stinger"),
+        "lines": ("Attacks, regrets it, recovers, attacks again.", "Can't stand a quiet lap."),
+    },
+    "allrounder": {
+        "ftp": 1.0, "wp": 1.0, "p5": 1.0, "kg": (66, 76), "pull": 0.8, "turn": (15, 30),
+        "sprint": (250, 300), "follow": 0.1,
+        "nicks": ("the Fox", "Steady", "Swiss Army", "Smooth"),
+        "lines": ("Never starts it. Usually finishes it.",),
+    },
+    "rouleur": {
+        "ftp": 1.04, "wp": 0.8, "p5": 0.88, "kg": (72, 85), "pull": 0.9, "turn": (20, 40),
+        "sprint": (500, 700), "follow": 0.3,
+        "nicks": ("Road Train", "the Tractor", "Long Haul", "Diesel"),
+        "lines": ("Goes early, goes alone, goes again.",),
+    },
+    "climber": {
+        "ftp": 1.06, "wp": 0.85, "p5": 0.85, "kg": (55, 64), "pull": 0.8, "turn": (10, 20),
+        "sprint": (200, 200), "follow": 0.2,
+        "nicks": ("Goat", "Featherweight", "Sherpa", "Twig"),
+        "lines": ("Weighs nothing. Waits for the hill, then leaves.",),
+    },
+    "domestique": {
+        "ftp": 1.02, "wp": 0.7, "p5": 0.85, "kg": (70, 84), "pull": 0.95, "turn": (20, 45),
+        "sprint": (0, 0), "follow": 0.0,
+        "nicks": ("Tow Truck", "Workhorse", "Sheepdog", "Shepherd"),
+        "lines": ("Will tow you to the line. Won't be thanked.",),
+    },
+}  # fmt: skip
+# Who rides: the first n of this list, cycled, so every field has a sprinter and a breakaway rider.
+ROAD_BOT_MIX = (
+    "sprinter", "rouleur", "puncher", "allrounder", "climber",
+    "domestique", "puncher", "allrounder", "sprinter", "rouleur",
+)  # fmt: skip
+ROAD_BOT_NAMES = (
+    "Shazza", "Dazza", "Bazza", "Gazza", "Macca", "Robbo", "Johnno", "Stevo", "Davo", "Trev", "Mick",
+    "Wozza", "Jacko", "Tommo", "Hendo", "Fitzy", "Sully", "Jonesy", "Kezza", "Bec", "Jess", "Kirra", "Mel",
+    "Tash", "Kylie", "Steph", "Deb", "Lou", "Pip", "Tilly", "Ange", "Nugget",
+)  # fmt: skip
+# Once-per-race traits: a chance, or (lo, hi) for a uniform draw. Chances of a move scale with aggressiveness.
+ROAD_BOT_TRAITS = {
+    "early": 0.2,  # sprinter: goes EARLY_M longer
+    "greedy": 0.5,  # sprinter: contests every points line
+    "prime": 0.5,  # puncher, rouleur: contests the crit prime
+    "marker": 0.5,  # all-rounder: follows moves (FOLLOW_MARKER) instead of sitting
+    "surge_every": (60, 150),  # puncher: seconds between surges (divided by aggressiveness)
+    "hill": 0.7,  # puncher: surges on climbs
+    "late": 0.35,  # puncher: one hard attack late_s from the line
+    "late_s": (60, 90),
+    "attack": 0.7,  # rouleur: goes up the road once (an all-rounder: MOVER_P)
+    "attack_at": (0.3, 0.8),  # ... at this share of the distance
+    "retry": 0.5,  # ... and again if caught
+    "climb": 0.35,  # climber: attacks each climb
+    "patience": (20, 60),  # seconds at the front of a chase waiting for someone else to work
+}
+ROAD_BOT_EARLY_M = 120
+ROAD_BOT_MOVER_P = 0.1
+ROAD_BOT_FOLLOW_MARKER = 0.7
+ROAD_BOT_SPRINTER_FOLLOW = 0.3  # a sprinter goes with a move only on the last lap, from close by
+ROAD_BOT_GROUP_GAP_M = 10  # riders further apart than this are in different groups
+ROAD_BOT_HOLD_M = 40  # a bot fights to hold the wheel it had until this far off it
+ROAD_BOT_PASS_M = 3  # a wheel this far off the rider ahead of it is losing contact: go past it
+ROAD_BOT_REACT_M = 25  # only riders this close to a move decide whether to go with it
+ROAD_BOT_WBAL_CAP_S = 20  # the power cap is CP + W'bal / this
+ROAD_BOT_SPRINT_FADE_S = 8
+ROAD_BOT_WHEEL_M = 1.0  # bots sit this far behind the wheel (two abreast, so a bike length)
+ROAD_BOT_TAU_S = 3.0  # matching closes a speed difference over this long
+ROAD_BOT_CLOSE_MS = 1.2  # and closes a gap to the wheel at up to this much faster
+ROAD_BOT_DROP = (0.05, 15, 8)  # gives up with W'bal under this share, this many metres off, growing this long
+ROAD_BOT_DROPPED_X = 0.85
+ROAD_BOT_REJOIN = 0.5  # a dropped bot rides with others again once W'bal is back to this share
+ROAD_BOT_FRESH = 0.6  # W'bal share needed to start or follow a move
+ROAD_BOT_SWING = (0.6, 4)  # after a turn: this share of CP for at least this long, until passed
+ROAD_BOT_CHASE_X = 1.0  # a willing rider's turn when there is someone up the road
+ROAD_BOT_SOFT = (
+    0.7,
+    4,
+)  # an unwilling rider at the front soft-pedals this share of CP this long, then swings
+ROAD_BOT_MOVE_UP_MS = 1.0  # a willing chaser moves up the bunch this much faster than its wheel
+ROAD_BOT_BREAK_X = 1.0
+ROAD_BOT_SIT_UP_S = 3  # a break sits up when the bunch is this close
+ROAD_BOT_DOM_CHASE_S = 6  # a domestique chases a gap bigger than this while its sprinter is with it
+ROAD_BOT_SPRINTER_CHASE = (0.12, 180)  # a sulky sprinter's chance to close a growing gap, inside this many s
+# Moves: the jump that opens any move (x CP, s), an attack (x CP, s), a puncher's surge (x CP, s lo, s hi),
+# a climber's attack (x CP), a rouleur's late flyer (chance, m from the line).
+ROAD_BOT_ATTACK = {
+    "jump": (2.0, 8),
+    "attack": (1.25, 60),
+    "surge": (1.6, 15, 25),
+    "climb": 1.25,
+    "flyer": (0.3, 1500),
+    "late": (
+        45,
+        0.5,
+        1.6,
+        300,
+    ),  # a late attack: no later than s out, W' share left, x CP; saves itself from s out
+}
+ROAD_BOT_CLIMB = (4.0, 150)  # a climber's climb: steeper than this % over the next this many metres
+ROAD_BOT_HILL_PCT = 3.0  # a hill surger's hill
+ROAD_BOT_ATTACK_POS_M = 20  # moves start within this of the front of the group
+ROAD_BOT_HUMAN_ATTACK_X = 1.5  # a person above this share of FTP is on the attack
+ROAD_BOT_CAD = 88
+ROAD_BOT_HR = (0.55, 0.3, 0.15)  # fake HR as a share of max: base, + this times P/CP, + this as W'bal empties
+# The start grid: rows this far apart, this many across at these lanes.
+ROAD_GRID_ROW_M = 2.0
+ROAD_GRID_LANES = (-3.4, -2.3, -1.2, -0.1)
 # Road races (`modes/race.py`): a race ends when every human present is home and the podium is full, or this
 # long after the first rider home.
 RACE_GRACE_S = 180
@@ -421,13 +537,15 @@ RACE_PODIUM = 3
 POINTS = (5, 3, 2, 1)  # points race: the first four across each lap's line
 POINTS_LAST_X = 2  # the last lap's sprint is worth this many times as much
 POINTS_WARN_M = 400  # the bell and banner go this far before each sprint line
+HANDICAP_FTP_X = 0.85  # handicap starts: riding this share of FTP, everyone would reach the line together
+HANDICAP_SHARE = (0.6, 1.0)  # the host's room share and per-rider overrides stay in this range
+HANDICAP_MAX_S = 6 * 3600  # stop estimating a ride time after this long (a stall on a wall)
 CRIT_PRIME_AT = (0.4, 0.6)  # a crit's prime is the line at the end of a random lap in this share of the laps
 # Segment efforts (free ride): the longest time and trace accepted, efforts per post, rows per leaderboard.
 EFFORT_MAX_S = 24 * 3600
 EFFORT_TRACE_MAX = 6000
 EFFORT_BATCH_MAX = 500
 LEADERBOARD_ROWS = 10
-ROAD_BOT_FORM = (0.94, 1.06)  # a road bot's form on the day, drawn once per ride
 
 # Held titles: an award winner takes its title from whoever had it; lobbies show it until it moves.
 TITLES = {

@@ -87,7 +87,8 @@ export async function groupRide(
     status,
     setup: (route, laps, style, together, draft, game) =>
       net.send({ t: 'road', route, laps, style, together, draft, game }),
-    bots: (n) => net.send({ t: 'bots', n }),
+    bots: (n, grade, agg) => net.send({ t: 'bots', n, grade, agg }),
+    share: (id, share) => net.send({ t: 'share', id, share }),
     start: () => net.send({ t: 'start' }),
     leave: () => leave(),
   })

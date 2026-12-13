@@ -3,13 +3,14 @@
 import asyncio
 import time
 
-from test_resume import FakeWS
+from test_resume import FakeWS, join
 
 from zombie_bus_server import config as C
 from zombie_bus_server import road_bots
 from zombie_bus_server.modes.road import RoadSim
 from zombie_bus_server.road_room import RoadRoom
 from zombie_bus_server.session import Rider
+from zombie_bus_server.store import Store
 
 DT = 1 / C.ROAD_TICK_HZ
 FOUR = [(300, 80), (280, 60), (250, 75), (200, 90)]  # watts, kg
@@ -211,25 +212,89 @@ def test_a_slow_human_is_not_cut_off_when_the_bots_finish():
     assert slow.fin is not None
 
 
-def test_a_handicap_race_is_won_by_the_share_of_ftp_not_the_watts():
+HCAP = [("slow", 180, 85), ("mid", 250, 70), ("fast", 330, 66)]  # id, FTP, kg
+
+
+def handicap(drafting: str = "off") -> RoadSim:
+    sim = RoadSim("nundah-crit", 1, False, "handicap", drafting)
+    for rid, ftp, kg in HCAP:
+        sim.add(rid, kg, ftp).p = ftp * C.HANDICAP_FTP_X
+    return sim
+
+
+def test_handicap_starts_the_slowest_first_and_scratch_last():
+    sim = handicap()
+    starts = sim.rules.state(sim)["starts"]
+    assert starts["slow"] == 0 < starts["mid"] < starts["fast"]
+    race_out(sim)
+    fins = [m.fin for m in sim.movers.values()]
+    assert max(fins) - min(fins) < 3  # all at the same share of FTP: together at the line
+
+
+def test_a_handicap_rider_is_held_at_the_line_until_their_start():
+    sim = handicap()
+    go = sim.movers["fast"].start_el
+    while sim.el < go - 0.5:
+        sim.step(DT)
+    assert sim.movers["fast"].d == 0 and sim.movers["fast"].v == 0 and sim.movers["slow"].d > 0
+    for _ in range(C.ROAD_TICK_HZ * 2):
+        sim.step(DT)
+    assert sim.movers["fast"].d > 0
+
+
+def test_a_handicap_is_won_by_the_first_across_the_line():
     room = RoadRoom("HCAP")
-    room.riders["big"] = Rider("big", "Big", 400, "hard", connected=True)
-    room.riders["small"] = Rider("small", "Small", 200, "hard", connected=True)
+    for rid, ftp, _ in HCAP:
+        room.riders[rid] = Rider(rid, rid, ftp, "hard", connected=True)
     room.route, room.laps, room.game = "nundah-crit", 1, "handicap"
+    room.kg_of = lambda rid: dict((r, kg) for r, _, kg in HCAP)[rid]
+    room.riders["fast"].connected = False  # the scratch rider drops out before their start and comes back
 
     async def go():
         room.start()
         room.task.cancel()
-        big, small = room.riders["big"], room.riders["small"]
         while not room.sim.rules.over(room.sim):
-            now = time.monotonic()
-            big.p, small.p = 300, 190  # 75% and 95% of FTP
-            big.last_data = small.last_data = now
+            for rid, ftp, _ in HCAP:
+                r = room.riders[rid]
+                r.connected = r.connected or room.sim.el > 5
+                r.p, r.last_data = ftp * (0.95 if rid == "fast" else 0.8), time.monotonic()
             room.step(DT)
         await room.finish()
 
     asyncio.run(go())
-    assert room.summary["riders"][0]["id"] == "small"
+    rows = room.summary["riders"]
+    fins = {m.id: m.fin for m in room.sim.movers.values()}
+    assert [r["id"] for r in rows] == sorted(fins, key=fins.get) and rows[0]["id"] == "fast"
+    assert rows[0]["gap"] == 0 and rows[0]["head"] == 0 and rows[-1]["head"] > 0
+    assert rows[0]["time"] < rows[-1]["time"]  # ride time, from their own start
+
+
+def test_a_handicap_override_moves_that_riders_start_and_is_remembered(tmp_path):
+    store = Store(tmp_path / "s.db")
+
+    async def go(room: RoadRoom, overrides: list[dict]):
+        ws = FakeWS()
+        for rid, ftp, _ in HCAP:
+            await room.handle(rid, ws, join(rid, ftp))
+        await room.handle("slow", ws, {"t": "road", "route": "nundah-crit", "game": "handicap"})
+        for msg in overrides:
+            await room.handle("slow", ws, {"t": "share", **msg})
+        room.start()
+        room.task.cancel()
+        return ws
+
+    base = RoadRoom("BASE", store)
+    asyncio.run(go(base, []))
+    room = RoadRoom("OVER", store)
+    ws = asyncio.run(go(room, [{"id": "fast", "share": 1.0}, {"share": 0.7}]))
+    lobby = [m for m in ws.sent if m["t"] == "lobby"][-1]
+    assert lobby["share"] == 0.7 and {r["id"]: r["share"] for r in lobby["riders"]}["fast"] == 1.0
+    starts = lambda r: {i: m.start_el for i, m in r.sim.movers.items()}  # noqa: E731
+    # The scratch rider asked to ride harder starts later than at the room's share.
+    assert starts(room)["fast"] - starts(room)["mid"] > starts(base)["fast"] - starts(base)["mid"]
+    again = RoadRoom("NEXT", store)
+    asyncio.run(go(again, []))
+    assert again.shares == {"fast": 1.0} and again.share == C.HANDICAP_FTP_X
 
 
 def test_a_removed_road_game_falls_back_to_the_plain_ride():

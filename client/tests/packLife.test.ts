@@ -67,15 +67,14 @@ describe('life on baked routes', () => {
     '%s: oncoming traffic drives mid lane, right of centre, clear of us and of oncoming cyclists',
     async (id) => {
       const pack = await readPack(id)
-      // The lane: halfway between the centreline and the oncoming cyclists, inside the road (one-way aside).
+      // The lane: halfway between the centreline and the oncoming cyclists (one-way aside).
       for (let d = 0; d <= pack.profile.length; d += 1) {
         const o = oncoming(pack, d)
-        if (o.flags & 32) continue
-        expect(o.right, `at ${d}`).toBeCloseTo(o.lane / 2, 2)
-        expect(o.right, `at ${d}`).toBeLessThanOrEqual(o.width + 0.01)
+        if (!(o.flags & 32)) expect(o.right, `at ${d}`).toBeCloseTo(o.lane / 2, 2)
       }
-      // Each planned car's whole drive, from first seen to gone behind: never one-way, right of centre, at
-      // least 2.5 m from our line and 1 m short of the oncoming cyclists'. Too narrow, and there is no car.
+      // Each planned car's whole drive, from first seen to gone behind: never one-way, right of centre, inside the
+      // road (paths.bin may take the cyclists round an island), at least 2.5 m from our line and 1 m short of the
+      // oncoming cyclists'. Too narrow, and there is no car.
       let cars = 0
       for (const h of herds(id, pack, { bush: true, traffic: true }))
         if (TRAFFIC.includes(h.kind)) {
@@ -85,6 +84,7 @@ describe('life on baked routes', () => {
             const at = `${h.kind} from ${h.d}, at ${d}`
             expect(o.flags & 32, at).toBe(0)
             expect(o.right, at).toBeGreaterThan(0)
+            expect(o.right, at).toBeLessThanOrEqual(o.width + 0.01)
             expect(o.gap, at).toBeGreaterThanOrEqual(2.5)
             expect(o.cyclists, at).toBeGreaterThanOrEqual(1)
           }

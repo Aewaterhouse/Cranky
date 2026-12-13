@@ -1,7 +1,6 @@
 """Road rides without sockets: the sim, its rules, the bots and the snapshot."""
 
 import asyncio
-import random
 
 import pytest
 
@@ -34,6 +33,14 @@ def test_countdown_holds_everyone_on_the_line():
     assert sim.el < 0 and all(m.d == 0 and m.v == 0 for m in sim.movers.values())
     ride(sim, 5)
     assert all(m.d > 0 for m in sim.movers.values())
+
+
+def test_howick_rides_as_a_baked_loop_for_several_laps():
+    sim = four("howick-street-crit", 3)
+    assert sim.road.distance == pytest.approx(3 * 1648.84, abs=1)
+    while not sim.rules.over(sim):
+        sim.step(DT)
+    assert all(r["time"] for r in sim.rules.results(sim))
 
 
 def test_more_watts_per_kilo_wins_uphill():
@@ -141,33 +148,17 @@ def test_snapshot_round_trip():
     assert back.riders() == sim.riders()
 
 
-def test_bots_have_personalities():
-    sim = RoadSim("willunga-hill")
-    ride(sim, 200)
-    rng = random.Random(1)
-    m = sim.add("bot-x", 70, 250, bot=True)
-    m.d = 1000
-    watts = {k: road_bots.bot_power(k, 250, sim, m, rng) / 250 for k in C.ROAD_BOT_X}
-    assert watts["climber"] > 0.9 > watts["diesel"] > 0.7  # 7% is the goat's moment
-    assert watts["sucker"] > 0.78
-    m.draft = 0.8
-    assert road_bots.bot_power("sucker", 250, sim, m, rng) / 250 < 0.72
-    m.d = sim.road.distance - 100
-    assert road_bots.bot_power("sprinter", 250, sim, m, rng) / 250 > 2
-    sim.el = C.ROAD_BOT_X["surger"]["every_s"] * 2 + 1
-    assert road_bots.bot_power("surger", 250, sim, m, rng) / 250 > 1.1
-
-
 def test_bots_fill_the_room_and_copy_the_humans_fitness():
     room = RoadRoom("TEST")
     room.riders["a"] = Rider("a", "A", 300, "hard", connected=True)
-    road_bots.set_bots(room, 9)
+    road_bots.set_bots(room, 40)
     bots = [r for r in room.riders.values() if r.bot]
-    assert len(bots) == len(C.ROAD_BOTS) and all(len(r.name) <= 24 for r in bots)
-    wkg = 300 / C.ROAD_DEFAULT_KG
-    assert all(r.ftp == pytest.approx(wkg * room.kg_of(r.id), rel=0.06) for r in bots)
+    assert len(bots) == C.ROAD_MAX_RIDERS - 1 and len({r.name for r in bots}) == len(bots)
+    _, wkg, _, _ = C.ROAD_BOT_GRADES[C.ROAD_BOT_DEFAULT_GRADE]  # nobody has set a weight: club grade
+    assert all(r.ftp == pytest.approx(wkg * room.kg_of(r.id), rel=0.1) for r in bots)
     lobby = room.lobby_msg()
-    assert all(x["line"] for x in lobby["riders"] if x["bot"]) and lobby["kind"] == "road"
+    assert all(x["line"] and x["nick"] and x["kind"] for x in lobby["riders"] if x["bot"])
+    assert lobby["kind"] == "road" and lobby["grade"] == lobby["suggest"] == "C"
     road_bots.set_bots(room, 2)
     assert sum(r.bot for r in room.riders.values()) == 2
 

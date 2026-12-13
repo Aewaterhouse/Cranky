@@ -45,6 +45,34 @@ function flatten(blocks: Block[], where: string): Block[] {
   })
 }
 
+/** The one repeat set whose count the rider can change, if the workout has exactly one (not bus runs or tests). */
+export function repSet(p: Plan) {
+  const sets = p.blocks.filter((b) => b.type === 'set')
+  return sets.length === 1 && p.goal !== 'bus' && p.goal !== 'test' ? sets[0] : undefined
+}
+
+/** Rep bounds for a raw plan: 1 up to double the default, kept under the cap. */
+export function repRange(p: Plan): [number, number] | undefined {
+  const s = repSet(p)
+  if (!s) return
+  const one = planTotal(flatten(s.blocks!, p.id))
+  const rest = planTotal(parsePlan(p).blocks) - s.rep! * one
+  const { capS, maxFactor } = CFG.reps
+  return [1, Math.max(s.rep!, Math.min(s.rep! * maxFactor, Math.floor((capS - rest) / one)))]
+}
+
+/** A raw plan with its repeat set at `n` reps (clamped), id `base@n` and the count in the name. */
+export function withReps(p: Plan, n: number): Plan {
+  const s = repSet(p)
+  const r = repRange(p)
+  if (!s || !r) return p
+  n = Math.min(r[1], Math.max(r[0], Math.round(n) || s.rep!))
+  if (n === s.rep) return p
+  const name = /\d+x\d/.test(p.name) ? p.name.replace(/\d+x(?=\d)/, `${n}x`) : `${p.name} ×${n}`
+  const blocks = p.blocks.map((b) => (b === s ? { ...b, rep: n } : b))
+  return { ...p, id: `${p.id}@${n}`, name, blocks }
+}
+
 /** Target as a fraction of FTP at `bel` seconds into the block, or null when ERG should be off. */
 export function blockTarget(b: Block, tier: Tier, bel: number): number | null {
   const pair = b.pct as [Pct, Pct]

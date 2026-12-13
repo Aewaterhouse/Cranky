@@ -14,7 +14,7 @@ from . import config as C
 from .modes.common import counted, mark_test
 from .modes.watch import Watch
 from .modes.zombie_bus import ZombieBus, roll_weather, weekly_mutator
-from .plan import expand, load_plans, total
+from .plan import expand, raw_plan, total
 from .rider import Rider
 
 if TYPE_CHECKING:
@@ -47,7 +47,7 @@ class Room:
         self.campaign = False  # this bus ride is the crew's next campaign leg
         self.trainers = "choose"  # erg, gears or choose: the host's pick for this ride
         self.game = "bus"
-        self.plan = expand(load_plans()[self.plan_id])
+        self.plan = expand(raw_plan(self.plan_id))
         self.el = 0.0
         self.mode = ZombieBus()
         self.task: asyncio.Task | None = None
@@ -227,7 +227,7 @@ class Room:
 
     def deal(self) -> None:
         """Builds the plan from the picked workout."""
-        self.plan = expand(load_plans()[self.plan_id])
+        self.plan = expand(raw_plan(self.plan_id))
 
     def start(self) -> None:
         mode: ZombieBus | Watch = Watch()

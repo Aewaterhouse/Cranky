@@ -31,7 +31,7 @@ describe('ftp test plans', () => {
     expect(p.blocks.some((b) => b.label === 'Blow-out' && b.dur === 300)).toBe(true)
   })
   it('plain plans have no test spec', () => {
-    expect(testSpec(load('ss-2x15'))).toBeNull()
+    expect(testSpec(load('ss-15'))).toBeNull()
   })
 })
 

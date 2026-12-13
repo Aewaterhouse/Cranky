@@ -1,0 +1,96 @@
+{
+ "attribution": [
+  {
+   "licence": "ODbL 1.0",
+   "source": "OpenStreetMap contributors",
+   "url": "https://download.geofabrik.de/australia-oceania/australia-261116.osm.pbf"
+  },
+  {
+   "licence": "CC BY 3.0 AU",
+   "source": "The LIST © State of Tasmania",
+   "url": "https://data.source.coop/alexgleith/tasmania-dem-2m/Tasmania_Statewide_2m_DEM_14-08-2021.tif"
+  },
+  {
+   "licence": "CC BY 4.0",
+   "source": "Meta and World Resources Institute, High Resolution Canopy Height Maps",
+   "url": "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm"
+  }
+ ],
+ "build": {
+  "commit": "4be9785",
+  "date": "2026-12-13",
+  "inputs": {
+   "meta-chm-howick-street-crit-1m": "086c9f30f95c79f143b15250d049176dfd2c924894cb57fc3accc574d0b4e0a7",
+   "meta-chm-howick-street-crit-5m": "7d561b7f4a92753d04f818c0642dfb780d78ed21643093ad41b3d86b392cb6f3",
+   "osm-australia": "1d2edfb2fb53ee3887049150d7e43110721329d960304fa6d50d13b6787b8ce7",
+   "tasdem-howick-street-crit-far-5m": "71b9d477e67550709f8b3ace0176cb739bc7670759ecf38c7c51a1497688cb94",
+   "tasdem-howick-street-crit-mid-1m": "6cefc60689cadceb6ec07e7298d52aea5d16efdd8c4d8b210169b23270ef587d"
+  }
+ },
+ "climbs_published": [],
+ "crs": "EPSG:7855",
+ "description": "Points from the Cranky app's course (content/routes/howick-street-crit.json, from the owner's FIT course file), not a ride recording. 1.7 km a lap with about 50 m of climbing.",
+ "id": "howick-street-crit",
+ "length_m": 1648.836,
+ "loop": true,
+ "name": "Howick Street Crit",
+ "origin": [
+  512100.0,
+  5411800.0,
+  22.0
+ ],
+ "origin_mga56": [
+  10796.14242950955,
+  5395234.131642576,
+  22.0
+ ],
+ "paths": {
+  "columns": [
+   "fwd_x",
+   "fwd_y",
+   "fwd_z",
+   "fwd_heading",
+   "rev_x",
+   "rev_y",
+   "rev_z",
+   "rev_heading"
+  ],
+  "file": "paths.bin"
+ },
+ "profile": {
+  "columns": [
+   "d",
+   "x",
+   "y",
+   "z",
+   "grade",
+   "heading",
+   "bank",
+   "width_left",
+   "width_right",
+   "flags"
+  ],
+  "count": 826,
+  "file": "profile.bin",
+  "spacing_m": 2.0
+ },
+ "ride": {
+  "columns": [
+   "offset_fwd",
+   "offset_rev"
+  ],
+  "file": "ride.bin"
+ },
+ "schema_version": "2.4.0",
+ "segments": [],
+ "start_finish": {
+  "forward": {
+   "finish_m": 1648.836,
+   "start_m": 0.0
+  },
+  "reverse": {
+   "finish_m": 1648.836,
+   "start_m": 0.0
+  }
+ }
+}

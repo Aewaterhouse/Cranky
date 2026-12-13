@@ -127,6 +127,18 @@ describe('group ride link', () => {
     expect(link.correct(570, 10, 0.2)).toEqual([520, 0])
   })
 
+  it('a handicap holds me at the line with my start time, then says go', () => {
+    const { link } = make()
+    const game = { kind: 'handicap', lap: 1, laps: 1, starts: { kev: 0, me: 42 } } as const
+    const hcap = (el: number, me: RoadRiderTick) => ({ ...tick(el, { me, kev: at(300) }), game })
+    link.tick(hcap(10, at(0, 0, { st: 'stopped' })))
+    expect(link.countdown()).toBeCloseTo(32)
+    expect(link.banner()).toEqual(['You start in 0:32', ''])
+    link.tick(hcap(42.1, at(0.5, 1)))
+    expect(link.countdown()).toBe(0)
+    expect(link.banner()?.[0]).toBe('Go!')
+  })
+
   it("a race's bell rings and holds a banner for a few seconds", () => {
     const { link, clock } = make()
     const rang: string[] = []

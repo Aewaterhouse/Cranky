@@ -5,6 +5,7 @@ import type { Block, Plan } from '../types'
 import { fmt, h } from './dom'
 import { planFor, type HomeActions } from './home'
 import { planGraph } from './planGraph'
+import { repStepper } from './repStepper'
 import { mainWatts, minsLabel, planPicker, tagEls } from './planPicker'
 import { needTrainer } from './trainer'
 import { icuTodayRow } from './icuToday'
@@ -74,7 +75,7 @@ function testsCard(p: Profile, act: HomeActions) {
 
 /** Solo workout setup: pick a plan, see what you are in for, go. */
 export function soloSetup(p: Profile, act: HomeActions, back: () => void) {
-  let id = 'ss-2x15'
+  let id = 'ss-15'
   const summary = h('section', { class: 'panel summary' })
   const startLabel = h('span', { class: 'sb-what' })
   const watts = h('b', {})
@@ -87,7 +88,12 @@ export function soloSetup(p: Profile, act: HomeActions, back: () => void) {
       h(
         'div',
         { class: 'sum-top' },
-        h('h3', {}, plan.name),
+        h(
+          'div',
+          { class: 'sum-name' },
+          h('h3', {}, plan.name),
+          repStepper(id, (i) => ((id = i), paint())),
+        ),
         h('div', { class: 'tags' }, ...tagEls(plan)),
       ),
       planGraph(plan.blocks),

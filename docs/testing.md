@@ -31,7 +31,7 @@ Close MyWhoosh/Wahoo apps first.
 
 ## Phase 1: solo workout, real trainer
 
-1. Ride tab, Solo: pick `ss-2x15` and a length in the plan picker (every card scales to it), check the setup screen, set your FTP and start.
+1. Ride tab, Solo: pick Sweet Spot 3x15, step it to 4× with + (name, graph and total update), and a length in the plan picker (every card scales to it), check the setup screen, set your FTP and start.
 2. Run start to finish. Each interval's target watts match FTP x tier x block % x intensity (check the HUD against the trainer's display).
 3. Targets change smoothly on block boundaries; ERG never exceeds 150% FTP.
 4. Controls: Space pauses (ERG eases to 40% FTP), N skips, +/- change intensity, Esc asks to end. Stop pedalling for 3 s and it auto-pauses; resume pedalling and it carries on.

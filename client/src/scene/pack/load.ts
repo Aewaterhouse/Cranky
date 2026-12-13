@@ -42,13 +42,14 @@ export async function loadPack(base: string): Promise<Pack> {
   if (!base.endsWith('/')) base += '/'
   const route: RouteJson = await (await fetchOk(base + 'route.json')).json()
   validate('route', route)
-  const [profileBuf, rideBuf, index, anchors] = await Promise.all([
+  const [profileBuf, rideBuf, pathsBuf, index, anchors] = await Promise.all([
     fetchOk(base + route.profile.file).then((r) => r.arrayBuffer()),
     route.ride ? fetchOk(base + route.ride.file).then((r) => r.arrayBuffer()) : null,
+    route.paths ? fetchOk(base + route.paths.file).then((r) => r.arrayBuffer()) : null,
     fetchOk(base + 'tiles/index.json').then((r) => r.json() as Promise<TileIndex>),
     fetchOk(base + 'anchors.json').then((r) => r.json() as Promise<Anchor[]>),
   ])
   validate('tiles', index)
   validate('anchors', anchors)
-  return { base, route, profile: new Profile(route, profileBuf, rideBuf), index, anchors }
+  return { base, route, profile: new Profile(route, profileBuf, rideBuf, pathsBuf), index, anchors }
 }

@@ -2,8 +2,41 @@
 
 from __future__ import annotations
 
+import math
+from functools import cache
+
 from .. import config as C
+from ..road_physics import corner_speed, resistance, total_mass
+from ..road_route import Road
 from .road import RULES, Mover, RoadSim, Rules
+
+
+@cache
+def limits(route: str, laps: int) -> list[float]:
+    """The fastest speed allowed every corner step along the road, braking for the bends ahead."""
+    road, step = Road(route, laps), C.ROAD_CORNER_STEP_M
+    lim = [corner_speed(road.curv_at(k * step)) for k in range(int(road.distance // step) + 2)]
+    for k in range(len(lim) - 2, -1, -1):
+        lim[k] = min(lim[k], math.sqrt(lim[k + 1] ** 2 + 2 * C.ROAD_BRAKE_MS2 * step))
+    return lim
+
+
+@cache
+def ride_secs(route: str, laps: int, watts: float, kg: float) -> float:
+    """Seconds to ride the whole road at a steady `watts`, alone: the sim's forces in plain 1 s steps."""
+    road, lim, mass = Road(route, laps), limits(route, laps), total_mass(kg)
+    d = v = t = 0.0
+    while d < road.distance and t < C.HANDICAP_MAX_S:
+        drive = min(watts * C.ROAD_DRIVETRAIN / max(v, 0.5), C.ROAD_MAX_DRIVE_N)
+        v = max(
+            0.0,
+            min(
+                lim[int(d // C.ROAD_CORNER_STEP_M)],
+                v + (drive - resistance(v, road.grade_at(d), mass)) / mass,
+            ),
+        )
+        d, t = d + v, t + 1
+    return t
 
 
 class Race(Rules):
@@ -161,9 +194,41 @@ class Crit(Race):
 
 
 class Handicap(Race):
-    """A race on even terms: the room feeds the sim each rider's power as a share of FTP, at one W/kg."""
+    """Staggered starts, slowest first: at their effort share of FTP, all would reach the line together."""
 
     name = "handicap"
+    staggered = True
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.est: dict[str, float] = {}  # each starter's estimated ride time
+        self.share = (
+            C.HANDICAP_FTP_X
+        )  # the room's effort share; `shares` holds the host's per-rider overrides
+        self.shares: dict[str, float] = {}
+
+    def place(self, sim: RoadSim, m: Mover) -> None:
+        if sim.el > 0:  # a late joiner rolls off the back of the group straight away
+            return super().place(sim, m)
+        watts = round(m.ftp * self.shares.get(m.id, self.share))
+        self.est[m.id] = ride_secs(sim.route, sim.road.laps, watts, round(m.kg))
+        slowest = max(self.est.values())
+        for rid, t in self.est.items():
+            sim.movers[rid].start_el = round(slowest - t, 1)
+
+    def state(self, sim: RoadSim) -> dict | None:
+        return {**super().state(sim), "starts": {rid: sim.movers[rid].start_el for rid in self.est}}
+
+    def results(self, sim: RoadSim) -> list[dict]:
+        """Finish order; the gap is on the road and the head start is on the scratch rider."""
+        first = sim.first_fin or 0.0
+        scratch = max((sim.movers[rid].start_el for rid in self.est), default=0.0)
+        rows = super().results(sim)
+        for r in rows:
+            m = sim.movers[r["id"]]
+            r["gap"] = None if m.fin is None else round(m.fin - first, 1)
+            r["head"] = round(scratch - m.start_el) if r["id"] in self.est else None
+        return rows
 
 
 RULES.update(race=Race, points=Points, crit=Crit, handicap=Handicap)
