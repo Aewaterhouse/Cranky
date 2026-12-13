@@ -48,7 +48,7 @@ def test_bot_count_respects_seats_and_host_rules():
         await room.handle("h0", ws, {"t": "bots", "n": 1})
         assert sum(r.bot for r in room.riders.values()) == 1
         with pytest.raises(ValidationError):
-            await room.handle("h0", ws, {"t": "bots", "n": 9})
+            await room.handle("h0", ws, {"t": "bots", "n": 30})
         await room.disconnect("h0", ws)
         assert room.host == "h1"
 
