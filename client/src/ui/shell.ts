@@ -1,5 +1,5 @@
 import { setBack } from './back'
-import { ladderTab } from './ladder'
+import { crewTab } from './crew'
 import { settingsTab } from './settings'
 import { me } from '../core/api'
 import type { Profile } from '../core/curve'
@@ -10,7 +10,7 @@ import { logo } from './login'
 import { riderTab } from './rider'
 import { listen, setSimFtp, trainerPill } from './trainer'
 
-const TABS = { ride: 'Ride', ladder: 'Ladder', rider: 'Rider' }
+const TABS = { ride: 'Ride', crew: 'Crew', rider: 'Rider' }
 type Tab = keyof typeof TABS
 const current = (): Tab | 'admin' | 'settings' => {
   const t = location.hash.slice(1)
@@ -60,8 +60,8 @@ export function showHome(p: Profile, act: HomeActions) {
         ? settingsTab(p.id)
         : tab === 'admin' && admin
           ? adminTab(p.id)
-          : tab === 'ladder'
-            ? ladderTab()
+          : tab === 'crew'
+            ? crewTab(p)
             : tab === 'rider'
               ? riderTab(p)
               : rideTab(p, act)

@@ -117,5 +117,5 @@ export function ladderTab() {
     )
   }
   void load()
-  return h('div', { class: 'ladder' }, h('h1', {}, 'Season ladder'), picker, body)
+  return h('div', { class: 'ladder' }, picker, body)
 }
