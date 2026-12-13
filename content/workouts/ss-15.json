@@ -1,31 +1,31 @@
 {
- "id": "ss-2x10",
- "name": "Sweet Spot 2x10",
+ "id": "ss-15",
+ "name": "Sweet Spot 3x15",
  "goal": "sweet-spot",
- "desc": "Two 10 minute sweet spot blocks.",
+ "desc": "15 minute sweet spot blocks.",
  "blocks": [
   {
    "type": "ramp",
-   "dur": 480,
+   "dur": 600,
    "pct": [
     50,
-    70
+    75
    ],
    "label": "Warm-up"
   },
   {
    "type": "set",
-   "rep": 2,
+   "rep": 3,
    "blocks": [
     {
      "type": "steady",
-     "dur": 600,
+     "dur": 900,
      "pct": 90,
      "label": "Sweet spot"
     },
     {
      "type": "steady",
-     "dur": 240,
+     "dur": 300,
      "pct": 50,
      "label": "Recover"
     }
@@ -33,7 +33,7 @@
   },
   {
    "type": "ramp",
-   "dur": 240,
+   "dur": 300,
    "pct": [
     60,
     45

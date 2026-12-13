@@ -1,12 +1,12 @@
 {
- "id": "vo2-4x3",
- "name": "VO2 4x3",
- "goal": "vo2",
- "desc": "Four 3 minute efforts at 115%.",
+ "id": "ss-10",
+ "name": "Sweet Spot 4x10",
+ "goal": "sweet-spot",
+ "desc": "10 minute sweet spot blocks with short rests.",
  "blocks": [
   {
    "type": "ramp",
-   "dur": 480,
+   "dur": 600,
    "pct": [
     50,
     75
@@ -19,9 +19,9 @@
    "blocks": [
     {
      "type": "steady",
-     "dur": 180,
-     "pct": 115,
-     "label": "VO2"
+     "dur": 600,
+     "pct": 92,
+     "label": "Sweet spot"
     },
     {
      "type": "steady",
@@ -33,7 +33,7 @@
   },
   {
    "type": "ramp",
-   "dur": 240,
+   "dur": 300,
    "pct": [
     60,
     45

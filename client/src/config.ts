@@ -41,6 +41,8 @@ export const CFG = {
   },
   sprint: { hit: 0.75, great: 0.95, mega: 1.0, comboCap: 8 },
   sprintDur: { min: 5, max: 30 },
+  /** Rep stepper: up to double a workout's default reps while the whole ride stays under capS. */
+  reps: { capS: 7200, maxFactor: 2 },
   /**
    * Rooms: reconnect waits double from reconnectMs to reconnectMaxMs; a riding socket quiet for watchMs is replaced;
    * a bus rider's ERG holds the last target ergGraceS after a drop, then 50% FTP until the room is back.

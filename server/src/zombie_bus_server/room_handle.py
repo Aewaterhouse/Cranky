@@ -10,7 +10,7 @@ from fastapi import WebSocket
 
 from . import bots
 from . import config as C
-from .plan import load_plans
+from .plan import raw_plan
 from .protocol import (
     Act,
     Bots,
@@ -96,10 +96,11 @@ async def handle(room: Room, rid: str, ws: WebSocket, raw: dict) -> None:
     elif rid != room.host:
         await room.send(r, {"t": "error", "msg": "Only the host can do that."})
     elif isinstance(msg, Setup) and room.state != "running":
-        if msg.plan not in load_plans():
+        raw = raw_plan(msg.plan)
+        if raw is None:
             await room.send(r, {"t": "error", "msg": f"Unknown plan {msg.plan}"})
             return
-        room.plan_id, room.state = msg.plan, "lobby"
+        room.plan_id, room.state = raw["id"], "lobby"
         room.deal()
         await room.lobby()
     elif (
@@ -108,7 +109,7 @@ async def handle(room: Room, rid: str, ws: WebSocket, raw: dict) -> None:
         await room.send(r, {"t": "error", "msg": "That game has gone. Zombie Bus is the crew game now."})
     elif isinstance(msg, Game) and room.state != "running":
         room.game, room.state = msg.game, "lobby"
-        if (load_plans()[room.plan_id].get("goal") == "bus") != (msg.game == "bus"):
+        if (raw_plan(room.plan_id).get("goal") == "bus") != (msg.game == "bus"):
             room.plan_id = C.GAME_PLAN[msg.game]
             room.deal()
         await room.lobby()

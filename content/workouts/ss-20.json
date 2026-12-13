@@ -1,8 +1,8 @@
 {
- "id": "ss-3x20",
- "name": "Sweet Spot 3x20",
+ "id": "ss-20",
+ "name": "Sweet Spot 2x20",
  "goal": "sweet-spot",
- "desc": "The big one: an hour of sweet spot.",
+ "desc": "20 minute sweet spot blocks.",
  "blocks": [
   {
    "type": "ramp",
@@ -15,7 +15,7 @@
   },
   {
    "type": "set",
-   "rep": 3,
+   "rep": 2,
    "blocks": [
     {
      "type": "steady",

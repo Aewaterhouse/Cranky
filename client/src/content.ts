@@ -1,5 +1,7 @@
 import type { Plan } from './types'
 import type { TrainingPlan } from './core/trainingPlan'
+import { withReps } from './core/plan'
+import ALIASES from '../../content/workout-aliases.json'
 
 const mods = import.meta.glob<Plan>('../../content/workouts/*.json', {
   eager: true,
@@ -37,7 +39,12 @@ function refresh() {
   )
 }
 refresh()
-export const planById = (id: string) => PLANS.find((p) => p.id === id)
+/** A raw plan by id. `base@n` sets the reps; old ids of merged workouts go through the alias map. */
+export function planById(id: string): Plan | undefined {
+  const [base, n] = ((ALIASES as Record<string, string>)[id] ?? id).split('@')
+  const p = PLANS.find((x) => x.id === base)
+  return p && n ? withReps(p, +n) : p
+}
 
 /** Bundled multi-week training plans (content/plans). */
 export const TRAINING_PLANS: TrainingPlan[] = Object.values(

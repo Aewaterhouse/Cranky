@@ -1,31 +1,31 @@
 {
- "id": "ss-2x15",
- "name": "Sweet Spot 2x15",
- "goal": "sweet-spot",
- "desc": "Two 15 minute sweet spot blocks.",
+ "id": "vo2-3",
+ "name": "VO2 5x3",
+ "goal": "vo2",
+ "desc": "3 minute efforts at 115%.",
  "blocks": [
   {
    "type": "ramp",
    "dur": 600,
    "pct": [
     50,
-    70
+    75
    ],
    "label": "Warm-up"
   },
   {
    "type": "set",
-   "rep": 2,
+   "rep": 5,
    "blocks": [
     {
      "type": "steady",
-     "dur": 900,
-     "pct": 90,
-     "label": "Sweet spot"
+     "dur": 180,
+     "pct": 115,
+     "label": "VO2"
     },
     {
      "type": "steady",
-     "dur": 300,
+     "dur": 180,
      "pct": 50,
      "label": "Recover"
     }

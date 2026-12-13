@@ -5,6 +5,7 @@ Mirrors client/src/core/plan.ts.
 
 import copy
 import json
+import re
 from functools import cache
 
 import jsonschema
@@ -100,3 +101,49 @@ def load_plans() -> dict[str, dict]:
 def expand(raw: dict) -> dict:
     """A raw plan with its sets flattened (mirrors the TS `parsePlan`)."""
     return {**raw, "blocks": flatten(raw["blocks"])}
+
+
+@cache
+def aliases() -> dict[str, str]:
+    """Old ids of merged workouts to `base` or `base@reps`."""
+    return json.loads((config.CONTENT / "workout-aliases.json").read_text())
+
+
+def rep_set(raw: dict) -> Block | None:
+    """The one repeat set whose count can change (not bus runs or tests)."""
+    sets = [b for b in raw["blocks"] if b["type"] == "set"]
+    return sets[0] if len(sets) == 1 and raw.get("goal") not in ("bus", "test") else None
+
+
+def rep_range(raw: dict) -> tuple[int, int] | None:
+    """Rep bounds: 1 up to double the default, kept under the cap (mirrors the TS `repRange`)."""
+    s = rep_set(raw)
+    if s is None:
+        return None
+    one = total(flatten(s["blocks"]))
+    rest = total(flatten(raw["blocks"])) - s["rep"] * one
+    hi = min(s["rep"] * config.REP_MAX_FACTOR, int((config.REP_CAP_S - rest) // one))
+    return 1, max(s["rep"], hi)
+
+
+def with_reps(raw: dict, n: int) -> dict:
+    """A raw plan with its repeat set at `n` reps (clamped), id `base@n` and the count in the name."""
+    s, r = rep_set(raw), rep_range(raw)
+    if s is None or r is None:
+        return raw
+    n = min(r[1], max(r[0], n))
+    if n == s["rep"]:
+        return raw
+    name = raw["name"]
+    name = re.sub(r"\d+x(?=\d)", f"{n}x", name, count=1) if re.search(r"\d+x\d", name) else f"{name} ×{n}"
+    blocks = [{**b, "rep": n} if b is s else b for b in raw["blocks"]]
+    return {**raw, "id": f"{raw['id']}@{n}", "name": name, "blocks": blocks}
+
+
+def raw_plan(pid: str) -> dict | None:
+    """A raw plan by id: `base@n` sets the reps; old ids of merged workouts go through the alias map."""
+    base, _, n = aliases().get(pid, pid).partition("@")
+    raw = load_plans().get(base)
+    if raw is None or not n:
+        return raw
+    return with_reps(raw, int(n)) if n.isdigit() else None

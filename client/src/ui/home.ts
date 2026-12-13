@@ -1,7 +1,7 @@
 import { setBack } from './back'
 import type { GhostSpec } from '../core/ghost'
 import { CFG } from '../config'
-import { PLANS } from '../content'
+import { planById } from '../content'
 import { api } from '../core/api'
 import { parsePlan } from '../core/plan'
 import { clearSnap, loadSnap, rememberedBus, soloKey, type SoloSnap } from '../core/snapshot'
@@ -51,7 +51,7 @@ interface Room {
 
 const POLL_MS = 3000
 
-export const planFor = (id: string): Plan => parsePlan(PLANS.find((p) => p.id === id)!)
+export const planFor = (id: string): Plan => parsePlan(planById(id)!)
 
 const what = (r: Room) =>
   r.kind !== 'road' ? 'bus' : r.game && r.game !== 'ride' ? 'race' : 'group ride'

@@ -1,8 +1,8 @@
 {
- "id": "vo2-4x4",
+ "id": "vo2-4",
  "name": "VO2 4x4",
  "goal": "vo2",
- "desc": "The Norwegian classic: four by four.",
+ "desc": "4 minute efforts at 112%. Four is the Norwegian classic.",
  "blocks": [
   {
    "type": "ramp",
