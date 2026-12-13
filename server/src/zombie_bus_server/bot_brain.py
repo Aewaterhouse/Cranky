@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 from . import config as C
 from .bot_moves import MOVES, follows, move_watts, moves, sprinting, willing
+from .bot_terrain import climb_at, pace
 from .road_physics import resistance, total_mass
 
 if TYPE_CHECKING:
@@ -46,6 +47,7 @@ class Brain:
     sprint_t: float = 0.0
     next_surge: float = 0.0
     hill: bool = False  # on a climb it has already reacted to
+    caught: float = -99.0  # when its group last caught whoever was up the road
 
     def __post_init__(self) -> None:
         self.wbal = self.wp if self.wbal < 0 else self.wbal
@@ -64,6 +66,8 @@ class Field:
     work: list[int]  # bots pulling to close a gap, per group
     dom: list[bool]  # a domestique among them
     keys: dict[str, str]  # rider id -> the move they are part of
+    hum: list[bool]  # a person in the group, per group
+    n: list[int]  # riders per group
 
 
 def spend(b: Brain, p: float, dt: float) -> None:
@@ -91,9 +95,10 @@ def sense(sim: RoadSim, brains: dict[str, Brain]) -> Field:
         grp.append(len(head) - 1)
     ends = head[1:] + [len(live)]
     gap = [(live[e - 1].d - live[e].d) / max(3.0, live[e].v) if e < len(live) else None for e in ends]
-    work, dom, keys = [0] * len(head), [False] * len(head), {}
+    work, dom, keys, hum = [0] * len(head), [False] * len(head), {}, [False] * len(head)
     for k, m in enumerate(live):
         b = brains.get(m.id)
+        hum[grp[k]] |= not b
         if b and b.state == "pull" and b.chasing:
             work[grp[k]] += 1
             dom[grp[k]] |= b.kind == "domestique"
@@ -104,17 +109,36 @@ def sense(sim: RoadSim, brains: dict[str, Brain]) -> Field:
         elif not b and m.p > C.ROAD_BOT_HUMAN_ATTACK_X * m.ftp:
             keys[m.id] = f"{m.id}:h"
     return Field(
-        live, {m.id: k for k, m in enumerate(live)}, grp, head, [None] + gap[:-1], gap, work, dom, keys
+        live,
+        {m.id: k for k, m in enumerate(live)},
+        grp,
+        head,
+        [None] + gap[:-1],
+        gap,
+        work,
+        dom,
+        keys,
+        hum,
+        [e - h for h, e in zip(head, ends, strict=False)],
     )
 
 
 def match(sim: RoadSim, m: Mover, w: Mover, extra: float = 0.0) -> float:
-    """Watts to sit `ROAD_BOT_WHEEL_M` behind `w`: its speed, plus closing the gap over a few seconds."""
-    gap = w.d - m.d
-    vt = max(0.0, w.v * w.band + max(-0.7, min(C.ROAD_BOT_CLOSE_MS, (gap - C.ROAD_BOT_WHEEL_M) / 3)) + extra)
+    """Watts to sit `ROAD_BOT_WHEEL_M` behind `w`: its speed, plus closing the gap over a few seconds. A wheel
+    slowing on a climb is matched as it slows, not held at the speed it carried into the hill."""
+    road = sim.road
+    gw = road.grade_at(w.d)
+    a = 0.0
+    if gw >= C.ROAD_BOT_HILL_MIN[0]:
+        mw = total_mass(w.kg)
+        a = min(0.0, (w.p * C.ROAD_DRIVETRAIN / max(w.v, 0.5) - resistance(w.v, gw, mw, 0, w.draft)) / mw)
+    close = max(-0.7, min(C.ROAD_BOT_CLOSE_MS, (w.d - m.d - C.ROAD_BOT_WHEEL_M) / 3))
+    vt = max(0.0, w.v * w.band + close + extra)
     mass = total_mass(m.kg)
-    f = resistance(vt, sim.road.grade_at(m.d), mass, 0, m.draft)
-    return (f * vt + mass * (vt - m.v) / C.ROAD_BOT_TAU_S * max(m.v, 1.0)) / C.ROAD_DRIVETRAIN
+    f = resistance(vt, road.grade_at(m.d), mass, 0, m.draft)
+    return (
+        f * vt + mass * (max(-2.0, a) + (vt - m.v) / C.ROAD_BOT_TAU_S) * max(m.v, 1.0)
+    ) / C.ROAD_DRIVETRAIN
 
 
 def skip(b: Brain, o: Mover, f: Field, brains: dict[str, Brain]) -> bool:
@@ -160,7 +184,7 @@ def think(b: Brain, sim: RoadSim, m: Mover, f: Field, brains: dict[str, Brain], 
         b.state = "sit"
     if b.brk and (f.behind_s[g] or 99) < C.ROAD_BOT_SIT_UP_S:
         b.brk = False
-    b.hill = b.hill and sim.road.grade_at(m.d) >= 2
+    b.hill = b.hill and climb_at(sim.road, m.d) is not None
     if b.state == "attack":
         p = move_watts(b, sim, m)
         if p is not None:
@@ -192,6 +216,7 @@ def think(b: Brain, sim: RoadSim, m: Mover, f: Field, brains: dict[str, Brain], 
         )
         ahead = (up.d - m.d) / max(3.0, m.v) if up else None
     if ahead is None:
+        b.caught = el if b.since >= 0 else b.caught
         b.since = -1.0
     elif b.since < 0:
         b.since, b.sulk = el, sim.rng.random() < C.ROAD_BOT_SPRINTER_CHASE[0]
@@ -201,10 +226,10 @@ def think(b: Brain, sim: RoadSim, m: Mover, f: Field, brains: dict[str, Brain], 
         if b.wbal >= C.ROAD_BOT_REJOIN * b.wp:
             b.state = "sit"
         elif not w or w.d - m.d > C.ROAD_BOT_GROUP_GAP_M:
-            return C.ROAD_BOT_DROPPED_X * b.cp
+            return min(pace(b, sim, m, C.ROAD_BOT_DROPPED_X * b.cp), cap(b))
     if b.state == "swing":
         if el < b.until or (w is None and behind):
-            return C.ROAD_BOT_SWING[0] * b.cp
+            return pace(b, sim, m, C.ROAD_BOT_SWING[0] * b.cp, False)
         b.state = "sit"
     if w is not None:
         gap = w.d - m.d
@@ -227,17 +252,20 @@ def think(b: Brain, sim: RoadSim, m: Mover, f: Field, brains: dict[str, Brain], 
     if b.state != "pull":
         b.chasing = ahead is not None and (share is not None or willing(b, sim, m, f, g, brains))
         soft = ahead is not None and not b.chasing
-        b.state, b.until = "pull", el + (C.ROAD_BOT_SOFT[1] if soft else b.traits.get("turn", 15))
+        turn = b.traits.get("turn", 15) * (C.ROAD_BOT_CHASE[3] if b.chasing else 1)
+        b.state, b.until = "pull", el + (C.ROAD_BOT_SOFT[1] if soft else turn)
     elif el >= b.until and behind:
         b.state, b.until = "swing", el + C.ROAD_BOT_SWING[1]
-        return C.ROAD_BOT_SWING[0] * b.cp
+        return pace(b, sim, m, C.ROAD_BOT_SWING[0] * b.cp, False)
     if share is not None:
         x = share
     elif ahead is None:
         x = C.ROAD_BOT_BREAK_X if b.brk else t["pull"]
     else:
-        x = C.ROAD_BOT_CHASE_X if b.chasing else C.ROAD_BOT_SOFT[0] if behind else t["pull"]
-    return min(x * b.cp, cap(b))
+        x0, per, top, _ = C.ROAD_BOT_CHASE
+        bonus = C.ROAD_BOT_HUMAN_CHASE[1] if any(f.hum[:g]) else 0.0
+        x = min(top, x0 + per * ahead + bonus) if b.chasing else C.ROAD_BOT_SOFT[0] if behind else t["pull"]
+    return min(pace(b, sim, m, x * b.cp, down=not b.chasing), cap(b))
 
 
 def drive(sim: RoadSim, brains: dict[str, Brain], dt: float) -> None:

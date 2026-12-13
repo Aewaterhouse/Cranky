@@ -6,12 +6,14 @@ import math
 from typing import TYPE_CHECKING
 
 from . import config as C
+from .bot_terrain import climb_at, moment
 
 if TYPE_CHECKING:
     from .bot_brain import Brain, Field
     from .modes.road import Mover, RoadSim
 
 MOVES = ("attack", "late", "flyer", "climb")  # moves the others decide whether to go with (a surge is not)
+KEYS = ("crest", "exit", "ease")  # moments an attacker waits for
 
 
 def climb_ahead(sim: RoadSim, d: float, metres: float) -> float:
@@ -39,6 +41,8 @@ def follows(b: Brain, sim: RoadSim, m: Mover, o: Mover, key: str, brains: dict[s
 
 def willing(b: Brain, sim: RoadSim, m: Mover, f: Field, g: int, brains: dict[str, Brain]) -> bool:
     """Whether a bot works to close the gap to the group ahead, or waits for someone else to."""
+    if g and f.n[g - 1] >= f.n[g] and (f.ahead_s[g] or 99) < C.ROAD_BOT_REGAIN_S:
+        return True  # split from a bigger group just ahead: everyone rides to get back on
     if b.kind == "domestique":
         s = brains.get(b.traits.get("loyal", ""))
         k = f.rank.get(s.id, -1) if s else -1
@@ -47,7 +51,9 @@ def willing(b: Brain, sim: RoadSim, m: Mover, f: Field, g: int, brains: dict[str
     if b.kind == "sprinter":
         left = (sim.road.distance - m.d) / max(3.0, m.v)
         return b.sulk and not f.work[g] and bool(b.seen[2]) and left < C.ROAD_BOT_SPRINTER_CHASE[1]
-    return not f.dom[g] and b.since >= 0 and sim.el - b.since > b.traits.get("patience", 15)
+    human = any(f.hum[:g])  # a person up the road: the bunch gets organised sooner
+    wait = b.traits.get("patience", 15) * (C.ROAD_BOT_HUMAN_CHASE[0] if human else 1)
+    return (human or not f.dom[g]) and b.since >= 0 and sim.el - b.since > wait
 
 
 def start_move(b: Brain, move: str, el: float, secs: float) -> None:
@@ -73,27 +79,24 @@ def moves(b: Brain, sim: RoadSim, m: Mover, f: Field, g: int) -> None:
         return start_move(b, "flyer", el, 1e9)
     if not lead or not all(b.dec.values()):  # someone up the road: a move now would only chase it
         return
-    hill = sim.road.grade_at(m.d) >= C.ROAD_BOT_HILL_PCT
-    if t.get("attack") and m.d / sim.road.distance >= t["attack_at"] and not b.brk:
+    key, at = moment(b, sim, m), m.d / sim.road.distance
+    if t.get("attack") and at >= t["attack_at"] and not b.brk and (key in KEYS or at >= t["attack_at"] + 0.1):
         t["attack"] = t.pop("retry", False)
-        t["attack_at"] += 0.15
+        t["attack_at"] = at + 0.15
         start_move(b, "attack", el, a["attack"][1])
-    elif (
-        b.kind == "puncher"
-        and not (t.get("late") and left_s < a["late"][3])
-        and (el >= b.next_surge or t.get("hill") and hill and not b.hill)
-    ):
-        b.hill = b.hill or hill
-        b.next_surge = el + t["surge_every"]
-        start_move(b, "surge", el, sim.rng.uniform(*a["surge"][1:]))
-    elif (
-        b.kind == "climber"
-        and not b.hill
-        and climb_ahead(sim, m.d, C.ROAD_BOT_CLIMB[1]) >= C.ROAD_BOT_CLIMB[0]
-    ):
-        b.hill = True
-        if sim.rng.random() < min(1.0, t.get("climb", 0) * b.agg):
-            start_move(b, "climb", el, 1e9)
+    elif b.kind == "puncher" and not (t.get("late") and left_s < a["late"][3]):
+        every = t["surge_every"]
+        crest = t.get("hill") and key == "crest" and not b.hill
+        if crest or key in KEYS and el >= b.next_surge - every / 2 or el >= b.next_surge + every / 2:
+            b.hill = b.hill or key in ("climb", "crest")
+            b.next_surge = el + every
+            start_move(b, "surge", el, sim.rng.uniform(*a["surge"][1:]))
+    elif b.kind == "climber" and not b.hill and (c := climb_at(sim.road, m.d)):
+        steep, long, last = C.ROAD_BOT_CLIMB
+        if c[1] - c[0] >= long and c[1] - m.d <= last * (c[1] - c[0]):
+            b.hill = True
+            if c[2] >= steep and sim.rng.random() < min(1.0, t.get("climb", 0) * b.agg):
+                start_move(b, "climb", el, 1e9)
 
 
 def move_watts(b: Brain, sim: RoadSim, m: Mover) -> float | None:

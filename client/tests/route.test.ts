@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CFG } from '../src/config'
 import { ascentFrom, buildRoute, haversine, parseGpx, routeAt, routeStats } from '../src/core/route'
 
 // About 2 km due north along a meridian, rising 100 m, one point without elevation.
@@ -50,14 +51,14 @@ describe('parseGpx', () => {
     expect(mid.grade).toBeGreaterThan(4)
     expect(mid.grade).toBeLessThan(6)
   })
-  it('clamps gradients to +/-20%', () => {
+  it('clamps gradients to the steepest allowed', () => {
     const wall = buildRoute('w', 'wall', [
       { d: 0, ele: 0 },
       { d: 100, ele: 0 },
       { d: 110, ele: 100 },
       { d: 300, ele: 100 },
     ])
-    expect(Math.max(...wall.points.map((p) => p.grade))).toBeLessThanOrEqual(20)
+    expect(Math.max(...wall.points.map((p) => p.grade))).toBe(CFG.freeRide.maxGradePct)
   })
   it('smooths a spike', () => {
     const spike = buildRoute('s', 's', [

@@ -3,7 +3,7 @@
 from concurrent.futures import ProcessPoolExecutor
 
 import pytest
-from bot_field import race, stats
+from bot_field import chase, chase_stats, race, stats, terrain_stats
 
 GRADES = "EDCBA"
 CRIT, ROAD = ("nundah-crit", 8, "crit", 11, 12), ("mount-coot-tha-back", 1, "race", 11, 6)
@@ -43,3 +43,31 @@ def test_bots_race_like_people():
     for t in (crit, road):
         speeds = [t[g]["kmh"] for g in GRADES]
         assert speeds == sorted(speeds)
+
+
+def hills(seed: int) -> dict:
+    return race("full-gas-friday", 1, "race", "C", 11, seed)
+
+
+def breakaway(job: tuple) -> dict:
+    route, laps, wkg, go, seed = job
+    return chase(route, laps, "C", 11, seed, wkg, go)
+
+
+@pytest.mark.slow
+def test_bots_push_hills_coast_down_attack_at_crests_and_chase_a_person():
+    with ProcessPoolExecutor(3) as ex:
+        t = terrain_stats(list(ex.map(hills, range(6))))
+        club = chase_stats(list(ex.map(breakaway, [("nundah-crit", 8, 3.5, 3000, s) for s in range(12)])))
+        jobs = [
+            (r, n, 4.2, go, s)
+            for r, n, go in (("nundah-crit", 8, 3000), ("full-gas-friday", 1, 4000))
+            for s in range(12)
+        ]
+        strong = chase_stats(list(ex.map(breakaway, jobs)))
+    print("FGF C", t, "\nchase 3.5 W/kg", club, "\nchase 4.2 W/kg", strong)
+    assert t["w_climb"] >= 1.5 * t["w_flat"] and t["coast_desc"] >= 50  # push up, recover down
+    at = t["at"]
+    assert at.get("crest", 0) + at.get("off-descent", 0) >= 0.5 * sum(at.values())  # moves at key moments
+    assert club["caught"] >= 70  # a club rider who gets clear is brought back...
+    assert 0 < strong["solo_win"] < 100  # ... and a very strong ride sometimes stays away

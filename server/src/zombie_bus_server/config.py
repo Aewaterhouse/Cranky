@@ -357,7 +357,7 @@ ROAD_MAX_BRAKE_MS2 = 4
 ROAD_CORNER_STEP_M = 5
 ROAD_SPACING_M = 10
 ROAD_SMOOTH_M = 100
-ROAD_MAX_GRADE_PCT = 20
+ROAD_MAX_GRADE_PCT = 30
 ROAD_MAX_STORED = 4000
 ROAD_SMOOTH_PASSES = 2
 # Points over which a circuit's closing gap is shared out (roadPath.ts CLOSE_PTS).
@@ -496,7 +496,9 @@ ROAD_BOT_DROPPED_X = 0.85
 ROAD_BOT_REJOIN = 0.5  # a dropped bot rides with others again once W'bal is back to this share
 ROAD_BOT_FRESH = 0.6  # W'bal share needed to start or follow a move
 ROAD_BOT_SWING = (0.6, 4)  # after a turn: this share of CP for at least this long, until passed
-ROAD_BOT_CHASE_X = 1.0  # a willing rider's turn when there is someone up the road
+ROAD_BOT_CHASE = (1.0, 0.01, 1.35, 0.5)  # a chase turn: x CP, + this per s of gap, at most; turns this short
+ROAD_BOT_REGAIN_S = 10  # a group split from a bigger one less than this far ahead chases at once
+ROAD_BOT_HUMAN_CHASE = (0.75, 0.05)  # a person up the road: patience x this, chase turns + this x CP
 ROAD_BOT_SOFT = (
     0.7,
     4,
@@ -521,9 +523,18 @@ ROAD_BOT_ATTACK = {
         300,
     ),  # a late attack: no later than s out, W' share left, x CP; saves itself from s out
 }
-ROAD_BOT_CLIMB = (4.0, 150)  # a climber's climb: steeper than this % over the next this many metres
-ROAD_BOT_HILL_PCT = 3.0  # a hill surger's hill
+ROAD_BOT_CLIMB = (4.0, 300, 0.4)  # a climber goes on climbs steeper than %, this long, in the last share
 ROAD_BOT_ATTACK_POS_M = 20  # moves start within this of the front of the group
+# Terrain. A climb: this % or more, dips of up to this many points bridged, rising m over at least m.
+ROAD_BOT_HILL_MIN = (2.0, 3, 6.0, 100)
+# On a climb: this x CP plus this share of W'bal spread over the s to the crest (at least this many s).
+ROAD_BOT_PUSH = (1.0, 0.6, 20)
+ROAD_BOT_GEAR_MS = 2.5  # a climb is ridden no slower than this (bottom gear) while W'bal lasts
+# Coast below this %, or downhill above this m/s; ease to this share of a flat turn downhill.
+ROAD_BOT_COAST = (-3.0, 12.5, 0.5)
+ROAD_BOT_CREST_M = 150  # the last this many metres of a climb are its crest
+ROAD_BOT_CORNER = 1 / 40  # a corner: curvature above this (1/m)
+ROAD_BOT_EASE_S = 20  # the bunch eases for this long after catching a move
 ROAD_BOT_HUMAN_ATTACK_X = 1.5  # a person above this share of FTP is on the attack
 ROAD_BOT_CAD = 88
 ROAD_BOT_HR = (0.55, 0.3, 0.15)  # fake HR as a share of max: base, + this times P/CP, + this as W'bal empties

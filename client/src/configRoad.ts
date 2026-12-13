@@ -118,7 +118,7 @@ export const ROAD_CFG = {
     /** Lap rides: at most `max` laps or `maxM` metres; short circuits default to about `defaultM`. */
     laps: { max: 99, maxM: 300_000, defaultM: 12_000 },
     smoothM: 100,
-    maxGradePct: 20,
+    maxGradePct: 30,
     maxStored: 4000,
     ftpFrac: 0.75,
     /** The free-ride commentator (words in src/fun/quipLines.ts). Times in seconds. */

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CFG } from '../src/config'
 import { lapsDefault, lapsMax, withLaps } from '../src/core/route'
 import { ROUTE_INDEX, loadRoute } from '../src/core/routeLibrary'
 
@@ -13,7 +14,9 @@ describe('bundled route packs', () => {
       expect(route.points[0].lat).toBeDefined()
       expect(Math.abs(route.distance / 1000 - card.km)).toBeLessThan(card.km * 0.02 + 0.05)
       expect(Math.abs(route.ascent - card.gainM)).toBeLessThan(card.gainM * 0.03 + 5)
-      expect(Math.max(...route.points.map((p) => Math.abs(p.grade)))).toBeLessThanOrEqual(20)
+      expect(Math.max(...route.points.map((p) => Math.abs(p.grade)))).toBeLessThanOrEqual(
+        CFG.freeRide.maxGradePct,
+      )
     },
   )
 
