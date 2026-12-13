@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Route } from '../../core/route'
 import type { Place } from '../../core/soundMix'
 import { CAM } from '../camVis'
-import { MoodBlend } from '../moods'
+import { MoodBlend, type Env } from '../moods'
 import { VIS } from '../params'
 import type { PerfMon } from '../perfMon'
 import { PlayerCam } from '../playerCam'
@@ -30,6 +30,27 @@ import { TileStreamer } from './tiles'
 
 const R = VIS.route
 const P = R.pack
+
+/** The light falling on a lit surface: sky fill plus sun. */
+const lightOf = (out: THREE.Color, e: Pick<Env, 'hemi' | 'hemiI' | 'light' | 'sunI'>) =>
+  out.copy(e.hemi).multiplyScalar(e.hemiI).add(LIT.copy(e.light).multiplyScalar(e.sunI))
+const LIT = new THREE.Color()
+const M = VIS.moods.pack
+const MIDDAY = lightOf(new THREE.Color(), {
+  ...M,
+  hemi: new THREE.Color(M.hemi),
+  light: new THREE.Color(M.light),
+})
+
+/** Unlit crowns are built for midday; other moods tint them by their light over midday's, never brighter. */
+function unlitTint(env: Env, out: THREE.Color) {
+  lightOf(out, env)
+  return out.setRGB(
+    Math.min(1, out.r / MIDDAY.r),
+    Math.min(1, out.g / MIDDAY.g),
+    Math.min(1, out.b / MIDDAY.b),
+  )
+}
 
 /**
  * The road world of a baked route pack (cranky-routes): tiles stream in around the rider with the coarser
@@ -62,6 +83,7 @@ export class PackWorld implements RoadScene {
   private hemi = new THREE.HemisphereLight('#fff', '#443', 1)
   private fog: THREE.Fog
   private focus = newPose()
+  private tint = new THREE.Color()
   private frame = { at: new THREE.Vector3(), right: new THREE.Vector3(), back: new THREE.Vector3() }
   private limits: { near: number; far: number; ground: (x: number, z: number) => number }
   private view: { far: number; near: number; fog: number }
@@ -113,7 +135,12 @@ export class PackWorld implements RoadScene {
     this.rig.loop = !!route.loop
     const closed = !!route.loop && route.distance < P.closedLoopM
     const bush = /coot-tha|mount|hill/.test(route.id)
-    const plan = new PackLifePlan(route.id, pack.profile, pack.anchors, { bush, traffic: !closed })
+    const tas = route.region === 'TAS'
+    const plan = new PackLifePlan(route.id, pack.profile, pack.anchors, {
+      bush,
+      traffic: !closed,
+      tas,
+    })
     this.life = new Life(plan, path, ground, oncomingLane(pack.profile))
     this.fun = new PackFun(route.id, pack, bush)
     this.cyclists = new Cyclists(route.id, pack.profile, closed)
@@ -189,6 +216,7 @@ export class PackWorld implements RoadScene {
     this.key.color.copy(env.light)
     this.key.intensity = env.sunI * VIS.sun
     this.key.castShadow = VIS.shadow > 0
+    this.tiles.tint(unlitTint(env, this.tint))
 
     this.riders.update(this.state.riders, this.state.me, dt)
     const shot = this.shot

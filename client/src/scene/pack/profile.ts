@@ -1,8 +1,9 @@
 import type { Direction, RouteJson } from './types'
-import { PROFILE_COLUMNS, RIDE_COLUMNS } from './types'
+import { PATHS_COLUMNS, PROFILE_COLUMNS, RIDE_COLUMNS } from './types'
 
 const NCOL = PROFILE_COLUMNS.length
 const NRIDE = RIDE_COLUMNS.length
+const NPATH = PATHS_COLUMNS.length
 const TAU = Math.PI * 2
 
 export interface Sample {
@@ -32,9 +33,16 @@ export class Profile {
   private readonly rows: Float32Array
   private readonly spacing: number
   private readonly ride: Float32Array | null = null
+  private readonly paths: Float32Array | null = null
 
-  // `ride` is ride.bin when route.json lists it (2.2); without it riders take the centreline.
-  constructor(route: RouteJson, buffer: ArrayBuffer, ride: ArrayBuffer | null = null) {
+  // `ride` is ride.bin when route.json lists it (2.2), `paths` paths.bin (2.4). Riders take
+  // the paths when there are any, else the riding line, else the centreline.
+  constructor(
+    route: RouteJson,
+    buffer: ArrayBuffer,
+    ride: ArrayBuffer | null = null,
+    paths: ArrayBuffer | null = null,
+  ) {
     const columns = route.profile.columns.join(',')
     if (columns !== PROFILE_COLUMNS.join(',')) throw new Error(`profile columns ${columns}`)
     this.rows = new Float32Array(buffer)
@@ -49,6 +57,17 @@ export class Profile {
       this.ride = new Float32Array(ride)
       if (this.ride.length !== this.count * NRIDE) throw new Error('ride.bin size')
     }
+    if (paths && route.paths) {
+      const pathColumns = route.paths.columns.join(',')
+      if (pathColumns !== PATHS_COLUMNS.join(',')) throw new Error(`paths columns ${pathColumns}`)
+      this.paths = new Float32Array(paths)
+      if (this.paths.length !== this.count * NPATH) throw new Error('paths.bin size')
+    }
+  }
+
+  /** True when riders follow paths.bin (2.4), which may leave the road's row. */
+  get pathed(): boolean {
+    return this.paths !== null
   }
 
   // Clamp, or wrap for loops, a distance in either direction.
@@ -61,14 +80,19 @@ export class Profile {
     return this.rows[i * NCOL + c]
   }
 
-  // Forward distance d to a sample, interpolating between rows. `rideCol` picks the riding
-  // line column (0 forward rider, 1 reverse rider); here the offset is left of forward.
-  private forward(d: number, rideCol: number): Sample {
+  // Row i and the share t of the way to row i + 1 for forward distance d.
+  private row(d: number): [number, number] {
     let i = Math.min(Math.floor(d / this.spacing), this.count - 2)
     while (i > 0 && this.col(i, 0) > d) i--
     while (i < this.count - 2 && this.col(i + 1, 0) < d) i++
     const d0 = this.col(i, 0)
-    const t = Math.min(Math.max((d - d0) / (this.col(i + 1, 0) - d0), 0), 1)
+    return [i, Math.min(Math.max((d - d0) / (this.col(i + 1, 0) - d0), 0), 1)]
+  }
+
+  // Forward distance d to a sample, interpolating between rows. `rideCol` picks the riding
+  // line column (0 forward rider, 1 reverse rider); here the offset is left of forward.
+  private forward(d: number, rideCol: number): Sample {
+    const [i, t] = this.row(d)
     const lerp = (c: number) => this.col(i, c) + (this.col(i + 1, c) - this.col(i, c)) * t
     const r = this.ride
     const offset = r
@@ -104,9 +128,20 @@ export class Profile {
     }
   }
 
-  // Where a rider rides at `dist` in `dir`: the sample moved sideways onto the riding line.
+  // Where a rider rides at `dist` in `dir`: on that direction's riding path (2.4), which
+  // may leave the centreline (round the far side of a roundabout's island), else the
+  // sample moved sideways onto the riding line. Grade and widths stay the profile's.
   rideSample(dist: number, dir: Direction): Sample {
     const s = this.sample(dist, dir)
+    const p = this.paths
+    if (p) {
+      const r = this.wrap(dist)
+      const [i, t] = this.row(dir === 'forward' ? r : this.length - r)
+      const c0 = dir === 'forward' ? 0 : 4
+      const lerp = (c: number) => p[i * NPATH + c] + (p[(i + 1) * NPATH + c] - p[i * NPATH + c]) * t
+      const h = lerpAngle(p[i * NPATH + c0 + 3], p[(i + 1) * NPATH + c0 + 3], t)
+      return { ...s, x: lerp(c0), y: lerp(c0 + 1), z: lerp(c0 + 2), heading: h }
+    }
     // heading 0 = north (−z), clockwise, so the rider's left is (−cos h, −sin h) in x, z
     return {
       ...s,
