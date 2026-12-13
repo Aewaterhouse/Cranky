@@ -209,8 +209,10 @@ class RoadRoom(Room):
         road_bots.drive(self, self.rngs)
         for r in self.riders.values():
             m = sim.movers[r.id]
-            fresh = r.bot or (r.connected and now - r.last_data <= C.STALE_DATA_S)
-            m.p, m.cad, m.hr, m.here = (r.p if fresh else 0.0), (r.cad if fresh else 0.0), r.hr, r.connected
+            # A dropped rider rides on at their 3 s power for a blip, so a short Wi-Fi drop costs nothing.
+            fresh = r.bot or now - r.last_data <= (C.STALE_DATA_S if r.connected else C.ROAD_BLIP_S)
+            p = r.p if r.connected else r.w
+            m.p, m.cad, m.hr, m.here = (p if fresh else 0.0), (r.cad if fresh else 0.0), r.hr, r.connected
             if sim.game == "handicap":  # everyone rides as if their FTP were HANDICAP_WKG times their weight
                 m.p *= C.HANDICAP_WKG * self.kg_of(r.id) / max(1, r.ftp)
         fx = sim.step(dt)
