@@ -8,7 +8,6 @@
 }
 .lb-top select {
   flex: 1 1 220px;
-  min-height: 44px;
 }
 .lb-segs {
   display: flex;
@@ -20,18 +19,19 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  min-height: 44px;
-  padding: 4px 12px;
-  font-size: 0.9rem;
+  padding: 5px 10px;
+  font-size: 13px;
   text-align: left;
+  background: transparent;
 }
 .lb-segs button.on {
-  border-color: var(--acc);
-  color: var(--acc);
+  background: var(--card2);
+  box-shadow: inset 3px 0 0 var(--acc);
+  color: var(--fg);
 }
 .lb-segs small {
   color: var(--dim);
-  font-size: 0.72rem;
+  font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -49,20 +49,12 @@
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
-.lb-table th {
-  text-align: left;
-  color: var(--dim);
-  font-weight: 500;
-  font-size: 0.8rem;
-}
-.lb-table td,
-.lb-table th {
-  padding: 7px 8px;
-  border-bottom: 1px solid var(--line);
-}
 .lb-table tr.me td {
-  background: color-mix(in srgb, var(--acc) 16%, transparent);
+  background: rgb(242 183 5 / 0.08);
   font-weight: 700;
+}
+.lb-table tr.me td:first-child {
+  box-shadow: inset 3px 0 0 var(--acc);
 }
 .lb-table small {
   color: var(--dim);
@@ -71,9 +63,6 @@
 .lb-body {
   min-height: 120px;
   overflow-x: auto;
-}
-.lb-open {
-  min-height: 44px;
 }
 
 .seg-board {

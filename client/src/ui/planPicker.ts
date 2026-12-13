@@ -118,7 +118,6 @@ export function planPicker(o: PickerOpts) {
       ),
       h('p', {}, p.desc ?? ''),
       h('div', { class: 'tags' }, ...tagEls(p, { bus: o.game === 'bus', inGroup: true })),
-      h('span', { class: 'tick' }, '✓'),
     )
     cards.set(id, el)
     return el

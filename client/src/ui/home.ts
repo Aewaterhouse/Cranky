@@ -264,24 +264,26 @@ export function rideTab(p: Profile, act: HomeActions) {
       h(
         'div',
         { class: 'home-games home-modes' },
-        mode('🏔️', 'Free ride', () => open(freeRideSetup(p, act, home))),
-        mode('🏁', 'Race', () =>
+        mode('mountain', 'Free ride', 'Any route, your pace', () =>
+          open(freeRideSetup(p, act, home)),
+        ),
+        mode('flag', 'Race', 'Crit against the crew', () =>
           needTrainer(() => act.groupRide(CFG.road.race.route, CFG.road.critLaps, 'race'))(),
         ),
-        mode('🚴', 'Solo workout', () => open(soloSetup(p, act, home))),
-        mode('📈', 'Training plan', openPlan),
+        mode('bolt', 'Solo workout', 'Intervals and tests', () => open(soloSetup(p, act, home))),
+        mode('calendar', 'Training plan', 'Week by week', openPlan),
       ),
       h('h2', { class: 'label' }, 'Crew games'),
       h(
         'div',
         { class: 'home-games' },
-        ...(['bus', 'watch'] as const).map((g) =>
-          h(
-            'button',
-            { class: 'home-game', onclick: () => needTrainer(() => act.create(g))() },
-            h('span', { class: 'gc-icon' }, GAMES[g].icon),
-            h('b', {}, GAMES[g].name),
-          ),
+        ...(
+          [
+            ['bus', 'bus', 'Hold the bus together'],
+            ['watch', 'tv', 'Ride along to a video'],
+          ] as const
+        ).map(([g, ico, meta]) =>
+          mode(ico, GAMES[g].name, meta, () => needTrainer(() => act.create(g))(), `game-${g}`),
         ),
       ),
       h(
