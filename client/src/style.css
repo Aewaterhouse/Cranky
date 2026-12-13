@@ -134,6 +134,7 @@ button.ghost {
 /* The signature go button: a slanted race-number plate, the label kept upright. Outside a page or modal, opt in with .plate. */
 .plate,
 .mega-go,
+.login button.primary,
 .page button.primary,
 .modal button.primary {
   position: relative;
@@ -143,6 +144,7 @@ button.ghost {
 }
 .plate::before,
 .mega-go::before,
+.login button.primary::before,
 .page button.primary::before,
 .modal button.primary::before {
   content: '';
@@ -155,6 +157,7 @@ button.ghost {
 }
 .plate:hover:not(:disabled)::before,
 .mega-go:hover:not(:disabled)::before,
+.login button.primary:hover:not(:disabled)::before,
 .page button.primary:hover:not(:disabled)::before,
 .modal button.primary:hover:not(:disabled)::before {
   background:
