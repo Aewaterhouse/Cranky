@@ -48,8 +48,7 @@ export function ladderTab() {
         h(
           'div',
           { class: 'card empty' },
-          h('b', {}, 'Nothing on the ladder this season yet'),
-          h('p', { class: 'dim' }, 'No runs yet.'),
+          h('b', {}, 'No bus runs this season'),
         ),
       )
     const table = (head: string[], rows: (string | number | Node)[][]) =>
