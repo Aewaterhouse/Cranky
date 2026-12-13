@@ -144,7 +144,7 @@ describe('weekly route and climb', () => {
   const week = weekOf(Date.parse('2026-11-11T10:00:00Z'))
   const utc = (iso: string) => weekOf(Date.parse(iso), 0)
 
-  it('picks the same featured route for everyone all week and a different one next week', () => {
+  it('picks the same baked featured route for everyone all week and a different one next week', () => {
     const a = featuredRoute(ROUTE_INDEX, week)!
     expect(featuredRoute([...ROUTE_INDEX].reverse(), week)).toBe(a)
     // Monday to Sunday, by the clock on the wall: Brisbane is ten hours ahead of UTC.
@@ -154,7 +154,9 @@ describe('weekly route and climb', () => {
     expect(weekOf(Date.parse('2026-11-15T14:30:00Z'), -600)).toBe(week + 1)
     const year = Array.from({ length: 52 }, (_, i) => featuredRoute(ROUTE_INDEX, week + i)!.id)
     year.slice(1).forEach((id, i) => expect(id).not.toBe(year[i]))
-    expect(new Set(year).size).toBeGreaterThan(8)
+    const baked = ROUTE_INDEX.filter((r) => r.baked).map((r) => r.id)
+    expect(baked.length).toBeGreaterThan(1)
+    expect(new Set(year)).toEqual(new Set(baked))
     expect(featuredRoute([], week)).toBeUndefined()
   })
 
