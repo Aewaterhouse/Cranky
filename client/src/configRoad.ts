@@ -69,6 +69,11 @@ export const ROAD_CFG = {
     splashWaitMs: 5000,
   },
   freeRide: {
+    /**
+     * The ride loop's step (ms): physics, trainer and HUD. Run off the screen's frames as well as a timer, as a
+     * busy graphics card can starve the timer down to once a second (the race leaderboard then crawls).
+     */
+    tickMs: 200,
     defaultKg: 75,
     bikeKg: 9,
     crr: 0.004,
