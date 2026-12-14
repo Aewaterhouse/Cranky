@@ -1,7 +1,7 @@
 """Race realism report: intensity by phase, power-duration, attrition, moves and the sitting-in human's view.
 
 Analysis only, not a test. Run from `server/tests/`:
-    uv run python bot_report.py [seeds] [grades] [routes,]   e.g. `cd tests; uv run python bot_report.py 12 DCB`
+    uv run python bot_report.py [seeds] [grades] [routes,]   e.g. `... bot_report.py 12 DCB`
 Set BOT_REPORT_CACHE to a directory to keep the raw races and re-run only the report.
 """
 
