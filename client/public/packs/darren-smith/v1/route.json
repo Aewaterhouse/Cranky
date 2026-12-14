@@ -1,0 +1,119 @@
+{
+ "attribution": [
+  {
+   "licence": "ODbL 1.0",
+   "source": "OpenStreetMap contributors",
+   "url": "https://download.geofabrik.de/australia-oceania/australia-261116.osm.pbf"
+  },
+  {
+   "licence": "CC BY-SA 4.0",
+   "notice": "In consideration of the State of Queensland permitting use of this data you acknowledge and agree that the State gives no warranty in relation to the data (including accuracy, reliability, completeness, currency or suitability) and accepts no liability (including without limitation, liability in negligence) for any loss, damage or costs (including consequential damage) relating to any use of the data.",
+   "source": "Includes material © State of Queensland (Department of Natural Resources and Mines, Manufacturing, and Regional and Rural Development); © Commonwealth of Australia (Geoscience Australia, The Australian Hydrographic Office); © www.deepreef.org 2025",
+   "url": "https://spatial-img.information.qld.gov.au/arcgis/rest/services/Elevation/QldDem/ImageServer"
+  },
+  {
+   "licence": "CC BY 4.0",
+   "source": "Meta and World Resources Institute, High Resolution Canopy Height Maps",
+   "url": "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm"
+  },
+  {
+   "licence": "ODbL 1.0",
+   "source": "Microsoft Global ML Building Footprints",
+   "url": "https://github.com/microsoft/GlobalMLBuildingFootprints"
+  }
+ ],
+ "build": {
+  "commit": "b6270e8",
+  "date": "2026-12-14",
+  "inputs": {
+   "meta-chm-darren-smith-1m": "9bd9f548a680ae3d2330a1518ed40d587ca771d9d85ef9fb3df7017ca581ccc4",
+   "meta-chm-darren-smith-5m": "471c7e13f720caa33d69742b1bcab29d70adf7bf504bad44bd91b6331c89ba55",
+   "ms-buildings": "30c022b0cd1827666de4dcc38edbef7b0b5dfa538357c1560894a93dfc58b6c1",
+   "osm-australia": "1d2edfb2fb53ee3887049150d7e43110721329d960304fa6d50d13b6787b8ce7",
+   "qlddem-darren-smith-far-5m": "0e2fe89a7e3e7a4b74920ce14b3052b775b56a5bf83482d8ab429ab6ff4e00b6",
+   "qlddem-darren-smith-horizon-200m": "3cf2eb37007b158c100da5ece5eeca7598a851078802f343f0c68700dbcc7d7d",
+   "qlddem-darren-smith-mid-1m": "1a1904ae11f115abd496168d0f212413d65a1fb23fae28d72d1a8ca5bb144704",
+   "qlddem-darren-smith-vista-25m": "c61b798a3d4c32447f953234c88c18fdae6601bcf1938b4fc79a73ff5a3477cb"
+  }
+ },
+ "climbs_published": [],
+ "crs": "EPSG:7856",
+ "description": "One lap of the Darren Smith road race circuit in the Scenic Rim: lumpy country roads, nowhere to hide, and a finish line that arrives later than you would like. Pick your number of laps.",
+ "finishes": [
+  {
+   "d_m": 25795.2,
+   "directions": [
+    "forward"
+   ],
+   "name": "Race finish"
+  }
+ ],
+ "id": "darren-smith",
+ "length_m": 26352.091,
+ "loop": true,
+ "name": "Darren Smith Road Race",
+ "origin": [
+  462000.0,
+  6891100.0,
+  115.0
+ ],
+ "origin_mga56": [
+  462000.0,
+  6891100.0,
+  115.0
+ ],
+ "paths": {
+  "columns": [
+   "fwd_x",
+   "fwd_y",
+   "fwd_z",
+   "fwd_heading",
+   "rev_x",
+   "rev_y",
+   "rev_z",
+   "rev_heading"
+  ],
+  "file": "paths.bin"
+ },
+ "profile": {
+  "columns": [
+   "d",
+   "x",
+   "y",
+   "z",
+   "grade",
+   "heading",
+   "bank",
+   "width_left",
+   "width_right",
+   "flags"
+  ],
+  "count": 13177,
+  "file": "profile.bin",
+  "spacing_m": 2.0
+ },
+ "ride": {
+  "columns": [
+   "offset_fwd",
+   "offset_rev"
+  ],
+  "file": "ride.bin"
+ },
+ "schema_version": "2.5.0",
+ "segments": [],
+ "start_finish": {
+  "forward": {
+   "finish_m": 26352.091,
+   "start_m": 0.0
+  },
+  "reverse": {
+   "finish_m": 26352.091,
+   "start_m": 0.0
+  }
+ },
+ "view": {
+  "far_m": 120000,
+  "fog_far_m": 200000,
+  "fog_near_m": 1500.0
+ }
+}

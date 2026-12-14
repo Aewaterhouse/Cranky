@@ -52,6 +52,14 @@ def test_muzz_layouts_ride_as_baked_loops(route, lap):
     assert all(r["time"] for r in sim.rules.results(sim))
 
 
+def test_darren_smith_rides_its_pack_to_the_school_oval():
+    sim = four("darren-smith")
+    assert sim.road.finish == "Race finish" and sim.road.distance == pytest.approx(25795.2, abs=1)
+    while not sim.rules.over(sim):
+        sim.step(DT)
+    assert sim.rules.results(sim)[0]["time"]  # the slowest may run out of grace on 26 km of hills
+
+
 def test_lakeside_rides_as_a_baked_loop():
     sim = four("lakeside", 2)
     assert sim.road.distance == pytest.approx(2 * 2328.49, abs=1)

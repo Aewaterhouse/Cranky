@@ -105,11 +105,17 @@ def test_the_host_sets_the_way_round_and_the_finish():
         assert lobby["rev"] is True and lobby["finish"] == "Hill top"
         assert lobby["distance"] == pytest.approx(2 * L - HILL, abs=0.1)
         await room.handle("alex", ws, setup | {"finish": "Nowhere"})
-        assert ws.sent[-1]["finish"] is None and ws.sent[-1]["distance"] == pytest.approx(2 * L, abs=0.1)
+        assert ws.sent[-1]["finish"] == "Flat sprint"  # the main finish, here on the lap line
+        assert ws.sent[-1]["distance"] == pytest.approx(2 * L, abs=0.1)
         await room.handle(
             "alex", ws, setup | {"route": "willunga-hill", "game": "ride"}
         )  # no pack: forward, no finishes
         assert ws.sent[-1]["rev"] is False and ws.sent[-1]["finish"] is None
+        await room.handle(
+            "alex", ws, {**setup, "route": "darren-smith", "laps": 1, "rev": False, "finish": None}
+        )
+        assert ws.sent[-1]["finish"] == "Race finish"  # the main finish: the school oval before the lap line
+        assert ws.sent[-1]["distance"] == pytest.approx(25795.2, abs=0.1)
         await room.handle("alex", ws, setup)
         back = RoadRoom.from_dict(room.to_dict())
         assert (back.rev, back.line) == (True, "Hill top")

@@ -274,9 +274,10 @@ class Road:
     def __init__(self, route_id: str, laps: int = 1, rev: bool = False, finish: str | None = None) -> None:
         self.lap = load_lap(route_id, rev)
         self.laps = max(1, min(self.lap.laps_max(), laps))
-        self.finish = finish if finish in dict(self.lap.finishes) else None
+        ends = dict(self.lap.finishes)  # none named (or not here): the main finish, else the lap's end
+        self.finish = finish if finish in ends else next(iter(ends), None)
         self.key = (route_id, self.laps, self.lap.rev, self.finish)
-        self.at = dict(self.lap.finishes).get(finish, self.lap.distance)  # the finish line, metres into a lap
+        self.at = ends.get(self.finish, self.lap.distance)  # the finish line, metres into a lap
         self.distance = self.lap.distance * (self.laps - 1) + self.at
 
     def line(self, k: int) -> float:

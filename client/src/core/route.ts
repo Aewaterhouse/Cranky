@@ -119,9 +119,9 @@ export function finishIn(dM: number, length: number, rev: boolean) {
   return at < 1 || at > length - 1 ? length : at
 }
 
-/** Where a named finish is, metres into a lap of `r`; the lap's end when it has no such finish. */
+/** Where a named finish is, metres into a lap of `r`: else the main (first) one, else the lap's end. */
 export const finishAt = (r: Route, name?: string | null) =>
-  r.finishes?.find((f) => f.name === name)?.at ?? r.distance
+  (r.finishes?.find((f) => f.name === name) ?? r.finishes?.[0])?.at ?? r.distance
 
 /** A baked pack's points the other way round: `[lat, lon, ele, d]` with d now from the far end. */
 export const reversePts = (pts: number[][]) => {

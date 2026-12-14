@@ -68,6 +68,16 @@ describe('finish lines and the way round (pack 2.5)', () => {
     }
   })
 
+  it('finishes Darren Smith at the school oval by default, forward only', async () => {
+    const [fwd, rev] = await Promise.all([
+      loadRoute('darren-smith'),
+      loadRoute('darren-smith', true),
+    ])
+    expect(finishAt(fwd)).toBeCloseTo(25795.2, 1)
+    expect(finishAt(fwd, 'Nowhere')).toBeCloseTo(25795.2, 1)
+    expect(finishAt(rev)).toBe(rev.distance)
+  })
+
   it('ends a lap ride at the finish on its last lap', async () => {
     const lap = await loadRoute('lakeside', true)
     const at = finishAt(lap, 'Hill top')

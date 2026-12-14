@@ -239,5 +239,146 @@
     ]
    }
   ]
+ },
+ "darren-smith": {
+  "distance": 26310,
+  "segs": [
+   {
+    "id": "darren-smith:climb:4200",
+    "kind": "climb",
+    "name": "Darren Smith Road Race \u00b7 climb 1",
+    "start": 4190,
+    "end": 4630,
+    "a": [
+     -28.10538,
+     152.5737,
+     173.3
+    ],
+    "b": [
+     -28.10857,
+     152.57587,
+     212.7
+    ]
+   },
+   {
+    "id": "darren-smith:climb:10600",
+    "kind": "climb",
+    "name": "Darren Smith Road Race \u00b7 climb 2",
+    "start": 10550,
+    "end": 10870,
+    "a": [
+     -28.1405,
+     152.60501,
+     155.2
+    ],
+    "b": [
+     -28.14074,
+     152.60821,
+     174.2
+    ]
+   },
+   {
+    "id": "darren-smith:climb:14000",
+    "kind": "climb",
+    "name": "Darren Smith Road Race \u00b7 climb 3",
+    "start": 13970,
+    "end": 14350,
+    "a": [
+     -28.11917,
+     152.62598,
+     145.5
+    ],
+    "b": [
+     -28.1171,
+     152.62906,
+     169.9
+    ]
+   },
+   {
+    "id": "darren-smith:climb:18100",
+    "kind": "climb",
+    "name": "Darren Smith Road Race \u00b7 climb 4",
+    "start": 18050,
+    "end": 18660,
+    "a": [
+     -28.09213,
+     152.64799,
+     151.6
+    ],
+    "b": [
+     -28.08783,
+     152.65175,
+     192
+    ]
+   },
+   {
+    "id": "darren-smith:climb:22300",
+    "kind": "climb",
+    "name": "Darren Smith Road Race \u00b7 climb 5",
+    "start": 22260,
+    "end": 22590,
+    "a": [
+     -28.0847,
+     152.61615,
+     131.2
+    ],
+    "b": [
+     -28.08424,
+     152.61283,
+     155
+    ]
+   },
+   {
+    "id": "darren-smith:climb:23500",
+    "kind": "climb",
+    "name": "Darren Smith Road Race \u00b7 climb 6",
+    "start": 23500,
+    "end": 23810,
+    "a": [
+     -28.08293,
+     152.60369,
+     124.2
+    ],
+    "b": [
+     -28.08249,
+     152.60057,
+     149.2
+    ]
+   },
+   {
+    "id": "darren-smith:sprint:24600",
+    "kind": "sprint",
+    "name": "Darren Smith Road Race \u00b7 sprint",
+    "start": 24620,
+    "end": 24920,
+    "a": [
+     -28.07634,
+     152.59915,
+     123.9
+    ],
+    "b": [
+     -28.07376,
+     152.59876,
+     123.7
+    ]
+   },
+   {
+    "id": "darren-smith:lap:0",
+    "kind": "lap",
+    "name": "Darren Smith Road Race \u00b7 one lap",
+    "start": 0,
+    "end": 26310,
+    "a": [
+     -28.07233,
+     152.59008,
+     135.3
+    ],
+    "b": [
+     -28.07216,
+     152.59014,
+     135.1
+    ]
+   }
+  ]
  }
 }
