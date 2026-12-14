@@ -12,3 +12,4 @@ scripts/routes/.cache/
 # Owner ride recordings: they start and end at home, so they never go in git.
 /*.gpx
 /*.fit
+/*.png
