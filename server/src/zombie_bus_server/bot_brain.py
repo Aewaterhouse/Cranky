@@ -102,7 +102,8 @@ def sense(sim: RoadSim, brains: dict[str, Brain]) -> Field:
         if b and b.state == "pull" and b.chasing:
             work[grp[k]] += 1
             dom[grp[k]] |= b.kind == "domestique"
-        if b and b.state == "attack" and b.move in MOVES:
+        # A surge is noise on the flat, but up a climb the others choose whether to go with it.
+        if b and b.state == "attack" and (b.move in MOVES or b.move == "surge" and climb_at(sim.road, m.d)):
             keys[m.id] = f"{m.id}:{b.moves}"
         elif b and b.state == "bridge":
             keys[m.id] = b.move
@@ -125,13 +126,14 @@ def sense(sim: RoadSim, brains: dict[str, Brain]) -> Field:
 
 def match(sim: RoadSim, m: Mover, w: Mover, extra: float = 0.0) -> float:
     """Watts to sit `ROAD_BOT_WHEEL_M` behind `w`: its speed, plus closing the gap over a few seconds. A wheel
-    slowing on a climb is matched as it slows, not held at the speed it carried into the hill."""
+    slowing on a climb is matched as it slows, not held at the speed it carried into the hill. Elsewhere a bot
+    reads part of the wheel's speeding up or slowing: the line still stretches out of a corner (the back pays
+    most), but the back is not whipped far past the speed at the front."""
     road = sim.road
     gw = road.grade_at(w.d)
-    a = 0.0
-    if gw >= C.ROAD_BOT_HILL_MIN[0]:
-        mw = total_mass(w.kg)
-        a = min(0.0, (w.p * C.ROAD_DRIVETRAIN / max(w.v, 0.5) - resistance(w.v, gw, mw, 0, w.draft)) / mw)
+    mw = total_mass(w.kg)
+    a = (w.p * C.ROAD_DRIVETRAIN / max(w.v, 0.5) - resistance(w.v, gw, mw, 0, w.draft)) / mw
+    a = min(0.0, a) if gw >= C.ROAD_BOT_HILL_MIN[0] else C.ROAD_BOT_READ * a
     close = max(-0.7, min(C.ROAD_BOT_CLOSE_MS, (w.d - m.d - C.ROAD_BOT_WHEEL_M) / 3))
     vt = max(0.0, w.v * w.band + close + extra)
     mass = total_mass(m.kg)
@@ -197,7 +199,7 @@ def think(b: Brain, sim: RoadSim, m: Mover, f: Field, brains: dict[str, Brain], 
                 break
             key = f.keys.get(o.id)
             if key and key not in b.dec:
-                b.dec[key] = follows(b, sim, m, o, key, brains)
+                b.dec[key] = not b.traits.get("sit") and follows(b, sim, m, o, key, brains)
                 if b.dec[key]:
                     b.state, b.move = "bridge", key
                     break
@@ -226,7 +228,10 @@ def think(b: Brain, sim: RoadSim, m: Mover, f: Field, brains: dict[str, Brain], 
         if b.wbal >= C.ROAD_BOT_REJOIN * b.wp:
             b.state = "sit"
         elif not w or w.d - m.d > C.ROAD_BOT_GROUP_GAP_M:
-            return min(pace(b, sim, m, C.ROAD_BOT_DROPPED_X * b.cp), cap(b))
+            # Alone: ease up for a rider close behind, so the dropped ride together. Pedal downhill.
+            wait = (f.behind_s[g] or 99) < C.ROAD_BOT_REGROUP_S
+            x = C.ROAD_BOT_SWING[0] if wait else C.ROAD_BOT_DROPPED_X
+            return min(pace(b, sim, m, x * b.cp, down=False), cap(b))
     if b.state == "swing":
         if el < b.until or (w is None and behind):
             return pace(b, sim, m, C.ROAD_BOT_SWING[0] * b.cp, False)
@@ -247,6 +252,8 @@ def think(b: Brain, sim: RoadSim, m: Mover, f: Field, brains: dict[str, Brain], 
         )  # already behind a rider doing the chasing
         up = ahead is not None and b.state == "sit" and not busy and willing(b, sim, m, f, g, brains)
         return max(0.0, min(match(sim, m, w, C.ROAD_BOT_MOVE_UP_MS if up else 0.0), cap(b)))
+    if b.traits.get("sit"):  # only ever sits in (the headless tests' person): no turns, no swinging off
+        return min(pace(b, sim, m, C.ROAD_BOT_SOFT[0] * b.cp), cap(b))
     # The front of its group: a turn, then swing off. With someone up the road, chase or soft-pedal.
     share = getattr(sim.rules, "share", None) if sim.game == "handicap" else None
     if b.state != "pull":

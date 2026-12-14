@@ -19,13 +19,15 @@ from bot_field import DT, field, group_of
 
 from zombie_bus_server.bot_brain import drive
 
-# Course: laps and game, chosen for a 30-45 min C-grade race.
+# The race courses: laps and game, chosen for a 30-60 min C-grade race.
 COURSES = {
     "nundah-crit": (20, "crit"),
     "howick-street-crit": (8, "crit"),
-    "full-gas-friday": (1, "race"),
-    "mount-coot-tha-back": (2, "race"),
+    "darren-smith": (1, "race"),
+    "metros-road-race": (1, "race"),
 }
+FLAT_WB = 0.3  # a bot that loses contact on the flat with more W'bal than this share was not tired
+FINAL_S = 60  # the summary reads the race this long before the line, before the sprint strings it out
 HUMAN_WKG = 2.7
 DURS = (5, 15, 30, 60, 120, 300, 600, 1200)
 BINS = 10
@@ -64,7 +66,8 @@ def run(job: tuple) -> dict:
     pw = {i: [] for i in ids}  # 1 s power
     contend = {i: [] for i in ids}  # 1 s: in the biggest group or a group ahead of it
     wb = {i: [] for i in ids}
-    lead_n, main_n, speed, groups = [], [], [], []
+    pos = {i: [] for i in ids}
+    lead_n, main_n, speed, groups, alone = [], [], [], [], []
     moves, made, state0 = [], {i: 0 for i in ids}, {i: "sit" for i in ids}
     drops = []
     tick = 0
@@ -92,12 +95,14 @@ def run(job: tuple) -> dict:
         lead_n.append(sizes[0])
         main_n.append(sizes[main])
         groups.append(len(sizes))
+        alone.append(sum(n == 1 for n in sizes.values()))
         speed.append(mean(m.v for m in live if gof[m.id] == main) * 3.6)
         for i in ids:
             pw[i].append(acc[i] / round(1 / DT))
             acc[i] = 0.0
             contend[i].append(gof.get(i, 0) <= main)
             wb[i].append(brains[i].wbal / brains[i].wp)
+            pos[i].append(sim.movers[i].d)
         # Moves: seconds gained on the front of the biggest group, and whether still ahead of it later.
         front = max((m for m in live if gof[m.id] == main), key=lambda m: m.d)
         for mv in moves:
@@ -122,6 +127,9 @@ def run(job: tuple) -> dict:
         if not c[-1]:
             k = max((k for k in range(1, T) if c[k - 1] and not c[k]), default=0)
             out_at[i] = k
+    climb = {
+        i: max(sim.road.grade_at(pos[i][k] - s) for s in range(0, 201, 25)) > 3 for i, k in out_at.items()
+    }
     return {
         "route": route,
         "grade": grade,
@@ -140,9 +148,11 @@ def run(job: tuple) -> dict:
         "main_n": main_n,
         "speed": speed,
         "groups": groups,
+        "alone": alone,
         "moves": moves,
         "drops": drops,
         "out_at": out_at,
+        "out_climb": climb,
     }
 
 
@@ -171,6 +181,34 @@ def phase(r: dict) -> list[dict]:
 
 def limit(r: dict, i: str, t: int) -> float:
     return min(r["p5"][i], r["cp"][i] + r["wp"][i] / t)
+
+
+def summary(rows: list[dict]) -> None:
+    """Per course, FINAL_S from the line: the front group, groups, riders alone, whether the human is in
+    the selection; and bots that lost contact for good on the flat before then, how many with W'bal left."""
+    by = defaultdict(list)
+    for r in rows:
+        by[r["route"]].append(r)
+    print(
+        "\ncourse               front groups alone  human-in  flat drops/race, with W'bal left (mean W'bal)"
+    )
+    for route, rs in by.items():
+        t = [max(0, len(r["lead_n"]) - FINAL_S) for r in rs]
+        flat = [
+            r["wb"][i][k]
+            for r, end in zip(rs, t, strict=True)
+            for i, k in r["out_at"].items()
+            if i != "h" and not r["out_climb"][i] and k < end
+        ]
+        fresh = sum(w > FLAT_WB for w in flat)
+        print(
+            f"{route:20} {mean(r['lead_n'][k] for r, k in zip(rs, t, strict=True)):5.1f}"
+            f" {mean(r['groups'][k] for r, k in zip(rs, t, strict=True)):6.1f}"
+            f" {mean(r['alone'][k] for r, k in zip(rs, t, strict=True)):5.1f}"
+            f"  {sum(r['contend']['h'][k] for r, k in zip(rs, t, strict=True)):3}/{len(rs):<3}"
+            f"  {len(flat) / len(rs):.1f}, {fresh / len(rs):.1f} over {FLAT_WB:.0%}"
+            f" ({mean(flat) if flat else 0:.2f})"
+        )
 
 
 def report(rows: list[dict]) -> None:
@@ -292,8 +330,15 @@ if __name__ == "__main__":
     grades = sys.argv[2] if len(sys.argv) > 2 else "C"
     routes = sys.argv[3].split(",") if len(sys.argv) > 3 else list(COURSES)
     jobs = [(rt, g, s) for rt in routes for g in grades for s in range(seeds)]
-    cache = Path(os.environ.get("BOT_REPORT_CACHE", "")) / f"bot_report_{seeds}_{grades}_{len(routes)}.pkl"
-    if "BOT_REPORT_CACHE" not in os.environ or not cache.exists():
-        with ProcessPoolExecutor(3) as ex:
-            cache.write_bytes(pickle.dumps(list(ex.map(run, jobs))))
-    report(pickle.loads(cache.read_bytes()))
+    cache = (
+        Path(os.environ.get("BOT_REPORT_CACHE", ".")) / f"bot_report_{seeds}_{grades}_{'_'.join(routes)}.pkl"
+    )
+    if "BOT_REPORT_CACHE" in os.environ and cache.exists():
+        rows = pickle.loads(cache.read_bytes())
+    else:
+        with ProcessPoolExecutor(int(os.environ.get("BOT_REPORT_JOBS", 3))) as ex:
+            rows = list(ex.map(run, jobs))
+        if "BOT_REPORT_CACHE" in os.environ:
+            cache.write_bytes(pickle.dumps(rows))
+    report(rows)
+    summary(rows)

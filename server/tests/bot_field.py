@@ -34,7 +34,8 @@ def field(
     for rid, b in brains.items():
         sim.add(rid, room.kg_of(rid), round(b.cp), bot=True)
     cp = wkg * HUMAN_KG
-    brains["h"] = Brain("h", "allrounder", cp, 180 * HUMAN_KG, 12 * HUMAN_KG, traits={"patience": 1e9})
+    sit = {"sit": True, "patience": 1e9}
+    brains["h"] = Brain("h", "allrounder", cp, 180 * HUMAN_KG, 12 * HUMAN_KG, traits=sit)
     sim.add("h", HUMAN_KG, round(cp))
     sim.grid(["h"])
     return sim, brains

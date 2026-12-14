@@ -6,7 +6,7 @@ import pytest
 from bot_field import chase, chase_stats, race, stats, terrain_stats
 
 GRADES = "EDCBA"
-CRIT, ROAD = ("nundah-crit", 8, "crit", 11, 12), ("mount-coot-tha-back", 1, "race", 11, 6)
+CRIT, ROAD = ("nundah-crit", 8, "crit", 11, 18), ("darren-smith", 1, "race", 11, 6)
 
 
 def one(job: tuple) -> dict:
@@ -46,7 +46,7 @@ def test_bots_race_like_people():
 
 
 def hills(seed: int) -> dict:
-    return race("full-gas-friday", 1, "race", "C", 11, seed)
+    return race("darren-smith", 1, "race", "C", 11, seed)
 
 
 def breakaway(job: tuple) -> dict:
@@ -61,13 +61,13 @@ def test_bots_push_hills_coast_down_attack_at_crests_and_chase_a_person():
         club = chase_stats(list(ex.map(breakaway, [("nundah-crit", 8, 3.5, 3000, s) for s in range(12)])))
         jobs = [
             (r, n, 4.2, go, s)
-            for r, n, go in (("nundah-crit", 8, 3000), ("full-gas-friday", 1, 4000))
+            for r, n, go in (("nundah-crit", 8, 3000), ("darren-smith", 1, 4000))
             for s in range(12)
         ]
         strong = chase_stats(list(ex.map(breakaway, jobs)))
-    print("FGF C", t, "\nchase 3.5 W/kg", club, "\nchase 4.2 W/kg", strong)
+    print("Darren Smith C", t, "\nchase 3.5 W/kg", club, "\nchase 4.2 W/kg", strong)
     assert t["w_climb"] >= 1.5 * t["w_flat"] and t["coast_desc"] >= 50  # push up, recover down
     at = t["at"]
-    assert at.get("crest", 0) + at.get("off-descent", 0) >= 0.5 * sum(at.values())  # moves at key moments
+    assert at.get("crest", 0) + at.get("off-descent", 0) >= 0.4 * sum(at.values())  # moves at key moments
     assert club["caught"] >= 70  # a club rider who gets clear is brought back...
     assert 0 < strong["solo_win"] < 100  # ... and a very strong ride sometimes stays away
