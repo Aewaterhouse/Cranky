@@ -380,5 +380,248 @@
     ]
    }
   ]
+ },
+ "metros-road-race": {
+  "distance": 31150,
+  "segs": [
+   {
+    "id": "metros-road-race:climb:200",
+    "kind": "climb",
+    "name": "Metros Road Race \u00b7 climb 1",
+    "start": 150,
+    "end": 610,
+    "a": [
+     -27.93944,
+     152.63143,
+     86.9
+    ],
+    "b": [
+     -27.94013,
+     152.63604,
+     113.1
+    ]
+   },
+   {
+    "id": "metros-road-race:climb:1600",
+    "kind": "climb",
+    "name": "Metros Road Race \u00b7 climb 2",
+    "start": 1570,
+    "end": 1990,
+    "a": [
+     -27.94152,
+     152.64567,
+     100.4
+    ],
+    "b": [
+     -27.94212,
+     152.64989,
+     123
+    ]
+   },
+   {
+    "id": "metros-road-race:climb:2300",
+    "kind": "climb",
+    "name": "Metros Road Race \u00b7 climb 3",
+    "start": 2330,
+    "end": 2790,
+    "a": [
+     -27.94263,
+     152.6533,
+     117.3
+    ],
+    "b": [
+     -27.94331,
+     152.65791,
+     142.7
+    ]
+   },
+   {
+    "id": "metros-road-race:climb:3900",
+    "kind": "climb",
+    "name": "Metros Road Race \u00b7 climb 4",
+    "start": 3920,
+    "end": 4260,
+    "a": [
+     -27.9372,
+     152.66287,
+     136.9
+    ],
+    "b": [
+     -27.93713,
+     152.666,
+     155.2
+    ]
+   },
+   {
+    "id": "metros-road-race:climb:5600",
+    "kind": "climb",
+    "name": "Metros Road Race \u00b7 climb 5",
+    "start": 5610,
+    "end": 6090,
+    "a": [
+     -27.92601,
+     152.66906,
+     114
+    ],
+    "b": [
+     -27.92175,
+     152.66982,
+     144.1
+    ]
+   },
+   {
+    "id": "metros-road-race:climb:7400",
+    "kind": "climb",
+    "name": "Metros Road Race \u00b7 climb 6",
+    "start": 7410,
+    "end": 7920,
+    "a": [
+     -27.91636,
+     152.67774,
+     142.5
+    ],
+    "b": [
+     -27.91683,
+     152.68281,
+     171.9
+    ]
+   },
+   {
+    "id": "metros-road-race:climb:9900",
+    "kind": "climb",
+    "name": "Metros Road Race \u00b7 climb 7",
+    "start": 9900,
+    "end": 10450,
+    "a": [
+     -27.91024,
+     152.69504,
+     117.5
+    ],
+    "b": [
+     -27.90536,
+     152.69594,
+     148
+    ]
+   },
+   {
+    "id": "metros-road-race:climb:13500",
+    "kind": "climb",
+    "name": "Metros Road Race \u00b7 climb 8",
+    "start": 13530,
+    "end": 13960,
+    "a": [
+     -27.87806,
+     152.70096,
+     126.9
+    ],
+    "b": [
+     -27.87425,
+     152.70168,
+     147.8
+    ]
+   },
+   {
+    "id": "metros-road-race:climb:18200",
+    "kind": "climb",
+    "name": "Metros Road Race \u00b7 climb 9",
+    "start": 18240,
+    "end": 18650,
+    "a": [
+     -27.84987,
+     152.6817,
+     88.4
+    ],
+    "b": [
+     -27.85243,
+     152.6787,
+     107.4
+    ]
+   },
+   {
+    "id": "metros-road-race:climb:20000",
+    "kind": "climb",
+    "name": "Metros Road Race \u00b7 climb 10",
+    "start": 19950,
+    "end": 20290,
+    "a": [
+     -27.86053,
+     152.66919,
+     75
+    ],
+    "b": [
+     -27.86285,
+     152.66698,
+     91.8
+    ]
+   },
+   {
+    "id": "metros-road-race:climb:23600",
+    "kind": "climb",
+    "name": "Metros Road Race \u00b7 climb 11",
+    "start": 23600,
+    "end": 24080,
+    "a": [
+     -27.89042,
+     152.65436,
+     74
+    ],
+    "b": [
+     -27.89441,
+     152.65252,
+     97.4
+    ]
+   },
+   {
+    "id": "metros-road-race:climb:28100",
+    "kind": "climb",
+    "name": "Metros Road Race \u00b7 climb 12",
+    "start": 28100,
+    "end": 28560,
+    "a": [
+     -27.91649,
+     152.62672,
+     76.1
+    ],
+    "b": [
+     -27.92057,
+     152.62592,
+     96.4
+    ]
+   },
+   {
+    "id": "metros-road-race:sprint:30900",
+    "kind": "sprint",
+    "name": "Metros Road Race \u00b7 sprint",
+    "start": 30850,
+    "end": 31150,
+    "a": [
+     -27.93876,
+     152.62678,
+     82.1
+    ],
+    "b": [
+     -27.9392,
+     152.62978,
+     84
+    ]
+   },
+   {
+    "id": "metros-road-race:lap:0",
+    "kind": "lap",
+    "name": "Metros Road Race \u00b7 one lap",
+    "start": 0,
+    "end": 31150,
+    "a": [
+     -27.93922,
+     152.62993,
+     84
+    ],
+    "b": [
+     -27.9392,
+     152.62978,
+     84
+    ]
+   }
+  ]
  }
 }

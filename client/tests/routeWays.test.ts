@@ -78,6 +78,16 @@ describe('finish lines and the way round (pack 2.5)', () => {
     expect(finishAt(rev)).toBe(rev.distance)
   })
 
+  it('finishes Metros on the lap line at Kalbar, forward only', async () => {
+    const [fwd, rev] = await Promise.all([
+      loadRoute('metros-road-race'),
+      loadRoute('metros-road-race', true),
+    ])
+    expect(fwd.distance).toBeCloseTo(31088.5, 0)
+    expect(finishAt(fwd)).toBe(fwd.distance)
+    expect(finishAt(rev)).toBe(rev.distance)
+  })
+
   it('ends a lap ride at the finish on its last lap', async () => {
     const lap = await loadRoute('lakeside', true)
     const at = finishAt(lap, 'Hill top')

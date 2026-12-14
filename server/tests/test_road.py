@@ -60,6 +60,14 @@ def test_darren_smith_rides_its_pack_to_the_school_oval():
     assert sim.rules.results(sim)[0]["time"]  # the slowest may run out of grace on 26 km of hills
 
 
+def test_metros_rides_its_pack_to_the_line_at_kalbar():
+    sim = four("metros-road-race")
+    assert sim.road.finish == "Race finish" and sim.road.distance == pytest.approx(31088.5, abs=1)
+    while not sim.rules.over(sim):
+        sim.step(DT)
+    assert sim.rules.results(sim)[0]["time"]
+
+
 def test_lakeside_rides_as_a_baked_loop():
     sim = four("lakeside", 2)
     assert sim.road.distance == pytest.approx(2 * 2328.49, abs=1)

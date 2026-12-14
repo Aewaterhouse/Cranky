@@ -1,0 +1,119 @@
+{
+ "attribution": [
+  {
+   "licence": "ODbL 1.0",
+   "source": "OpenStreetMap contributors",
+   "url": "https://download.geofabrik.de/australia-oceania/australia-261116.osm.pbf"
+  },
+  {
+   "licence": "CC BY-SA 4.0",
+   "notice": "In consideration of the State of Queensland permitting use of this data you acknowledge and agree that the State gives no warranty in relation to the data (including accuracy, reliability, completeness, currency or suitability) and accepts no liability (including without limitation, liability in negligence) for any loss, damage or costs (including consequential damage) relating to any use of the data.",
+   "source": "Includes material © State of Queensland (Department of Natural Resources and Mines, Manufacturing, and Regional and Rural Development); © Commonwealth of Australia (Geoscience Australia, The Australian Hydrographic Office); © www.deepreef.org 2025",
+   "url": "https://spatial-img.information.qld.gov.au/arcgis/rest/services/Elevation/QldDem/ImageServer"
+  },
+  {
+   "licence": "CC BY 4.0",
+   "source": "Meta and World Resources Institute, High Resolution Canopy Height Maps",
+   "url": "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm"
+  },
+  {
+   "licence": "ODbL 1.0",
+   "source": "Microsoft Global ML Building Footprints",
+   "url": "https://github.com/microsoft/GlobalMLBuildingFootprints"
+  }
+ ],
+ "build": {
+  "commit": "e2a4b39",
+  "date": "2026-12-14",
+  "inputs": {
+   "meta-chm-metros-road-race-1m": "60edfc2461b5d89caa8ae013b9ecd541ed40068f435085b44424e5fa7da28eb5",
+   "meta-chm-metros-road-race-5m": "d055fc4e2147bb7bad9fc35b19c95e7b15446ed2d77acdc69356bb2672388e1b",
+   "ms-buildings": "30c022b0cd1827666de4dcc38edbef7b0b5dfa538357c1560894a93dfc58b6c1",
+   "osm-australia": "1d2edfb2fb53ee3887049150d7e43110721329d960304fa6d50d13b6787b8ce7",
+   "qlddem-metros-road-race-far-5m": "3031b99459ded444ddb4e0b6351d02d13ccf2d908d2114cde1d7ffe90a124803",
+   "qlddem-metros-road-race-horizon-200m": "6a3f9b3c067bc6eea7a75972f2aa03c1e50bc844a020bdc4265ba2241f8ed3b6",
+   "qlddem-metros-road-race-mid-1m": "ea71760a3d48676b0b79b40fc490f6b39a484ad5dd1bdb856c883ab4d9b9c2b7",
+   "qlddem-metros-road-race-vista-25m": "4e6079610d52284a5371ca147e5a1eb18fdb60277261c9f39b73c7ae1dd31b50"
+  }
+ },
+ "climbs_published": [],
+ "crs": "EPSG:7856",
+ "description": "One lap of the Metros road race course out past Peak Crossing: long open drags, a few sharp kicks, and wind that is always in your face somehow.",
+ "finishes": [
+  {
+   "d_m": 0.0,
+   "directions": [
+    "forward"
+   ],
+   "name": "Race finish"
+  }
+ ],
+ "id": "metros-road-race",
+ "length_m": 31088.468,
+ "loop": true,
+ "name": "Metros Road Race",
+ "origin": [
+  466900.0,
+  6914300.0,
+  68.0
+ ],
+ "origin_mga56": [
+  466900.0,
+  6914300.0,
+  68.0
+ ],
+ "paths": {
+  "columns": [
+   "fwd_x",
+   "fwd_y",
+   "fwd_z",
+   "fwd_heading",
+   "rev_x",
+   "rev_y",
+   "rev_z",
+   "rev_heading"
+  ],
+  "file": "paths.bin"
+ },
+ "profile": {
+  "columns": [
+   "d",
+   "x",
+   "y",
+   "z",
+   "grade",
+   "heading",
+   "bank",
+   "width_left",
+   "width_right",
+   "flags"
+  ],
+  "count": 15546,
+  "file": "profile.bin",
+  "spacing_m": 2.0
+ },
+ "ride": {
+  "columns": [
+   "offset_fwd",
+   "offset_rev"
+  ],
+  "file": "ride.bin"
+ },
+ "schema_version": "2.5.0",
+ "segments": [],
+ "start_finish": {
+  "forward": {
+   "finish_m": 31088.468,
+   "start_m": 0.0
+  },
+  "reverse": {
+   "finish_m": 31088.468,
+   "start_m": 0.0
+  }
+ },
+ "view": {
+  "far_m": 120000,
+  "fog_far_m": 200000,
+  "fog_near_m": 1500.0
+ }
+}
