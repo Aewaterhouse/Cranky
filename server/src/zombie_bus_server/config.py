@@ -523,19 +523,16 @@ ROAD_BOT_SIT_UP_S = 3  # a break sits up when the bunch is this close
 ROAD_BOT_DOM_CHASE_S = 6  # a domestique chases a gap bigger than this while its sprinter is with it
 ROAD_BOT_SPRINTER_CHASE = (0.12, 180)  # a sulky sprinter's chance to close a growing gap, inside this many s
 # Moves: the jump that opens any move (x CP, s), an attack (x CP, s), a puncher's surge (x CP, s lo, s hi),
-# a climber's attack (x CP), a rouleur's late flyer (chance, m from the line).
+# a climber's attack (x CP), a rouleur's late flyer (chance, m before the finale's build).
 ROAD_BOT_ATTACK = {
     "jump": (2.0, 8),
     "attack": (1.25, 60),
     "surge": (1.6, 15, 25),
     "climb": 1.25,
-    "flyer": (0.3, 1500),
-    "late": (
-        45,
-        0.5,
-        1.6,
-        300,
-    ),  # a late attack: no later than s out, W' share left, x CP; saves itself from s out
+    "flyer": (0.3, 300),
+    # A late attack or flyer: no later than s out, W' share left, x CP for this many s, then W'bal paced out
+    # to the line; a puncher saves itself for it from s out.
+    "late": (45, 0.35, 1.6, 20, 300),
 }
 ROAD_BOT_CLIMB = (4.0, 300, 0.4)  # a climber goes on climbs steeper than %, this long, in the last share
 ROAD_BOT_ATTACK_POS_M = 20  # moves start within this of the front of the group
@@ -558,6 +555,24 @@ ROAD_BOT_COAST = (-3.0, 12.5, 0.5)
 ROAD_BOT_CREST_M = 150  # the last this many metres of a climb are its crest
 ROAD_BOT_CORNER = 1 / 40  # a corner: curvature above this (1/m)
 ROAD_BOT_EASE_S = 20  # the bunch eases for this long after catching a move
+# The finale (`bot_terrain.wind_up`): the front of a bunch with nobody up the road builds from lo to hi x CP
+# over the last lap (kept within these metres), rides hard x CP this far before the kick, and from the kick
+# everyone with a sprint goes. The kick is the exit of the last bend turning this many degrees within m,
+# looked for this far back, kept in range. A group further ahead than reach_s is out of reach: the bunch
+# then sprints for the places from each bot's own distance.
+ROAD_BOT_FINALE = {
+    "build": (1.0, 1.6, 1200, 3000),
+    "hard": (1.6, 250),
+    "bend": (60, 60, 1000),
+    "kick": (150, 350),
+    "reach_s": 3,
+}
+# How decisive a grade's finale is: the chance a sprinter (or a domestique) moves up to this rank in its group
+# for the sprint, and how far each bot's kick strays ((1 + order) / 2 to (3 - order) / 2 times the kick).
+ROAD_BOT_ORDER = {"E": 0.3, "D": 0.45, "C": 0.6, "B": 0.75, "A": 0.9}
+ROAD_BOT_PLACE = {"sprinter": 2, "domestique": 0}
+ROAD_BOT_LEADOUT = 0.1  # a domestique on the front in the finale pulls until W'bal is down to this share
+ROAD_BOT_SPRINT_SPEND = 0.35  # a sprint spends W'bal over this share of the time to the line, then fades
 ROAD_BOT_HUMAN_ATTACK_X = 1.5  # a person above this share of FTP is on the attack
 ROAD_BOT_CAD = 88
 ROAD_BOT_HR = (0.55, 0.3, 0.15)  # fake HR as a share of max: base, + this times P/CP, + this as W'bal empties

@@ -5,9 +5,10 @@ import pytest
 from zombie_bus_server import config as C
 from zombie_bus_server.bot_brain import Brain, cap, sense, spend
 from zombie_bus_server.bot_moves import willing
-from zombie_bus_server.bot_terrain import climb_at, climbs, moment, pace
+from zombie_bus_server.bot_terrain import climb_at, climbs, kick_m, moment, pace, wind_up
 from zombie_bus_server.modes.road import RoadSim
 from zombie_bus_server.road_physics import step_speed, total_mass
+from zombie_bus_server.road_route import Road
 
 DT = 1 / C.ROAD_TICK_HZ
 
@@ -57,6 +58,18 @@ def test_climbs_are_ridden_at_tempo_early_and_pushed_late():
     assert x >= 1.3 and left < 0.1
     sim, m = at("darren-smith", 18530, 3.0)
     assert pace(club(wbal=0.0), sim, m, 0.8 * 210) > 210  # bottom gear: it tries, the cap decides
+
+
+def test_the_finale_builds_through_the_last_lap_to_a_kick_out_of_the_last_corner():
+    road = Road("nundah-crit", 10)
+    assert 880 < road.at - kick_m(road.lap.id, False, road.at) < 930  # the sprint to the bridge is from 904 m
+    lo, hi, *_ = C.ROAD_BOT_FINALE["build"]
+    x = [wind_up(road, road.distance - left) for left in (2500, 1700, 1200, 700, 400, 100)]
+    assert x[0] == 0 and lo <= x[1] < x[2] < x[3] <= hi and x[4] == x[5] == C.ROAD_BOT_FINALE["hard"][0]
+    for route in ("howick-street-crit", "lakeside", "muzz-inner", "darren-smith", "metros-road-race"):
+        r = Road(route)
+        lo, hi = C.ROAD_BOT_FINALE["kick"]
+        assert lo <= kick_m(route, False, r.at) <= hi
 
 
 def test_descents_are_coasted_unless_chasing():

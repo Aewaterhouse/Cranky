@@ -6,7 +6,7 @@ import math
 from typing import TYPE_CHECKING
 
 from . import config as C
-from .bot_terrain import climb_at, moment
+from .bot_terrain import climb_at, kick_m, moment, wind_up
 
 if TYPE_CHECKING:
     from .bot_brain import Brain, Field
@@ -74,7 +74,7 @@ def moves(b: Brain, sim: RoadSim, m: Mover, f: Field, g: int) -> None:
         return start_move(b, "late", el, 1e9)
     if back > C.ROAD_BOT_ATTACK_POS_M or b.wbal < C.ROAD_BOT_FRESH * b.wp:
         return
-    if t.get("flyer") and left_m <= a["flyer"][1] and lead:
+    if t.get("flyer") and wind_up(sim.road, m.d + a["flyer"][1]) > 0 and lead:  # as the bunch winds up
         t["flyer"] = False
         return start_move(b, "flyer", el, 1e9)
     if not lead or not all(b.dec.values()):  # someone up the road: a move now would only chase it
@@ -84,7 +84,7 @@ def moves(b: Brain, sim: RoadSim, m: Mover, f: Field, g: int) -> None:
         t["attack"] = t.pop("retry", False)
         t["attack_at"] = at + 0.15
         start_move(b, "attack", el, a["attack"][1])
-    elif b.kind == "puncher" and not (t.get("late") and left_s < a["late"][3]):
+    elif b.kind == "puncher" and not (t.get("late") and left_s < a["late"][4]):
         every = t["surge_every"]
         crest = t.get("hill") and key == "crest" and not b.hill
         if crest or key in KEYS and el >= b.next_surge - every / 2 or el >= b.next_surge + every / 2:
@@ -104,9 +104,9 @@ def move_watts(b: Brain, sim: RoadSim, m: Mover) -> float | None:
     a, el = C.ROAD_BOT_ATTACK, sim.el
     jump = a["jump"][0] * b.cp if b.move in MOVES and el - b.go < a["jump"][1] else 0.0
     if b.move in ("late", "flyer"):
-        return max(
-            jump, a["late"][2] * b.cp, b.cp + b.wbal / max(10.0, (sim.road.distance - m.d) / max(3.0, m.v))
-        )
+        _, _, x, secs, _ = a["late"]
+        hard = x * b.cp if el - b.go < secs else 0.0
+        return max(jump, hard, b.cp + b.wbal / max(10.0, (sim.road.distance - m.d) / max(3.0, m.v)))
     if b.move == "climb":
         return max(jump, a["climb"] * b.cp) if climb_ahead(sim, m.d, 100) >= 2 else None
     if el >= b.until:
@@ -115,10 +115,15 @@ def move_watts(b: Brain, sim: RoadSim, m: Mover) -> float | None:
     return max(jump, (a["attack"][0] if b.move == "attack" else a["surge"][0]) * b.cp)
 
 
-def sprinting(b: Brain, sim: RoadSim, m: Mover) -> bool:
+def sprinting(b: Brain, sim: RoadSim, m: Mover, ahead: float | None = None) -> bool:
+    """Whether a bot sprints for the next line now. For the win it goes from the kick, unless the group ahead
+    (`ahead` s up the road) is out of reach: then it sprints for the places from its own distance."""
     line = sim.rules.line(sim, m)
     final = line >= sim.road.distance - 1
     t = b.traits
     hunt = t.get("greedy") and sim.game == "points" or t.get("prime") and sim.game == "crit"
     want = final or b.wbal > 0.6 * b.wp and hunt
-    return bool(want) and line - m.d <= t.get("sprint_m", 0)
+    road, go = sim.road, t.get("sprint_m", 0)
+    if final and go and (b.state == "sprint" or (ahead or 0) < C.ROAD_BOT_FINALE["reach_s"]):
+        go = max(go, t.get("kick", 1.0) * kick_m(road.lap.id, road.lap.rev, road.at))  # each reads it its way
+    return bool(want) and line - m.d <= go
