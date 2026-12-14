@@ -43,6 +43,14 @@ def test_howick_rides_as_a_baked_loop_for_several_laps():
     assert all(r["time"] for r in sim.rules.results(sim))
 
 
+def test_lakeside_rides_as_a_baked_loop():
+    sim = four("lakeside", 2)
+    assert sim.road.distance == pytest.approx(2 * 2328.49, abs=1)
+    while not sim.rules.over(sim):
+        sim.step(DT)
+    assert all(r["time"] for r in sim.rules.results(sim))
+
+
 def test_more_watts_per_kilo_wins_uphill():
     sim = four("willunga-hill")
     while not sim.rules.over(sim):

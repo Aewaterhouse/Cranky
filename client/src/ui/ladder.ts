@@ -45,11 +45,7 @@ export function ladderTab() {
     )
     if (!l.runs.length)
       return body.replaceChildren(
-        h(
-          'div',
-          { class: 'card empty' },
-          h('b', {}, 'No bus runs this season'),
-        ),
+        h('div', { class: 'card empty' }, h('b', {}, 'No bus runs this season')),
       )
     const table = (head: string[], rows: (string | number | Node)[][]) =>
       h(

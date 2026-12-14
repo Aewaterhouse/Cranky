@@ -1,7 +1,7 @@
 import { CFG } from '../../config'
 import type { Best, Bests } from '../../core/efforts'
 import { topThree, type BoardRow } from '../../core/leaderboard'
-import type { Route } from '../../core/route'
+import { lapEnd, type Route } from '../../core/route'
 import {
   baseRoute,
   routeSegments,
@@ -43,7 +43,7 @@ export function segmentRun(
 ) {
   const base = baseRoute(route)
   const lapM = route.lapOf ? base.distance : Infinity
-  const laps = route.lapOf ? Math.round(route.distance / base.distance) : 1
+  const laps = route.lapOf ? (route.laps ?? 1) : 1
   const segs = routeSegments(route)
   const tracker = new SegmentTracker(segs, base.id, rider.kg, lapM, laps)
   const whole = segs[segs.length - 1]
@@ -99,7 +99,7 @@ export function segmentRun(
     tick(dist: number, el: number, power: number, dt: number, teleport = false) {
       joules += power * dt
       tracker.update(dist, el, joules, teleport).forEach(finish)
-      const d = dist >= route.distance ? base.distance : dist % lapM
+      const d = dist >= route.distance ? lapEnd(route) : dist % lapM
       let seg: SegLive | undefined
       let at = whole
       for (const s of segs) {

@@ -7,6 +7,7 @@ import type { BotAgg, BotGrade, RoadGame, RoadLobby, RoadStyle } from '../net/pr
 import { avatar, h, seg } from './dom'
 import { roadBots } from './roadBots'
 import { pct, shareStep } from './roadShare'
+import { roadWays, type Way } from './roadWays'
 import { toast } from './toast'
 import { trainerCheck } from './trainer'
 
@@ -20,6 +21,7 @@ export interface RoadLobbyCtx {
     together: boolean,
     draft: DraftLevel,
     game: RoadGame,
+    way: Way,
   ): void
   bots(n: number, grade?: BotGrade, agg?: BotAgg): void
   /** Handicap: the room's effort share (`id` null) or one rider's (`share` null: back to the room's). */
@@ -50,7 +52,7 @@ const GAMES: [RoadGame, string, string][] = [
 export function roadLobbyView(c: RoadLobbyCtx) {
   let l: RoadLobby | undefined
   const send = (
-    over: Partial<Pick<RoadLobby, 'route' | 'laps' | 'together' | 'draft' | 'game'>>,
+    over: Partial<Pick<RoadLobby, 'route' | 'laps' | 'together' | 'draft' | 'game'> & Way>,
   ) => {
     if (!l) return
     const next = { ...l, ...over }
@@ -64,11 +66,14 @@ export function roadLobbyView(c: RoadLobbyCtx) {
       together,
       next.draft ?? 'strong',
       next.game ?? 'ride',
+      { rev: !!next.rev, finish: next.finish ?? null },
     )
   }
   const riders = h('div', { class: 'road-riders' })
   const code = h('div', { class: 'code-letters' })
-  const routeSel = h('select', { onchange: () => send({ route: routeSel.value, laps: 1 }) })
+  const routeSel = h('select', {
+    onchange: () => send({ route: routeSel.value, laps: 1, rev: false, finish: null }),
+  })
   // A race lists only race courses; a ride lists every route.
   const listRoutes = (race: boolean) => {
     if (routeSel.dataset.race === String(race)) return
@@ -132,6 +137,7 @@ export function roadLobbyView(c: RoadLobbyCtx) {
   )
   const draftNote = h('span', { class: 'dim' })
   const bots = roadBots(c.bots)
+  const ways = roadWays(send)
   const startSlot = h('div', { class: 'start-slot' })
   const title = h('span', {}, 'Group ride')
   const gameRow = h('div', { class: 'bot-row' }, h('span', {}, 'Game'), gameSeg)
@@ -153,6 +159,7 @@ export function roadLobbyView(c: RoadLobbyCtx) {
           ? shareStep(r.share ?? room, (x) => c.share(r.id, x === room ? null : x), r.share == null)
           : h('em', { class: 'share-tag' }, pct(r.share ?? room))
     bots.update(m, isHost)
+    ways.update(m, isHost)
     riders.replaceChildren(
       ...m.riders
         .filter((r) => !r.bot)
@@ -256,6 +263,7 @@ export function roadLobbyView(c: RoadLobbyCtx) {
           routeSel,
           routeText,
           lapRow,
+          ways,
           total,
           gameRow,
           gameNote,

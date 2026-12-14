@@ -117,7 +117,7 @@ client sends what the trainer measures and draws what the server says. Same sock
 | t | Fields | Notes |
 | --- | --- | --- |
 | `join` | `name, ftp, tier, look` | As the bus (`tier` is ignored). The rider's weight comes from their stored profile (`weightKg`, default 75). Joining a ride that is already running puts the rider on the back of the group; the same id joining again takes its old place on the road back. |
-| `road` | `route, laps, style, together?, draft?, game?` | Host only, not while running. `route` is a pack id from `content/routes`; `laps` is clamped to 1 unless the route is a circuit; `style` is `social` or `race`; `together` (the keep-together band) defaults to on for social and off for race, and is always off in a race game; `game` is the rule set (`ride`, `race`, `crit`, `handicap`; left out keeps the room's). |
+| `road` | `route, laps, style, together?, draft?, game?, rev?, finish?` | Host only, not while running. `route` is a pack id from `content/routes`; `laps` is clamped to 1 unless the route is a circuit; `style` is `social` or `race`; `together` (the keep-together band) defaults to on for social and off for race, and is always off in a race game; `game` is the rule set (`ride`, `race`, `crit`, `handicap`; left out keeps the room's); `rev` (default false) rides a baked route the other way round (a rough route stays forward); `finish` names one of the route's finish lines for that direction (pack 2.5 `finishes`; unknown or left out is the start line). |
 | `share` | `id, share` | Host only, not while running. Handicap effort share of FTP, 0.6 to 1.0: `id` null sets the room's (null `share` puts back 0.85); a human's `id` sets their override, remembered by the server for their next ride (null clears it). Bots ride the room's. |
 | `bots` | `n, grade?, agg?` | Host only, not while running. 0..29 road bots; humans + bots fit the 30 places. `grade` (`E`, `D`, `C`, `B`, `A`: Easy to Racer) sets how strong they are and sticks for the room; left out, the room keeps its pick, or follows `suggest` if the host never picked. `agg` (`calm`, `balanced`, `aggressive`, `chaos`) sets how often they attack; left out keeps the room's. |
 | `data` | `p, w, cad, hr?` | About 2 Hz. Instant power, 3 s power, cadence, heart rate. No data for 3 s reads as zero power: the rider coasts to a stop and the ride goes on. |
@@ -127,9 +127,9 @@ client sends what the trainer measures and draws what the server says. Same sock
 
 | t | Fields |
 | --- | --- |
-| `lobby` | `kind: 'road', code, host, state, route, laps, distance (m, all laps), style, together, draft, game, share, grade, suggest, agg, riders: [{id, name, ftp, kg, connected, look, bot, line, nick, kind, share}]`; `grade` is the bots' grade, `suggest` the grade that fits the room's median FTP W/kg, `agg` their aggressiveness. `line`, `nick` and `kind` (`sprinter`, `puncher`, `allrounder`, `rouleur`, `climber`, `domestique`) describe a bot and are null for people; bots get a new name and weight every race |
+| `lobby` | `kind: 'road', code, host, state, route, laps, rev, finish, distance (m, all laps to the finish), style, together, draft, game, share, grade, suggest, agg, riders: [{id, name, ftp, kg, connected, look, bot, line, nick, kind, share}]`; `grade` is the bots' grade, `suggest` the grade that fits the room's median FTP W/kg, `agg` their aggressiveness. `line`, `nick` and `kind` (`sprinter`, `puncher`, `allrounder`, `rouleur`, `climber`, `domestique`) describe a bot and are null for people; bots get a new name and weight every race |
 | `tick` | `kind: 'road', el, riders: {id: {d, v, w, cad, hr, lane, draft, band, st, fin}}, game, fx`; 4 Hz |
-| `end` | `summary: {kind: 'road', game, route, name, laps, distance, secs, style, together, podium?, award?, riders: [{id, name, bot, place, time, dist, late, avgPower, wkg, saved, gap?, pts?, line?, prime?, head?}]}` |
+| `end` | `summary: {kind: 'road', game, route, name, laps, rev, finish, distance, secs, style, together, podium?, award?, riders: [{id, name, bot, place, time, dist, late, avgPower, wkg, saved, gap?, pts?, line?, prime?, head?}]}` |
 
 `el` is ride seconds, negative during the countdown. Per rider: `d` metres along the whole ride (all laps),
 `v` ground speed in m/s (the keep-together band included), `lane` metres right of the centre line, `draft` the
@@ -144,7 +144,7 @@ client's `chaingang`, gone) keeps the room's game; a room saved mid-way through 
 Races (`game` other than `ride`): the tick's `game` is `{kind, lap, laps}` (`lap` the leader's lap); a points
 race adds `pts: {id: points}`. The summary adds `podium` (ids of the first three across the line) and each row's
 `gap` (seconds behind the winner, null for a rider who did not finish). A points race scores a sprint at every
-lap line (5, 3, 2 and 1 to the first four, double on the last lap) with a `bell` 400 m before each
+finish line once a lap (5, 3, 2 and 1 to the first four, double on the last lap) with a `bell` 400 m before each
 (`SPRINT n · POINTS`, `FINAL SPRINT · DOUBLE POINTS`); its rows are by points (ties to the better finish) with
 `pts` and `line` (place across the line), and the summary has `award: {kind: 'points', id}` for the points
 winner (null if nobody scored). A crit's tick `game` adds
@@ -156,6 +156,12 @@ the ride clock second each starter rolls off (slowest at 0, the scratch rider la
 line, `time` is from the rider's own start and `head` is their head start on the scratch rider (null for a late
 joiner). A race ends once every human present is home and three riders (or everyone)
 have finished, or 3 min after the first rider home.
+
+**Way round and finish.** Every `d` in a reversed ride counts from the start going the other way (the pack's
+`length − d` forward). A ride with a `finish` ends on its last lap at that line: `distance` is `(laps − 1) × lap`
+plus the line's metres into the lap the way ridden (pack `d_m` forward, `length − d_m` in reverse; a line on the
+start is a whole lap). A points race's sprints and a crit's prime are at that finish line on every lap, so a
+hill-top finish puts every sprint on the crest; the lap bells stay on the start line.
 
 Results: `time` is null for a rider who did not finish; `dist` is what they rode; `late` marks a late joiner
 (ranked after everyone who rode the whole way); `saved` is the average watts drafting saved them.

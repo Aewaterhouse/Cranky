@@ -15,7 +15,7 @@ export interface Mark {
 /** The sprints and KOMs of a ride, in order, repeated on each lap of a lap ride. */
 export function rideMarks(route: Route): Mark[] {
   const base = baseRoute(route)
-  const laps = route.lapOf ? Math.round(route.distance / base.distance) : 1
+  const laps = route.lapOf ? (route.laps ?? 1) : 1
   const one = routeSegments(route).flatMap((s) =>
     s.kind === 'sprint' || s.kind === 'climb'
       ? [
@@ -34,6 +34,7 @@ export function rideMarks(route: Route): Mark[] {
     one.map((m) => ({ ...m, start: m.start + k * base.distance, end: m.end + k * base.distance })),
   )
     .flat()
+    .filter((m) => m.end <= route.distance)
     .sort((a, b) => a.start - b.start)
 }
 

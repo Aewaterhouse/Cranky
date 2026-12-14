@@ -81,9 +81,12 @@ export function routeBoards(me: string, routeId?: string) {
     segment = undefined
     body.replaceChildren(h('p', { class: 'dim' }, 'Loading the route…'))
     try {
-      segs = routeSegments(await loadRoute(id))
+      const fwd = await loadRoute(id)
+      // A baked loop is raced both ways round: the other way's boards are its own.
+      const back = fwd.baked && fwd.loop ? routeSegments(await loadRoute(id, true)) : []
+      segs = routeSegments(fwd)
       // The whole route (or lap) is the headline board, so it goes first and is picked first.
-      segs = [segs[segs.length - 1], ...segs.slice(0, -1)]
+      segs = [segs[segs.length - 1], ...back.slice(-1), ...segs.slice(0, -1), ...back.slice(0, -1)]
       segment = segs[0]
     } catch {
       body.replaceChildren(h('p', { class: 'dim' }, 'Could not load that route.'))

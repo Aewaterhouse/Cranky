@@ -24,7 +24,7 @@ import { aimSun, setUpSun } from '../route/sun'
 import { Cyclists } from './cyclists'
 import { PackFun } from './packFun'
 import { PackLifePlan, oncomingLane } from './packLife'
-import { loadPack, type Pack } from './load'
+import { facing, loadPack, type Pack } from './load'
 import { ridingLine, roadHeights, roadRoom } from './packLine'
 import { TileStreamer } from './tiles'
 
@@ -96,7 +96,7 @@ export class PackWorld implements RoadScene {
 
   /** Loads the pack's small files, then builds the world; tiles keep streaming in after. */
   static async open(host: HTMLElement, route: Route) {
-    return new PackWorld(host, route, await loadPack(route.baked!.url))
+    return new PackWorld(host, route, facing(await loadPack(route.baked!.url), !!route.rev))
   }
 
   constructor(

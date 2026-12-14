@@ -188,9 +188,28 @@ def _curvature(lat: list[float], lon: list[float], space: float, loop: bool = Fa
     ]
 
 
+def reverse_pts(pts: list[list[float]]) -> list[list[float]]:
+    """The route's points ridden the other way; a baked pack's distances become length − d."""
+    end = pts[-1][3] if len(pts[-1]) > 3 else 0.0
+    return [[*p[:3], end - p[3]] if len(p) > 3 else p for p in reversed(pts)]
+
+
+def finish_in(d_m: float, length: float, rev: bool) -> float:
+    """Metres into a lap, in the riding direction, of a finish at forward `d_m`: a line on the start is at
+    the lap's end."""
+    at = length - d_m if rev else d_m
+    return length if at < 1 or at > length - 1 else at
+
+
+def _way_name(lat: list[float], lon: list[float], loop: bool) -> str:
+    """How a reversed ride is named, as the client names it: which way round a loop goes, else "reversed"."""
+    turn = sum((lon[i] - lon[i - 1]) * (lat[i] + lat[i - 1]) for i in range(1, len(lat)))
+    return ("clockwise" if turn > 0 else "anticlockwise") if loop else "reversed"
+
+
 @dataclass(frozen=True)
 class Lap:
-    """One lap of a bundled route, resampled."""
+    """One lap of a bundled route, resampled, in the direction ridden."""
 
     id: str
     name: str
@@ -198,6 +217,9 @@ class Lap:
     space: float
     grade: tuple[float, ...]
     curv: tuple[float, ...]
+    rev: bool = False
+    two_way: bool = False  # a baked pack, rideable both ways
+    finishes: tuple[tuple[str, float], ...] = ()  # (name, metres into the lap) raced in this direction
 
     @property
     def distance(self) -> float:
@@ -222,30 +244,48 @@ def race_route(route_id: str, game_is_race: bool) -> str:
 
 
 @cache
-def load_lap(route_id: str) -> Lap:
-    """Loads and resamples content/routes/<id>.json. Raises KeyError for an unknown route."""
+def load_lap(route_id: str, rev: bool = False) -> Lap:
+    """Loads and resamples content/routes/<id>.json, reversed when `rev` and the route is a baked pack.
+    Raises KeyError for an unknown route."""
     path = ROUTES / f"{route_id}.json"
     if route_id in ("index", "credits") or not route_id.replace("-", "").isalnum() or not path.exists():
         raise KeyError(route_id)
     pack = json.loads(path.read_text())
-    space, el, lat, lon = _resample(pack["pts"], pack.get("space"))
+    rev = rev and "baked" in pack
+    space, el, lat, lon = _resample(reverse_pts(pack["pts"]) if rev else pack["pts"], pack.get("space"))
+    length, way, ends = (len(el) - 1) * space, "reverse" if rev else "forward", pack.get("finishes", [])
     return Lap(
         pack["id"],
-        pack["name"],
+        f"{pack['name']} {_way_name(lat, lon, bool(pack.get('loop')))}" if rev else pack["name"],
         bool(pack.get("loop")),
         space,
         tuple(_grades(el, space, pack.get("smoothM"))),
         tuple(_curvature(lat, lon, space, bool(pack.get("loop")))),
+        rev,
+        "baked" in pack,
+        tuple((f["name"], finish_in(f["d_m"], length, rev)) for f in ends if way in f["directions"]),
     )
 
 
 class Road:
-    """A lap ridden `laps` times: the whole ride's distance, and the gradient and curvature anywhere on it."""
+    """A lap ridden `laps` times, one way round, to a finish line on the last lap: the whole ride's distance,
+    and the gradient and curvature anywhere on it."""
 
-    def __init__(self, route_id: str, laps: int = 1) -> None:
-        self.lap = load_lap(route_id)
+    def __init__(self, route_id: str, laps: int = 1, rev: bool = False, finish: str | None = None) -> None:
+        self.lap = load_lap(route_id, rev)
         self.laps = max(1, min(self.lap.laps_max(), laps))
-        self.distance = self.lap.distance * self.laps
+        self.finish = finish if finish in dict(self.lap.finishes) else None
+        self.key = (route_id, self.laps, self.lap.rev, self.finish)
+        self.at = dict(self.lap.finishes).get(finish, self.lap.distance)  # the finish line, metres into a lap
+        self.distance = self.lap.distance * (self.laps - 1) + self.at
+
+    def line(self, k: int) -> float:
+        """Where the finish line is crossed the `k`th time (from 1); the last is the finish."""
+        return self.at + (k - 1) * self.lap.distance
+
+    def lines_done(self, d: float) -> int:
+        """Finish lines crossed by `d` metres."""
+        return 0 if d < self.at - 1e-6 else min(self.laps, int((d - self.at) / self.lap.distance + 1e-9) + 1)
 
     def grade_at(self, d: float) -> float:
         """Gradient (%) at `d` metres, as the client's `routeAt` on the `withLaps` route reads it."""

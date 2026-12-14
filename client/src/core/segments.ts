@@ -21,11 +21,12 @@ export const baseRoute = (r: Route) => r.lapOf ?? r
 /** The id of the whole-route segment (one lap, on a circuit): what ghosts and the route board are keyed on. */
 export const wholeId = (route: Route) => {
   const r = baseRoute(route)
-  return segId(r.id, r.loop ? 'lap' : 'route', 0)
+  return segId(r, r.loop ? 'lap' : 'route', 0)
 }
 
-const segId = (route: string, kind: SegKind, start: number) =>
-  `${route}:${kind}:${Math.round(start / S.idRoundM) * S.idRoundM}`
+/** Segments are per direction: a reversed route's ids carry `:rev`, so its boards and ghosts are its own. */
+const segId = (route: Route, kind: SegKind, start: number) =>
+  `${route.id}${route.rev ? ':rev' : ''}:${kind}:${Math.round(start / S.idRoundM) * S.idRoundM}`
 
 /** The named peak or lookout nearest the point `d` metres along, if one is within `poiM`. */
 function poiNear(r: Route, d: number): string | undefined {
@@ -69,7 +70,7 @@ export function routeSegments(route: Route): Segment[] {
   const r = baseRoute(route)
   const kind: SegKind = r.loop ? 'lap' : 'route'
   const whole: Segment = {
-    id: segId(r.id, kind, 0),
+    id: segId(r, kind, 0),
     kind,
     name: r.loop ? `${r.name} · one lap` : r.name,
     start: 0,
@@ -87,7 +88,7 @@ export function routeSegments(route: Route): Segment[] {
     const seen = poi ? (used.get(poi) ?? 0) + 1 : 0
     if (poi) used.set(poi, seen)
     const name = poi ? `${poi}${seen > 1 ? ` ${seen}` : ''} climb` : `${r.name} · climb ${i + 1}`
-    return { id: segId(r.id, 'climb', c.start), kind: 'climb', name, start: c.start, end: c.end }
+    return { id: segId(r, 'climb', c.start), kind: 'climb', name, start: c.start, end: c.end }
   })
   const s = sprintStart(r)
   const sprint: Segment[] =
@@ -95,7 +96,7 @@ export function routeSegments(route: Route): Segment[] {
       ? []
       : [
           {
-            id: segId(r.id, 'sprint', s),
+            id: segId(r, 'sprint', s),
             kind: 'sprint',
             name: `${r.name} · sprint`,
             start: s,

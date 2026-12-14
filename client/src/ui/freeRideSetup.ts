@@ -1,6 +1,7 @@
 import type { Profile } from '../core/curve'
 import { CFG } from '../config'
 import {
+  clockwise,
   lapsDefault,
   lapsMax,
   parseGpx,
@@ -80,6 +81,11 @@ export function freeRideSetup(
   const ghosts = ghostPick(p.id)
   let laps = 1
   const lapsBox = h('span', { class: 'laps' })
+  const turn = async () => {
+    if (!sel) return
+    sel = await loadRoute(sel.id, !sel.rev)
+    paint()
+  }
   const lapsFor = (r: Route) => {
     const step = (by: number) => () => {
       laps = Math.max(1, Math.min(lapsMax(r), laps + by))
@@ -90,6 +96,14 @@ export function freeRideSetup(
       h('b', {}, `${laps} ${laps === 1 ? 'lap' : 'laps'}`),
       h('button', { class: 'ghost', title: 'One lap more', onclick: step(1) }, '+'),
       h('span', { class: 'dim' }, km(r.distance * laps)),
+      // A baked loop rides either way round: the button names the way and turns it round.
+      r.baked
+        ? h(
+            'button',
+            { class: 'ghost', title: 'Ride it the other way round', onclick: turn },
+            `${clockwise(r) ? '↻ Clockwise' : '↺ Anticlockwise'}`,
+          )
+        : '',
     )
   }
   const go = h(

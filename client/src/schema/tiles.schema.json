@@ -36,7 +36,17 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["lod", "tx", "tz", "bounds", "d_range", "file", "triangles", "draw_calls", "bytes"],
+        "required": [
+          "lod",
+          "tx",
+          "tz",
+          "bounds",
+          "d_range",
+          "file",
+          "triangles",
+          "draw_calls",
+          "bytes"
+        ],
         "properties": {
           "lod": { "type": "integer", "minimum": 0 },
           "tx": { "type": "integer" },

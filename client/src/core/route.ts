@@ -52,10 +52,22 @@ export interface Route {
   loop?: boolean
   /** Set on a multi-lap route: the single lap it repeats. The 3D world draws this one. */
   lapOf?: Route
+  /** Laps of `lapOf` ridden; the last may end early, at a finish line. */
+  laps?: number
+  /** A baked pack ridden the other way round. */
+  rev?: boolean
+  /** Named race finishes this way round (pack 2.5): metres into a lap, a line on the start at the lap's end. */
+  finishes?: { name: string; at: number }[]
   /** Bundled routes only; never stored with imported routes. */
   terrain?: TerrainData
   /** A baked pack's own segments (one lap); the rest of the app derives them. */
-  segments?: { id: string; kind: 'climb' | 'sprint' | 'other'; name: string; start: number; end: number }[]
+  segments?: {
+    id: string
+    kind: 'climb' | 'sprint' | 'other'
+    name: string
+    start: number
+    end: number
+  }[]
   /** A route from a baked pack (cranky-routes): the 3D world loads its tiles from `url`. */
   baked?: BakedRef
   features?: RouteFeatures
@@ -67,21 +79,62 @@ export interface BakedRef {
   url: string
   length: number
 }
-/** `laps` times round a loop as one long route; the scenery still comes from the single lap. */
-export function withLaps(base: Route, laps: number): Route {
+/**
+ * `laps` times round a loop as one long route, ending on the last lap `at` metres in (a finish line); the
+ * scenery still comes from the single lap. One sample past the end is kept, so the last metres read its gradient
+ * as the server does.
+ */
+export function withLaps(base: Route, laps: number, at = base.distance): Route {
   const n = Math.max(1, Math.min(lapsMax(base), Math.round(laps)))
-  if (n === 1) return base
+  const end = Math.min(at, base.distance)
+  if (n === 1 && end === base.distance) return base
+  const distance = base.distance * (n - 1) + end
+  const space = base.points[1].d - base.points[0].d
   const points = Array.from({ length: n }, (_, k) =>
     base.points.slice(k ? 1 : 0).map((p) => ({ ...p, d: p.d + k * base.distance })),
-  ).flat()
+  )
+    .flat()
+    .filter((p) => p.d < distance + space - 1e-6)
+  let up = 0
+  for (let i = 1; i < points.length && points[i].d <= distance; i++)
+    up += Math.max(0, points[i].ele - points[i - 1].ele)
   return {
     ...base,
-    name: `${base.name} · ${n} laps`,
+    name: n > 1 ? `${base.name} · ${n} laps` : base.name,
     points,
-    distance: base.distance * n,
-    ascent: base.ascent * n,
+    distance,
+    ascent: end === base.distance ? base.ascent * n : Math.round(up),
     lapOf: base,
+    laps: n,
   }
+}
+
+/** Where the ride ends, in metres along the lap the world draws (a finish line on a lap ride's last lap). */
+export const lapEnd = (r: Route) =>
+  r.lapOf ? r.distance - ((r.laps ?? 1) - 1) * r.lapOf.distance : r.distance
+
+/** Metres into a lap, the way ridden, of a finish at forward `dM` on a lap of `length`: the start is the end. */
+export function finishIn(dM: number, length: number, rev: boolean) {
+  const at = rev ? length - dM : dM
+  return at < 1 || at > length - 1 ? length : at
+}
+
+/** Where a named finish is, metres into a lap of `r`; the lap's end when it has no such finish. */
+export const finishAt = (r: Route, name?: string | null) =>
+  r.finishes?.find((f) => f.name === name)?.at ?? r.distance
+
+/** A baked pack's points the other way round: `[lat, lon, ele, d]` with d now from the far end. */
+export const reversePts = (pts: number[][]) => {
+  const end = pts[pts.length - 1][3] ?? 0
+  return pts.map((p) => (p.length > 3 ? [p[0], p[1], p[2], end - p[3]] : p)).reverse()
+}
+
+/** True when the route goes round clockwise as ridden (seen from above, north up). */
+export function clockwise(r: Route) {
+  let a = 0
+  const p = r.points
+  for (let i = 1; i < p.length; i++) a += (p[i].lon! - p[i - 1].lon!) * (p[i].lat! + p[i - 1].lat!)
+  return a > 0
 }
 /** The most laps of a loop that fit under the lap-ride distance cap. */
 export const lapsMax = (r: Route) =>

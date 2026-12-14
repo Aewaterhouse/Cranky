@@ -14,7 +14,7 @@ from . import config as C
 from .modes.road import RULES, RoadSim
 from .protocol import Bots, ClientMsg, Data, End, Join, RoadSetup, Share, Start, Watch
 from .ride_stats import profile_kg
-from .road_route import load_lap, race_route
+from .road_route import Road, load_lap, race_route
 from .session import Rider, Room
 
 if TYPE_CHECKING:
@@ -29,6 +29,7 @@ class RoadRoom(Room):
     def __init__(self, code: str, store: Store | None = None) -> None:
         super().__init__(code, store)
         self.route, self.laps = C.ROAD_DEFAULT_ROUTE, C.ROAD_DEFAULT_LAPS
+        self.rev, self.line = False, None  # which way round, and the named finish (None: the start line)
         self.style, self.together, self.drafting, self.game = "social", True, C.DRAFT_DEFAULT, "ride"
         self.share, self.shares = C.HANDICAP_FTP_X, {}  # handicap effort share: the room's and overrides
         self.grade: str | None = None  # the host's pick; None follows the room's suggestion
@@ -51,7 +52,6 @@ class RoadRoom(Room):
         return self.roster[rid]["kg"] if rid in self.roster else profile_kg(self.store, rid)
 
     def lobby_msg(self) -> dict:
-        lap = load_lap(self.route)
         return {
             "t": "lobby",
             "kind": "road",
@@ -60,7 +60,9 @@ class RoadRoom(Room):
             "state": self.state,
             "route": self.route,
             "laps": self.laps,
-            "distance": lap.distance * self.laps,
+            "rev": self.rev,
+            "finish": self.line,
+            "distance": Road(self.route, self.laps, self.rev, self.line).distance,
             "style": self.style,
             "together": self.together,
             "draft": self.drafting,
@@ -96,6 +98,8 @@ class RoadRoom(Room):
             "state": self.state,
             "route": self.route,
             "laps": self.laps,
+            "rev": self.rev,
+            "finish": self.line,
             "style": self.style,
             "together": self.together,
             "draft": self.drafting,
@@ -117,6 +121,7 @@ class RoadRoom(Room):
         room = cls(d["code"], store)
         room.host, room.state, room.route, room.laps = d["host"], d["state"], d["route"], d["laps"]
         room.owner = d.get("owner", room.host)
+        room.rev, room.line = d.get("rev", False), d.get("finish")
         room.style, room.together = d["style"], d["together"]
         room.drafting, room.game = d.get("draft", C.DRAFT_DEFAULT), d.get("game", "ride")
         room.game = room.game if room.game in RULES else "ride"  # a saved room of a game that has gone
@@ -195,6 +200,8 @@ class RoadRoom(Room):
             except KeyError:
                 return await self.send(r, {"t": "error", "msg": f"Unknown route {msg.route}"})
             self.route, self.laps, self.game = route, max(1, min(lap.laps_max(), msg.laps)), game
+            road = Road(route, self.laps, msg.rev, msg.finish)  # drops a way round or finish it lacks
+            self.rev, self.line = road.lap.rev, road.finish
             self.style, self.state, self.plan = msg.style, "lobby", {"name": lap.name}
             self.together = msg.style == "social" if msg.together is None else msg.together
             self.drafting = msg.draft or self.drafting
@@ -228,7 +235,9 @@ class RoadRoom(Room):
     def start(self) -> None:
         road_bots.draw(self)
         self.brains = road_bots.brains(self)
-        self.sim = RoadSim(self.route, self.laps, self.together, self.game, self.drafting)
+        self.sim = RoadSim(
+            self.route, self.laps, self.together, self.game, self.drafting, rev=self.rev, finish=self.line
+        )
         if self.game == "handicap":
             self.sim.rules.share, self.sim.rules.shares = self.share, dict(self.shares)
         for r in self.riders.values():
@@ -298,6 +307,8 @@ class RoadRoom(Room):
             "route": self.route,
             "name": lap.name,
             "laps": self.laps,
+            "rev": self.rev,
+            "finish": self.line,
             "distance": sim.road.distance,
             "secs": round(max(0.0, sim.el)),
             "style": self.style,

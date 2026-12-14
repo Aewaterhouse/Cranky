@@ -31,6 +31,7 @@ describe('real rides', () => {
       'darren-smith',
       'full-gas-friday',
       'howick-street-crit',
+      'lakeside',
       'metros-road-race',
       'mondo',
       'mount-coot-tha-back',
@@ -39,7 +40,13 @@ describe('real rides', () => {
   })
   it('races only on the race courses, the Race card included', () => {
     const ids = RACE_ROUTES.map((r) => r.id).sort()
-    expect(ids).toEqual(['darren-smith', 'howick-street-crit', 'metros-road-race', 'nundah-crit'])
+    expect(ids).toEqual([
+      'darren-smith',
+      'howick-street-crit',
+      'lakeside',
+      'metros-road-race',
+      'nundah-crit',
+    ])
     expect(ids).toContain(CFG.road.race.route)
   })
 })

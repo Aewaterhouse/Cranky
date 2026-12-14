@@ -50,7 +50,7 @@ def test_drafting_and_keep_together_match_the_client():
 
 @pytest.mark.parametrize("route", V["routes"], ids=lambda r: r["id"])
 def test_route_geometry_matches_the_client(route):
-    road = Road(route["id"], route["laps"])
+    road = Road(route["id"], route["laps"], route.get("rev", False), route.get("finish"))
     assert road.laps == route["laps"]
     assert road.lap.space == route["space"]
     assert near(road.distance, route["distance"])

@@ -73,6 +73,8 @@ class RoadSetup(BaseModel):
     together: bool | None = None
     draft: Literal["off", "realistic", "strong"] | None = None  # None keeps the room's drafting
     game: str | None = Field(default=None, max_length=20)  # a name in `RULES`; None keeps the room's game
+    rev: bool = False  # ride a baked route in reverse
+    finish: str | None = Field(default=None, max_length=40)  # a named finish (pack 2.5); None: the start
 
 
 class Share(BaseModel):

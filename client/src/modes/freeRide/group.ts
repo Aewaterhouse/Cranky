@@ -2,7 +2,7 @@ import { api } from '../../core/api'
 import { usesSim } from '../../core/testRide'
 import { SFX } from '../../ui/audio'
 import type { Profile } from '../../core/curve'
-import { withLaps } from '../../core/route'
+import { finishAt, withLaps } from '../../core/route'
 import { loadRoute } from '../../core/routeLibrary'
 import { forgetBus, rememberBus, roadKey } from '../../core/snapshot'
 import { CFG } from '../../config'
@@ -85,8 +85,8 @@ export async function groupRide(
   const view = roadLobbyView({
     profile: () => profile,
     status,
-    setup: (route, laps, style, together, draft, game) =>
-      net.send({ t: 'road', route, laps, style, together, draft, game }),
+    setup: (route, laps, style, together, draft, game, way) =>
+      net.send({ t: 'road', route, laps, style, together, draft, game, ...way }),
     bots: (n, grade, agg) => net.send({ t: 'bots', n, grade, agg }),
     share: (id, share) => net.send({ t: 'share', id, share }),
     start: () => net.send({ t: 'start' }),
@@ -109,12 +109,12 @@ export async function groupRide(
     starting = true
     link.clear()
     try {
-      const lap = await loadRoute(l.route)
+      const lap = await loadRoute(l.route, l.rev)
       // My own best on the route rides along; nobody else sees it.
       const pr = myGhost(profile.id, lap)
       const snap = roadKey(profile.id, room)
       ride = runFreeRide(
-        withLaps(lap, l.laps),
+        withLaps(lap, l.laps, finishAt(lap, l.finish)),
         profile,
         trainer,
         afterResults,
