@@ -459,9 +459,20 @@ ROAD_BOT_MIX = (
     "domestique", "puncher", "allrounder", "sprinter", "rouleur",
 )  # fmt: skip
 ROAD_BOT_NAMES = (
-    "Shazza", "Dazza", "Bazza", "Gazza", "Macca", "Robbo", "Johnno", "Stevo", "Davo", "Trev", "Mick",
-    "Wozza", "Jacko", "Tommo", "Hendo", "Fitzy", "Sully", "Jonesy", "Kezza", "Bec", "Jess", "Kirra", "Mel",
-    "Tash", "Kylie", "Steph", "Deb", "Lou", "Pip", "Tilly", "Ange", "Nugget",
+    "Raskolnikov", "Porfiry", "Svidrigailov", "Marmeladov", "Razumikhin", "Sonya", "Dunya", "Luzhin",
+    "Oblomov", "Karamazov", "Myshkin", "Ahab", "Ishmael", "Gatsby", "Heathcliff", "Quixote", "Sancho",
+    "Gogol", "Pushkin", "Tolstoy", "Chekhov", "Kafka", "Dickens", "Hemingway", "Elvis", "Bono", "Freddie",
+    "Bowie", "Prince", "Cher", "Dolly", "Tina", "Kylie", "Barnesy", "Farnsy", "Madonna", "Bjork", "Sinatra",
+    "Dylan", "Jagger", "Lennon", "Ringo", "Elton", "Aretha", "Beyonce", "Adele", "Shakira", "Iggy", "Ozzy",
+    "Lemmy", "Slash", "Morrissey", "Cohen", "Cash", "Bocelli", "Pavarotti", "Lenin", "Khrushchev",
+    "Trotsky", "Stalin", "Gorby", "Brezhnev", "Napoleon", "Churchill", "Castro", "Gough", "Hawkey",
+    "Menzies", "Keating", "Thatcher", "Bismarck", "Garibaldi", "Caesar", "Cleopatra", "Nero", "Caligula",
+    "Attila", "Genghis", "Rasputin", "Catherine", "Robespierre", "Lincoln", "Gandhi", "Sisyphus",
+    "Nietzsche", "Zeno", "Diogenes", "Socrates", "Plato", "Aristotle", "Kant", "Hegel", "Marx", "Camus",
+    "Sartre", "Kierkegaard", "Descartes", "Spinoza", "Hume", "Wittgenstein", "Confucius", "Machiavelli",
+    "Voltaire", "Rousseau", "Seneca", "Epicurus", "Heraclitus", "Pythagoras", "Houdini", "Newton", "Darwin",
+    "Archimedes", "Galileo", "Einstein", "Tesla", "Edison", "Curie", "Copernicus", "Freud", "Mozart",
+    "Beethoven", "Picasso", "Dali", "Columbus", "Magellan", "Cook", "Ned",
 )  # fmt: skip
 # Once-per-race traits: a chance, or (lo, hi) for a uniform draw. Chances of a move scale with aggressiveness.
 ROAD_BOT_TRAITS = {

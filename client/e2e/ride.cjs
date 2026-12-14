@@ -215,6 +215,10 @@ async function race(page, game, laps, want, guest) {
     if (await guest.locator('.road-lobby').count())
       throw new Error('a rejoin mid-race landed in the lobby')
   }
+  // The leaderboard replaces the crew cards: places, gaps and the bots in their own colour.
+  await page.waitForSelector('.rlist.race .rrow.me', { timeout: 60000 })
+  if (process.env.E2E_SHOTS)
+    await page.screenshot({ path: `${process.env.E2E_SHOTS}/Race-${game}.png`, timeout: 120000 })
   for (const p of guest ? [page, guest] : [page]) {
     await p.waitForSelector('text=Back to lobby', { timeout: 240000 }).catch(async (e) => {
       console.error(

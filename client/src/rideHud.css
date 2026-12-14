@@ -239,6 +239,23 @@
   font-weight: 500;
   opacity: 0.8;
 }
+.rlist.race .rrow {
+  grid-template-columns: 2.5ch 11.5ch 3.5ch 6ch;
+}
+.rrow .rp {
+  text-align: right;
+  opacity: 0.6;
+}
+.rlist.race .rrow:not(.bot) .rn {
+  font-weight: 700;
+}
+/* Bots: their own colour (and a plain weight), so the people in a race stand out. */
+.rrow.bot .rn {
+  color: var(--bot, #b7a6ff);
+}
+.rrow.grp .rn {
+  font-style: italic;
+}
 .rrow.ahead {
   background: rgba(120, 170, 255, 0.1);
 }

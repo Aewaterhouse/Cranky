@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CFG } from '../src/config'
 import { climbAt, findClimbs } from '../src/core/climbs'
-import { gapText, gradeColour, powerZone, riderRows } from '../src/core/hud'
+import { gapText, gradeColour, powerZone, riderRows, raceRows } from '../src/core/hud'
 import { buildRoute } from '../src/core/route'
 
 describe('power zones (Zwift boundaries)', () => {
@@ -138,5 +138,38 @@ describe('rider list', () => {
     )
     expect(rows[1].name.length).toBe(CFG.hud.riders.nameChars)
     expect(rows[0].name).toBe('Al')
+  })
+})
+
+describe('raceRows', () => {
+  const r = (id: string, d: number, extra = {}) => ({ id, name: id, d, ...extra })
+  it('groups riders together unless they are in my group, numbers places and keeps bots marked', () => {
+    const rows = raceRows(
+      [
+        r('a', 500, { bot: true }),
+        r('b', 495, { bot: true }),
+        r('me', 300),
+        r('c', 296, { bot: true }),
+        r('d', 100),
+      ],
+      'me',
+    )
+    expect(rows.map((x) => [x.place, x.name, x.same ?? false, x.bot ?? false])).toEqual([
+      [1, 'Group (2)', false, true],
+      [3, 'me', true, false],
+      [4, 'c', true, true],
+      [5, 'd', false, false],
+    ])
+    expect(rows[0].gapM).toBe(195)
+  })
+  it('always shows the leader, then rows around me', () => {
+    const field = Array.from({ length: 30 }, (_, i) => r(`r${i}`, 3000 - i * 50))
+    const rows = raceRows(field, 'r20', { rows: 5, nameChars: 11, groupM: 12 })
+    expect(rows.map((x) => x.place)).toEqual([1, 19, 20, 21, 22])
+    expect(rows.find((x) => x.me)?.place).toBe(21)
+  })
+  it('puts finishers first', () => {
+    const rows = raceRows([r('a', 900), r('b', 1000, { st: 'finished' }), r('me', 800)], 'me')
+    expect(rows.map((x) => x.id)).toEqual(['b', 'a', 'me'])
   })
 })

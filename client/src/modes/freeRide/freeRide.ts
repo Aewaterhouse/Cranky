@@ -279,6 +279,7 @@ export function runFreeRide(
       group: link && { draftW: draftSaving(speed, draft), band },
       banner: link?.banner(),
       standing: link?.standing(),
+      race: link?.isRace(),
     })
     if (!pause.starting)
       scene.quip({

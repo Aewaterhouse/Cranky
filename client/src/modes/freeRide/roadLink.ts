@@ -187,7 +187,7 @@ export class RoadLink {
    */
   standing(): string | undefined {
     const me = this.mine()
-    if (!this.race || this.race.kind === 'ride' || !me || me.st === 'finished') return undefined
+    if (!this.isRace() || !me || me.st === 'finished') return undefined
     const all = Object.entries(this.riders)
     const ahead = all.filter(([id, r]) => id !== this.me && (r.st === 'finished' || r.d > me.d))
     const place = `P${ahead.length + 1} of ${all.length}`
@@ -200,6 +200,11 @@ export class RoadLink {
     const secs = Math.round(Math.abs(r.d - me.d) / Math.max(me.v, 3))
     const who = this.info.get(id)?.name ?? 'Someone'
     return `${place} · ${secs} s ${r.d > me.d ? 'to' : 'on'} ${who}`
+  }
+
+  /** A race is on (not a ride): the HUD swaps the crew cards for the leaderboard. */
+  isRace() {
+    return !!this.race && this.race.kind !== 'ride'
   }
 
   /** The points table after a sprint: the top three and me ("Shaz 9 · Dave 6 · Kat 4 · You 1"). */
@@ -244,6 +249,7 @@ export class RoadLink {
           ftp: i?.ftp,
           kg: i?.weightKg,
           tag: this.tag(id),
+          bot: i?.bot,
         }
       })
   }

@@ -48,6 +48,7 @@ export interface ListRider {
   st?: 'riding' | 'stopped' | 'away' | 'finished'
   /** Races: a short tag beside the name on the crew card (points, the prime). */
   tag?: string
+  bot?: boolean
 }
 export interface RiderRow {
   id: string
@@ -57,6 +58,11 @@ export interface RiderRow {
   gapM: number
   me: boolean
   ghost?: boolean
+  /** Races: the place of the row's first rider, how many riders a group row stands for, in my group, a bot. */
+  place?: number
+  count?: number
+  same?: boolean
+  bot?: boolean
 }
 
 /**
@@ -77,6 +83,61 @@ export function riderRows(riders: ListRider[], meId: string, c = CFG.hud.riders)
     me: r === me,
     ghost: r.ghost,
   }))
+}
+
+const short = (name: string, n: number) => (name.length > n ? `${name.slice(0, n - 1)}…` : name)
+
+/**
+ * The race leaderboard: everyone in order (finishers first), riders within `groupM` of each other as one group row
+ * unless it is my group, cut to `rows` around me with the leader always on top.
+ */
+export function raceRows(riders: ListRider[], meId: string, c = CFG.hud.race): RiderRow[] {
+  const me = riders.find((r) => r.id === meId)
+  if (!me || riders.length < 2) return []
+  const done = (r: ListRider) => r.st === 'finished'
+  const sorted = [...riders].sort((a, b) => Number(done(b)) - Number(done(a)) || b.d - a.d)
+  const groups: ListRider[][] = []
+  sorted.forEach((r, i) => {
+    const prev = sorted[i - 1]
+    if (prev && !done(prev) && !done(r) && prev.d - r.d <= c.groupM) groups.at(-1)!.push(r)
+    else groups.push([r])
+  })
+  const rows: RiderRow[] = []
+  let place = 1
+  for (const g of groups) {
+    const mine = g.includes(me)
+    if (mine || g.length === 1)
+      g.forEach((r, i) =>
+        rows.push({
+          id: r.id,
+          name: short(r.name, c.nameChars),
+          wkg: r.wkg,
+          gapM: r.d - me.d,
+          me: r === me,
+          place: place + i,
+          same: mine && g.length > 1,
+          bot: r.bot,
+        }),
+      )
+    else {
+      const near = g[0].d > me.d ? g[g.length - 1] : g[0]
+      rows.push({
+        id: g[0].id,
+        name: `Group (${g.length})`,
+        gapM: near.d - me.d,
+        me: false,
+        place,
+        count: g.length,
+        bot: g.every((r) => r.bot),
+      })
+    }
+    place += g.length
+  }
+  const at = rows.findIndex((r) => r.me)
+  const win = (n: number) =>
+    rows.slice(Math.max(0, Math.min(at - Math.floor(n / 2), rows.length - n))).slice(0, n)
+  const out = win(c.rows)
+  return out[0] === rows[0] ? out : [rows[0], ...win(c.rows - 1)]
 }
 
 export type Tol = 'ok' | 'warn' | 'bad'

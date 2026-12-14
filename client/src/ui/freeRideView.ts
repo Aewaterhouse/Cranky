@@ -58,6 +58,8 @@ export interface FreeState {
   lap?: LapInfo
   /** A race: your place and the gap to the next rider. */
   standing?: string
+  /** A race is on: the leaderboard instead of the crew cards. */
+  race?: boolean
   /** The climb or sprint segment being ridden or coming up, and the splits for the whole route or lap. */
   seg?: SegLive
   whole?: string[]

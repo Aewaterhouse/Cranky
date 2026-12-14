@@ -33,6 +33,8 @@ export const ROAD_CFG = {
     climb: { minPct: 3, minM: 300, dipM: 100, leadM: 150, aheadM: 900, behindM: 100 },
     /** Rider list: rows shown, name length, and the speed (m/s) below which gaps are in metres. */
     riders: { rows: 7, nameChars: 10, movingMs: 1 },
+    /** Race leaderboard: rows around me (the leader is always one), and riders closer than `groupM` share a group. */
+    race: { rows: 9, nameChars: 11, groupM: 12 },
     /** Crew cards (right edge): name length on a card, and the haul-back countdown a fallen rider shows. */
     cards: { nameChars: 14, haulS: 20 },
     toastS: 3,
@@ -156,7 +158,7 @@ export const ROAD_CFG = {
     /** `?ghosts=N` dev riders: steady efforts spread over `ftp` (fractions of the rider's FTP), starting `gapM` apart. */
     ghosts: {
       names: [
-        'Bluey',
+        'Zeno',
         'Shazza',
         'Davo',
         'Macca',

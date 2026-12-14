@@ -2,7 +2,7 @@ import { keyHint } from '../core/keys'
 import { CFG } from '../config'
 import { climbAt, findClimbs } from '../core/climbs'
 import { gearCount } from '../core/gears'
-import { gradeColour, riderRows, windText } from '../core/hud'
+import { gradeColour, raceRows, riderRows, windText } from '../core/hud'
 import { steadySpeed, totalMass } from '../core/physics'
 import { ascentFrom, routeAt } from '../core/route'
 import { rideMarks } from '../core/segWarn'
@@ -225,8 +225,8 @@ export function freeRideHud({ route, on, difficulty, mapBox, toggle, confirmEnd 
       gear.v.textContent = String(s.gear)
       shiftPct.textContent = strengthPct()
       // A group ride shows the crew as cards; a solo ride keeps the list of ghosts nearby.
-      crew.root.hidden = !s.group
-      if (s.group) {
+      crew.root.hidden = !s.group || !!s.race
+      if (s.group && !s.race) {
         const mine = s.riders.find((r) => r.id === s.me)
         const kj = (s.avgPower * s.el) / 1000
         const stats = {
@@ -240,7 +240,10 @@ export function freeRideHud({ route, on, difficulty, mapBox, toggle, confirmEnd 
         }
         crew.set(s.riders, s.me, s.speed, stats)
       }
-      list.set(s.group ? [] : riderRows(s.riders, s.me), s.speed)
+      list.set(
+        s.race ? raceRows(s.riders, s.me) : s.group ? [] : riderRows(s.riders, s.me),
+        s.speed,
+      )
       const g = s.group
       const pull = g ? Math.round((g.band - 1) * 100) : 0
       const saving = g && g.draftW >= CFG.road.showW

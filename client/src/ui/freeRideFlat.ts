@@ -1,5 +1,5 @@
 import { keyHint } from '../core/keys'
-import { gradeColour, riderRows } from '../core/hud'
+import { gradeColour, raceRows, riderRows } from '../core/hud'
 import { ascentFrom } from '../core/route'
 import { rideMarks } from '../core/segWarn'
 import { clock, h } from './dom'
@@ -163,7 +163,7 @@ export function freeRideFlat({ route, on, difficulty, mapBox, ov, confirmEnd }: 
       wholeSplit.hidden = !s.whole?.length
       wholeSplit.textContent = `${route.lapOf ? 'This lap' : 'This ride'} ${s.whole?.join(' · ') ?? ''}`
       board.set(s.board)
-      list.set(riderRows(s.riders, s.me), s.speed)
+      list.set((s.race ? raceRows : riderRows)(s.riders, s.me), s.speed)
       side.hidden = [...side.children].every((c) => (c as HTMLElement).hidden)
       whole.set(s.dist)
       next.set(s.dist)
