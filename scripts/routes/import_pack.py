@@ -14,6 +14,7 @@ import math
 import re
 import shutil
 import struct
+import subprocess
 import sys
 from pathlib import Path
 
@@ -67,14 +68,22 @@ def sample(rows: list[tuple[float, ...]], d: float, col: int) -> float:
 
 
 def released(routes: Path, course: str, version: int) -> bool:
-    """True when RELEASES.md lists this course at this version."""
+    """True when the release is tagged `<course>-v<N>` or RELEASES.md lists it."""
+    tag = f"{course}-v{version}"
+    tags = subprocess.run(
+        ["git", "-C", str(routes), "tag", "-l", tag], capture_output=True, text=True
+    ).stdout.split()
     text = (
         (routes / "RELEASES.md").read_text()
         if (routes / "RELEASES.md").exists()
         else ""
     )
-    return bool(re.search(rf"{re.escape(course)}-v{version}\b", text)) or bool(
-        re.search(rf"\|\s*`?{re.escape(course)}`?\s*\|\s*v?{version}\s*\|", text)
+    return (
+        tag in tags
+        or bool(re.search(rf"{re.escape(tag)}\b", text))
+        or bool(
+            re.search(rf"\|\s*`?{re.escape(course)}`?\s*\|\s*v?{version}\s*\|", text)
+        )
     )
 
 

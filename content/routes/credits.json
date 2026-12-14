@@ -160,6 +160,11 @@
    "licence": "CC BY 4.0",
    "source": "Meta and World Resources Institute, High Resolution Canopy Height Maps",
    "url": "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm"
+  },
+  {
+   "licence": "ODbL 1.0",
+   "source": "Microsoft Global ML Building Footprints",
+   "url": "https://github.com/microsoft/GlobalMLBuildingFootprints"
   }
  ]
 }
