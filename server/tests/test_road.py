@@ -68,6 +68,15 @@ def test_metros_rides_its_pack_to_the_line_at_kalbar():
     assert sim.rules.results(sim)[0]["time"]
 
 
+def test_mondo_rides_its_pack_point_to_point_to_the_summit():
+    sim = four("mondo", 3)  # laps mean nothing off a loop
+    assert not sim.road.lap.loop and sim.road.laps == 1 and sim.road.finish is None
+    assert sim.road.distance == pytest.approx(28927.05, abs=1)
+    while not sim.rules.over(sim):
+        sim.step(DT)
+    assert sim.rules.results(sim)[0]["time"]
+
+
 def test_lakeside_rides_as_a_baked_loop():
     sim = four("lakeside", 2)
     assert sim.road.distance == pytest.approx(2 * 2328.49, abs=1)

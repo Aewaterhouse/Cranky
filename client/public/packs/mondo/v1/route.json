@@ -1,0 +1,120 @@
+{
+ "attribution": [
+  {
+   "licence": "ODbL 1.0",
+   "source": "OpenStreetMap contributors",
+   "url": "https://download.geofabrik.de/australia-oceania/australia-261116.osm.pbf"
+  },
+  {
+   "licence": "CC BY-SA 4.0",
+   "notice": "In consideration of the State of Queensland permitting use of this data you acknowledge and agree that the State gives no warranty in relation to the data (including accuracy, reliability, completeness, currency or suitability) and accepts no liability (including without limitation, liability in negligence) for any loss, damage or costs (including consequential damage) relating to any use of the data.",
+   "source": "Includes material © State of Queensland (Department of Natural Resources and Mines, Manufacturing, and Regional and Rural Development); © Commonwealth of Australia (Geoscience Australia, The Australian Hydrographic Office); © www.deepreef.org 2025",
+   "url": "https://spatial-img.information.qld.gov.au/arcgis/rest/services/Elevation/QldDem/ImageServer"
+  },
+  {
+   "licence": "CC BY 4.0",
+   "source": "Meta and World Resources Institute, High Resolution Canopy Height Maps",
+   "url": "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm"
+  },
+  {
+   "licence": "ODbL 1.0",
+   "source": "Microsoft Global ML Building Footprints",
+   "url": "https://github.com/microsoft/GlobalMLBuildingFootprints"
+  }
+ ],
+ "build": {
+  "commit": "914719a",
+  "date": "2026-12-13",
+  "inputs": {
+   "meta-chm-mondo-1m": "65425cbed68f241dcf39b8b458a79ca9156ee10451971ea362a68444340812bf",
+   "meta-chm-mondo-5m": "896b77cd562bf8d2ac46ec71f918a0d832e0ce25eee2d802d6fa12fe72d8a9c5",
+   "ms-buildings": "30c022b0cd1827666de4dcc38edbef7b0b5dfa538357c1560894a93dfc58b6c1",
+   "osm-australia": "1d2edfb2fb53ee3887049150d7e43110721329d960304fa6d50d13b6787b8ce7",
+   "qlddem-mondo-far-5m": "32f580bee87274987baaea1ca213f1e9154371073af1e4a45d96fef3b4c5c606",
+   "qlddem-mondo-horizon-200m": "25a99d7de09dbf87c00de394a694160d189c6273930c180ca98e8ca681ecd014",
+   "qlddem-mondo-mid-1m": "0c69c2d28f86d38f381c5dab08fefaddcd54e6a7ba60840477c19572660704b5",
+   "qlddem-mondo-vista-25m": "8fb0eff66db9827722a07c6aa2fd8e1a3ee5b8f71c43a5e86c1602fb780fdc81"
+  }
+ },
+ "climbs_published": [
+  {
+   "avg_grade": 0.063,
+   "direction": "forward",
+   "end_m": 28927.1,
+   "gain_m": 138,
+   "name": "Mt Coot-tha Front",
+   "source": "Strava segment Cootha Front (T to roundabout)",
+   "start_m": 26770.0
+  }
+ ],
+ "crs": "EPSG:7856",
+ "description": "The Monday bunch: roll out from 99 Bikes in Ashgrove, do the rounds, and finish the hard way at the top of the Coot-tha front side. Coffee is not included.",
+ "id": "mondo",
+ "length_m": 28927.05,
+ "loop": false,
+ "name": "Mondo",
+ "origin": [
+  495900.0,
+  6960800.0,
+  15.0
+ ],
+ "origin_mga56": [
+  495900.0,
+  6960800.0,
+  15.0
+ ],
+ "paths": {
+  "columns": [
+   "fwd_x",
+   "fwd_y",
+   "fwd_z",
+   "fwd_heading",
+   "rev_x",
+   "rev_y",
+   "rev_z",
+   "rev_heading"
+  ],
+  "file": "paths.bin"
+ },
+ "profile": {
+  "columns": [
+   "d",
+   "x",
+   "y",
+   "z",
+   "grade",
+   "heading",
+   "bank",
+   "width_left",
+   "width_right",
+   "flags"
+  ],
+  "count": 14465,
+  "file": "profile.bin",
+  "spacing_m": 2.0
+ },
+ "ride": {
+  "columns": [
+   "offset_fwd",
+   "offset_rev"
+  ],
+  "file": "ride.bin"
+ },
+ "schema_version": "2.4.0",
+ "segments": [],
+ "start_finish": {
+  "forward": {
+   "finish_m": 28927.05,
+   "start_m": 0.0
+  },
+  "reverse": {
+   "finish_m": 28927.05,
+   "start_m": 0.0
+  }
+ },
+ "view": {
+  "far_m": 120000,
+  "fog_far_m": 200000,
+  "fog_near_m": 1500.0
+ }
+}

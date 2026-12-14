@@ -19,7 +19,7 @@ export const ROUTE_LINES: Record<string, string> = {
   'great-ocean-road':
     'Ocean on one side, hills on the other, and a corner every hundred metres to keep you honest.',
   'beach-road': 'Melbourne’s morning bunch ride. Flat, fast and full of opinions.',
-  mondo: 'A Brisbane loop with more climbing than the name lets on.',
+  mondo: 'A Brisbane ride with more climbing than the name lets on.',
   'full-gas-friday': 'The Friday bunch ride. The name is a warning, not a suggestion.',
   'darren-smith':
     'A road-race circuit. Somebody always attacks on the rise. Today it is you or nobody.',

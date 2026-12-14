@@ -88,6 +88,17 @@ describe('finish lines and the way round (pack 2.5)', () => {
     expect(finishAt(rev)).toBe(rev.distance)
   })
 
+  it('rides Mondo point to point to the Coot-tha summit, keeping its old segment ids', async () => {
+    const r = await loadRoute('mondo')
+    expect(r.loop).toBe(false)
+    expect(r.distance).toBeCloseTo(28927.05, 0)
+    expect(finishAt(r)).toBe(r.distance)
+    const segs = routeSegments(r)
+    expect(wholeId(r)).toBe('mondo:route:0')
+    expect(segs.map((s) => s.id)).toContain('mondo:sprint:24700')
+    expect(segs.every((s) => s.start >= 0 && s.end <= r.distance)).toBe(true)
+  })
+
   it('ends a lap ride at the finish on its last lap', async () => {
     const lap = await loadRoute('lakeside', true)
     const at = finishAt(lap, 'Hill top')
