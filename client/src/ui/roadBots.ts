@@ -3,11 +3,11 @@ import type { BotAgg, BotGrade, BotKind, RoadLobby } from '../net/protocol'
 import { h, seg } from './dom'
 
 const GRADES: [BotGrade, string][] = [
-  ['E', 'Easy'],
-  ['D', 'Beginner'],
-  ['C', 'Club'],
-  ['B', 'Strong'],
-  ['A', 'Racer'],
+  ['E', 'E cat'],
+  ['D', 'D cat'],
+  ['C', 'C cat'],
+  ['B', 'B cat'],
+  ['A', 'A cat'],
 ]
 const AGGS: [BotAgg, string][] = [
   ['calm', 'Calm'],
@@ -46,12 +46,7 @@ export function roadBots(send: (n: number, grade?: BotGrade, agg?: BotAgg) => vo
     count,
     btn(1, 'One more bot'),
   )
-  const grade = seg<BotGrade>(
-    GRADES.map(([g, name]): [BotGrade, Node] => [g, h('span', {}, name, h('small', {}, g))]),
-    'C',
-    (g) => send(n, g),
-    'diff grade',
-  )
+  const grade = seg<BotGrade>(GRADES, 'C', (g) => send(n, g), 'diff grade')
   const agg = seg<BotAgg>(AGGS, 'balanced', (a) => send(n, undefined, a), 'diff agg')
   const opts = h('div', { class: 'bot-opts' }, grade, agg)
   const note = h('small', { class: 'dim' })

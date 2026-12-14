@@ -58,6 +58,8 @@ export function roadLobbyView(c: RoadLobbyCtx) {
     const next = { ...l, ...over }
     // The game sets the style: Ride is social (kept together), every other game is a race.
     if (over.game) next.style = over.game === 'ride' ? 'social' : 'race'
+    // Races default to realistic drafting, rides to strong; the host can still pick either.
+    if (over.game && !over.draft) next.draft = over.game === 'ride' ? 'strong' : 'realistic'
     const together = over.game ? next.style === 'social' : next.together
     c.setup(
       next.route,

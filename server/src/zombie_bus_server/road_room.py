@@ -204,7 +204,7 @@ class RoadRoom(Room):
             self.rev, self.line = road.lap.rev, road.finish
             self.style, self.state, self.plan = msg.style, "lobby", {"name": lap.name}
             self.together = msg.style == "social" if msg.together is None else msg.together
-            self.drafting = msg.draft or self.drafting
+            self.drafting = msg.draft or (C.DRAFT_RACE_DEFAULT if RULES[self.game].race else self.drafting)
             self.together = self.together and not RULES[self.game].race
             await self.lobby()
         elif isinstance(msg, Share) and self.state != "running":

@@ -79,18 +79,15 @@
 }
 .seg.grade button {
   position: relative;
-}
-.seg.grade small {
-  margin-left: 4px;
-  font-size: 0.7em;
-  opacity: 0.6;
+  padding-bottom: 14px;
 }
 .seg.grade button.sugg::after {
   content: 'Suggested';
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -2px;
+  bottom: 3px;
+  line-height: 1;
   font-size: 0.55rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
