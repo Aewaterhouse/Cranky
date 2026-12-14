@@ -12,9 +12,9 @@ from .road import RULES, Mover, RoadSim, Rules
 
 
 @cache
-def limits(route: str, laps: int) -> list[float]:
-    """The fastest speed allowed every corner step along the road, braking for the bends ahead."""
-    road, step = Road(route, laps), C.ROAD_CORNER_STEP_M
+def limits(key: tuple) -> list[float]:
+    """The fastest speed allowed every corner step along a `Road.key`, braking for the bends ahead."""
+    road, step = Road(*key), C.ROAD_CORNER_STEP_M
     lim = [corner_speed(road.curv_at(k * step)) for k in range(int(road.distance // step) + 2)]
     for k in range(len(lim) - 2, -1, -1):
         lim[k] = min(lim[k], math.sqrt(lim[k + 1] ** 2 + 2 * C.ROAD_BRAKE_MS2 * step))
@@ -22,9 +22,9 @@ def limits(route: str, laps: int) -> list[float]:
 
 
 @cache
-def ride_secs(route: str, laps: int, watts: float, kg: float) -> float:
-    """Seconds to ride the whole road at a steady `watts`, alone: the sim's forces in plain 1 s steps."""
-    road, lim, mass = Road(route, laps), limits(route, laps), total_mass(kg)
+def ride_secs(key: tuple, watts: float, kg: float) -> float:
+    """Seconds to ride a whole `Road.key` at a steady `watts`, alone: the sim's forces in 1 s steps."""
+    road, lim, mass = Road(*key), limits(key), total_mass(kg)
     d = v = t = 0.0
     while d < road.distance and t < C.HANDICAP_MAX_S:
         drive = min(watts * C.ROAD_DRIVETRAIN / max(v, 0.5), C.ROAD_MAX_DRIVE_N)
@@ -95,7 +95,7 @@ class Race(Rules):
 
 
 class Points(Race):
-    """A sprint at the end of every lap: points to the first four across, more on the last. Most wins."""
+    """A sprint at the finish line every lap: points to the first four across, more on the last. Most wins."""
 
     name = "points"
 
@@ -107,16 +107,16 @@ class Points(Race):
         self.warned = 0  # sprints the bell has gone for
 
     def line(self, sim: RoadSim, m: Mover) -> float:
-        return min(sim.road.distance, (self.laps_done(sim, m) + 1) * sim.road.lap.distance)
+        return sim.road.line(min(sim.road.laps, sim.road.lines_done(m.d) + 1))
 
     def after(self, sim: RoadSim, dt: float) -> list[dict]:
         fx = super().after(sim, dt)
-        lap, laps = sim.road.lap.distance, sim.road.laps
+        road, laps = sim.road, sim.road.laps
         cross = []
         for m in sim.movers.values():
-            done = self.laps_done(sim, m)
+            done = road.lines_done(m.d)
             cross += [
-                (self.crossed(sim, m, k * lap), k, m.id)
+                (self.crossed(sim, m, road.line(k)), k, m.id)
                 for k in range(self.seen.get(m.id, done) + 1, done + 1)
             ]
             self.seen[m.id] = done
@@ -128,7 +128,7 @@ class Points(Race):
                 self.pts[rid] = self.pts.get(rid, 0) + got
                 fx.append({"k": "points", "id": rid, "text": f"+{got}"})
         lead = max((m.d for m in sim.movers.values()), default=0.0)
-        if self.warned < laps and lead >= (self.warned + 1) * lap - C.POINTS_WARN_M:
+        if self.warned < laps and lead >= road.line(self.warned + 1) - C.POINTS_WARN_M:
             self.warned += 1
             text = "FINAL SPRINT · DOUBLE POINTS" if self.warned == laps else f"SPRINT {self.warned} · POINTS"
             fx.append({"k": "bell", "id": None, "text": text})
@@ -148,7 +148,8 @@ class Points(Race):
 
 
 class Crit(Race):
-    """Many laps of a short loop and a sprint prime on one lap around halfway. The finish decides the race."""
+    """Many laps of a short loop and a sprint prime at the finish line on one lap around halfway. The finish
+    decides the race."""
 
     name = "crit"
 
@@ -166,7 +167,7 @@ class Crit(Race):
             self.prime = sim.rng.randint(max(1, min(lo, hi)), hi)
 
     def line(self, sim: RoadSim, m: Mover) -> float:
-        prime = self.prime * sim.road.lap.distance
+        prime = sim.road.line(self.prime)
         return prime if self.prime_by is None and m.d < prime else sim.road.distance
 
     def on_lap(self, sim: RoadSim, done: int) -> list[dict]:
@@ -175,7 +176,7 @@ class Crit(Race):
 
     def after(self, sim: RoadSim, dt: float) -> list[dict]:
         fx = super().after(sim, dt)
-        line = self.prime * sim.road.lap.distance
+        line = sim.road.line(self.prime)
         over = [m for m in sim.movers.values() if m.d >= line - 1e-6]
         if self.prime_by is None and over:
             self.prime_by = min(over, key=lambda m: self.crossed(sim, m, line)).id
@@ -211,7 +212,7 @@ class Handicap(Race):
         if sim.el > 0:  # a late joiner rolls off the back of the group straight away
             return super().place(sim, m)
         watts = round(m.ftp * self.shares.get(m.id, self.share))
-        self.est[m.id] = ride_secs(sim.route, sim.road.laps, watts, round(m.kg))
+        self.est[m.id] = ride_secs(sim.road.key, watts, round(m.kg))
         slowest = max(self.est.values())
         for rid, t in self.est.items():
             sim.movers[rid].start_el = round(slowest - t, 1)

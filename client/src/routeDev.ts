@@ -1,5 +1,5 @@
 import { CFG } from './config'
-import { buildRoute, routeAt, type Route } from './core/route'
+import { buildRoute, finishAt, routeAt, type Route } from './core/route'
 import { ROUTE_INDEX, loadRoute } from './core/routeLibrary'
 import { addFixture } from './routeDevFixture'
 import { debugPanel } from './scene/debug'
@@ -15,7 +15,8 @@ import { rideSound } from './ui/rideSound'
 
 /**
  * Route world dev harness. Open /route-dev.html with optional params:
- *   route=<bundled id> (default mount-coot-tha; `nomap` is a made-up climb with no coordinates)
+ *   route=<bundled id> (default mount-coot-tha; `nomap` is a made-up climb with no coordinates)  rev=1 (the other way round)
+ *   finish=<name> (start `back` metres before a named finish, pack 2.5; the podium stands there)
  *   d=<metres along>  speed=<m/s, auto-rides>  cadence=rpm  offset=<metres right of the centreline>
  *   riders=N (extra riders strung out around you)  terrain=0 (ignore the pack's height grid)
  *   fixture=1 (made-up land cover, side streets, houses and landmarks, to try map features without real data)
@@ -55,13 +56,14 @@ async function start() {
   VIS.route.mood.pick = q.get('mood') ?? 'auto'
   VIS.route.feel.cam.calm = num('calm', 0)
   const id = q.get('route') ?? 'mount-coot-tha'
-  const route: Route = id === 'nomap' ? noMap() : await loadRoute(id)
+  const route: Route = id === 'nomap' ? noMap() : await loadRoute(id, q.get('rev') === '1')
   if (q.get('terrain') === '0') delete route.terrain
   if (q.get('fixture') === '1') addFixture(route)
   const names = (q.get('names') ?? 'Bec,Dazza,Mo,Kaz').split(',')
   const world = await openWorld(document.getElementById('stage')!, route, names)
   const old = world instanceof RouteWorld ? world : undefined
-  const st = { d: num('d', 0), speed: num('speed', 8) }
+  const end = finishAt(route, q.get('finish'))
+  const st = { d: q.has('finish') ? end - num('back', 14) : num('d', 0), speed: num('speed', 8) }
   const jump = (sort: string) => {
     if (!old) return
     const at = nextThing(old, sort, st.d + num('back', 14) + 1, q.get('kind') ?? undefined)
@@ -88,7 +90,7 @@ async function start() {
     const { startPodium } = await import('./scene/route/podium')
     startPodium(
       world,
-      route.distance,
+      end,
       riders.slice(0, 3),
       award,
       `CRIT · ${route.name}`,

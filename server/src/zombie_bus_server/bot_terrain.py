@@ -17,10 +17,10 @@ if TYPE_CHECKING:
 
 
 @cache
-def climbs(lap_id: str) -> tuple[list[float], list[float], list[float]]:
+def climbs(lap_id: str, rev: bool = False) -> tuple[list[float], list[float], list[float]]:
     """The lap's climbs as (starts, crests) in lap metres (long, steep stretches with short dips bridged), and
     the height at each point."""
-    lap = load_lap(lap_id)
+    lap = load_lap(lap_id, rev)
     lo, dip, gain, need = C.ROAD_BOT_HILL_MIN
     starts, crests, a, up, flat, h = [], [], None, 0.0, 0, [0.0]
     for i, g in enumerate(lap.grade + (0.0,) * (dip + 1)):
@@ -42,7 +42,7 @@ def climb_at(road: Road, d: float) -> tuple[float, float, float] | None:
     """The climb under `d` as (start, crest) in ride metres and its mean gradient (%) from `d` on, or None."""
     lap, space = road.lap.distance, road.lap.space
     base = min(d // lap, road.laps - 1) * lap
-    starts, crests, h = climbs(road.lap.id)
+    starts, crests, h = climbs(road.lap.id, road.lap.rev)
     x = d - base
     k = bisect_right(starts, x) - 1
     if k < 0 or x >= crests[k]:

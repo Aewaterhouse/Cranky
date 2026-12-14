@@ -2,7 +2,10 @@ import { packLoaded } from './offline'
 import { rideSeconds, totalMass } from './physics'
 import {
   buildRoute,
+  clockwise,
+  finishIn,
   haversine,
+  reversePts,
   type BakedRef,
   type RawPoint,
   type Route,
@@ -44,6 +47,8 @@ export interface RoutePack {
   smoothM?: number
   segments?: Route['segments']
   baked?: BakedRef
+  /** Pack 2.5: named finish lines at forward `d_m`, raced in `directions`. */
+  finishes?: { name: string; d_m: number; directions: ('forward' | 'reverse')[] }[]
 }
 
 export const ROUTE_INDEX: RouteSummary[] = Object.values(
@@ -68,14 +73,19 @@ export const PACK_CREDITS: Record<
     }),
   )[0] ?? {}
 
-/** Pack to Route: cumulative haversine distance, then the same resampling as an imported GPX. */
-export function packToRoute(pack: RoutePack): Route {
+/**
+ * Pack to Route: cumulative haversine distance, then the same resampling as an imported GPX. `rev` rides a baked
+ * pack the other way round; its segments are the forward ones, so it has none of its own yet.
+ */
+export function packToRoute(pack: RoutePack, rev = false): Route {
+  rev &&= !!pack.baked
+  const pts = rev ? reversePts(pack.pts) : pack.pts
   let d = 0
-  const raw: RawPoint[] = pack.pts.map(([lat, lon, ele, at], i) => {
-    if (i) d += haversine(pack.pts[i - 1][0], pack.pts[i - 1][1], lat, lon)
+  const raw: RawPoint[] = pts.map(([lat, lon, ele, at], i) => {
+    if (i) d += haversine(pts[i - 1][0], pts[i - 1][1], lat, lon)
     return { d: at ?? d, lat, lon, ele }
   })
-  return buildRoute(
+  const route = buildRoute(
     pack.id,
     pack.name,
     raw,
@@ -85,19 +95,31 @@ export function packToRoute(pack: RoutePack): Route {
       loop: pack.loop,
       terrain: pack.terrain,
       features: pack.features,
-      segments: pack.segments,
+      segments: rev ? [] : pack.segments,
       baked: pack.baked,
     },
     { space: pack.space, smoothM: pack.smoothM },
   )
+  const way = rev ? 'reverse' : 'forward'
+  const finishes = pack.finishes
+    ?.filter((f) => f.directions.includes(way))
+    .map((f) => ({ name: f.name, at: finishIn(f.d_m, route.distance, rev) }))
+  if (finishes?.length) route.finishes = finishes
+  if (rev) route.rev = true
+  if (rev) route.name += route.loop ? ` ${wayName(route)}` : ' reversed'
+  return route
 }
 
-export async function loadRoute(id: string): Promise<Route> {
+/** "clockwise" or "anticlockwise": which way a loop goes round as ridden. */
+export const wayName = (r: Route) => (clockwise(r) ? 'clockwise' : 'anticlockwise')
+
+/** A bundled route; `rev` the other way round (baked packs only). */
+export async function loadRoute(id: string, rev = false): Promise<Route> {
   const load = packs[`../../../content/routes/${id}.json`]
   if (!load) throw new Error(`No bundled route called ${id}`)
   const pack = await load()
   packLoaded(id)
-  return packToRoute(pack)
+  return packToRoute(pack, rev)
 }
 
 /** Rough ride time without the full pack: flat riding for the distance plus the climb's work at `power`. */

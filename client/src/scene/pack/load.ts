@@ -37,6 +37,18 @@ export function validate(kind: keyof typeof check, data: unknown) {
   if (!check[kind](data)) throw new Error(`${kind}: ${ajv.errorsText(check[kind].errors)}`)
 }
 
+/** The pack as a rider going the other way sees it (`rev`): profile and anchors counted from the far end. */
+export function facing(pack: Pack, rev: boolean): Pack {
+  if (!rev) return pack
+  const L = pack.profile.length
+  const anchors = pack.anchors.map((a) => ({
+    ...a,
+    d: L - a.d,
+    side: a.side === 'left' ? ('right' as const) : ('left' as const),
+  }))
+  return { ...pack, profile: pack.profile.flipped(), anchors }
+}
+
 /** Loads the small pack files, checked against the schema. Tiles stream separately through TileStreamer. */
 export async function loadPack(base: string): Promise<Pack> {
   if (!base.endsWith('/')) base += '/'

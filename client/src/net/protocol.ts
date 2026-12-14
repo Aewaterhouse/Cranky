@@ -27,6 +27,9 @@ export type ClientMsg =
       together?: boolean
       draft?: DraftLevel
       game?: RoadGame
+      /** A baked route the other way round, and a named finish (pack 2.5; null: the start line). */
+      rev?: boolean
+      finish?: string | null
     }
   | {
       t: 'data'
@@ -227,7 +230,10 @@ export interface RoadLobby {
   state: 'lobby' | 'running' | 'done'
   route: string
   laps: number
-  /** Metres, all laps. */
+  /** Which way round (a baked route in reverse) and the named finish, on the last lap (null: the start line). */
+  rev?: boolean
+  finish?: string | null
+  /** Metres, all laps, to the finish. */
   distance: number
   style: RoadStyle
   together: boolean

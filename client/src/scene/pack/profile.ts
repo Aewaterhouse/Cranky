@@ -150,6 +150,15 @@ export class Profile {
     }
   }
 
+  // The same road from the other end: its forward is this one's reverse (the world of a reversed ride).
+  flipped(): Profile {
+    const f = Object.create(this) as Profile
+    const other = (dir: Direction): Direction => (dir === 'forward' ? 'reverse' : 'forward')
+    f.sample = (dist, dir) => this.sample(dist, other(dir))
+    f.rideSample = (dist, dir) => this.rideSample(dist, other(dir))
+    return f
+  }
+
   // Centreline points for overlays, every `step` rows.
   points(step = 1): number[] {
     const out: number[] = []

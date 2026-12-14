@@ -91,7 +91,8 @@ export function rideExtras(
       rec.route = {
         id: base.id,
         name: base.name,
-        laps: route.lapOf ? Math.round(route.distance / base.distance) : undefined,
+        laps: route.lapOf ? route.laps : undefined,
+        ...(route.rev ? { rev: true } : {}),
         done: dist >= route.distance,
       }
     },

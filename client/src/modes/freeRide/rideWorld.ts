@@ -1,7 +1,7 @@
 import { CFG } from '../../config'
 import { riders } from '../../core/api'
 import { flyStretch } from '../../core/flyover'
-import type { Route } from '../../core/route'
+import { lapEnd, type Route } from '../../core/route'
 import { lessMotion, settings } from '../../core/settings'
 import { VIEW_NAMES } from '../../scene/camVis'
 import { VIS } from '../../scene/params'
@@ -158,7 +158,7 @@ export function rideWorld(
       const { startPodium } = await import('../../scene/route/podium')
       await new Promise<void>((done) => {
         const skip = () => shot.skip()
-        const shot = startPodium(w, base.distance, p.top, p.award, p.title, p.rest, () => {
+        const shot = startPodium(w, lapEnd(route), p.top, p.award, p.title, p.rest, () => {
           removeEventListener('keydown', skip)
           view.root.removeEventListener('pointerdown', skip)
           done()

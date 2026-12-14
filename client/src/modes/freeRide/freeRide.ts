@@ -112,7 +112,7 @@ export function runFreeRide(
   }
   const kg = profile.weightKg || F.defaultKg
   const lapM = route.lapOf?.distance
-  const lapTimer = lapM ? new LapTimer(lapM, Math.round(route.distance / lapM)) : undefined
+  const lapTimer = lapM ? new LapTimer(lapM, route.laps ?? 1) : undefined
   const extras = rideExtras(route, { id: profile.id, kg, ftp: profile.ftp }, ride.rec, view, {
     me,
     group: !!link,

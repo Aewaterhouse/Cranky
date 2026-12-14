@@ -143,9 +143,11 @@ class RoadSim:
         game: str = "ride",
         drafting: str = C.DRAFT_DEFAULT,
         seed: int | str | None = None,
+        rev: bool = False,
+        finish: str | None = None,
     ) -> None:
         self.route, self.game, self.drafting = route, game, drafting
-        self.road = Road(route, laps)
+        self.road = Road(route, laps, rev, finish)
         self.rng = random.Random(seed)
         self.rules = RULES[game]()
         self.together = together and not self.rules.race
@@ -233,6 +235,8 @@ class RoadSim:
         return {
             "route": self.route,
             "laps": self.road.laps,
+            "rev": self.road.lap.rev,
+            "finish": self.road.finish,
             "together": self.together,
             "game": self.game,
             "drafting": self.drafting,
@@ -246,6 +250,7 @@ class RoadSim:
     def from_dict(cls, d: dict) -> RoadSim:
         game = d["game"] if d["game"] in RULES else "ride"  # saved mid-way through a game that has gone
         sim = cls(d["route"], d["laps"], d["together"], game, d.get("drafting", C.DRAFT_DEFAULT))
+        sim.road = Road(d["route"], d["laps"], d.get("rev", False), d.get("finish"))
         sim.el, sim.first_fin = d["el"], d["first_fin"]
         sim.movers = {m["id"]: Mover(**m) for m in d["movers"]}
         if game == d["game"]:

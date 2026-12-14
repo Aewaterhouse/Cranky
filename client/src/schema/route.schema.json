@@ -88,7 +88,16 @@
       "properties": {
         "file": { "const": "paths.bin" },
         "columns": {
-          "const": ["fwd_x", "fwd_y", "fwd_z", "fwd_heading", "rev_x", "rev_y", "rev_z", "rev_heading"]
+          "const": [
+            "fwd_x",
+            "fwd_y",
+            "fwd_z",
+            "fwd_heading",
+            "rev_x",
+            "rev_y",
+            "rev_z",
+            "rev_heading"
+          ]
         }
       }
     },

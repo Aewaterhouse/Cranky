@@ -115,16 +115,17 @@ export function roadSpectate(code: string, leaveTo: () => void) {
 
   /** Builds the road world for the lobby's route (again if the host changes it). */
   const build = async (l: RoadLobby) => {
-    if (worldFor === l.route) return
-    worldFor = l.route
+    const key = `${l.route}${l.rev ? ':rev' : ''}`
+    if (worldFor === key) return
+    worldFor = key
     try {
       const [lap, m] = await Promise.all([
-        loadRoute(l.route),
+        loadRoute(l.route, l.rev),
         import('../../scene/route/roadScene'),
       ])
-      if (worldFor !== l.route) return
+      if (worldFor !== key) return
       const made = await m.openWorld(stage, lap)
-      if (worldFor !== l.route) return made.dispose()
+      if (worldFor !== key) return made.dispose()
       world?.dispose()
       world = made
       lapDist = lap.distance

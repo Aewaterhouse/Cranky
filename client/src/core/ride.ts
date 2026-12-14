@@ -48,7 +48,7 @@ export class RideRecorder {
   ascent?: number
   /** Free ride only: metres along the route at each recorded second, the route ridden and the segment results. */
   dist: number[] = []
-  route?: { id: string; name: string; laps?: number; done: boolean }
+  route?: { id: string; name: string; laps?: number; rev?: boolean; done: boolean }
   segments?: SegResult[]
   startedAt = new Date().toISOString()
   /** The simulated trainer was used at some point: a test ride that counts for nothing. */

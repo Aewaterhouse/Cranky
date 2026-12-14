@@ -10,7 +10,7 @@ import {
   stepSpeed,
   totalMass,
 } from '../src/core/physics'
-import { routeAt, withLaps } from '../src/core/route'
+import { finishAt, routeAt, withLaps } from '../src/core/route'
 import { ROUTE_INDEX, loadRoute } from '../src/core/routeLibrary'
 import { RoadFeel } from '../src/modes/freeRide/feel'
 import { newPose, RoadPath } from '../src/scene/route/roadPath'
@@ -22,6 +22,12 @@ import { newPose, RoadPath } from '../src/scene/route/roadPath'
  */
 const FILE = resolve(__dirname, '../../content/tests/road-vectors.json')
 const LAPPED: Record<string, number> = { 'nundah-crit': 3 }
+/** Rides the other way round and to a named finish (pack 2.5), on top of every route forward. */
+const WAYS = [
+  { id: 'lakeside', laps: 2, rev: true, finish: 'Hill top' },
+  { id: 'lakeside', laps: 1, rev: false, finish: 'Hill top' },
+  { id: 'nundah-crit', laps: 1, rev: true, finish: undefined },
+]
 const SAMPLES = 40
 
 const grid = <T>(...lists: number[][]) =>
@@ -29,10 +35,13 @@ const grid = <T>(...lists: number[][]) =>
 
 async function build() {
   const routes = []
-  for (const { id } of ROUTE_INDEX) {
-    const lap = await loadRoute(id)
-    const laps = LAPPED[id] ?? 1
-    const route = withLaps(lap, laps)
+  const rides = [
+    ...ROUTE_INDEX.map(({ id }) => ({ id, laps: LAPPED[id] ?? 1, rev: false, finish: undefined })),
+    ...WAYS,
+  ]
+  for (const { id, laps, rev, finish } of rides) {
+    const lap = await loadRoute(id, rev)
+    const route = withLaps(lap, laps, finishAt(lap, finish))
     const path = new RoadPath(lap)
     const feel = new RoadFeel(route)
     const pose = newPose()
@@ -45,7 +54,8 @@ async function build() {
         limit: feel.limit(d, 16),
       }
     })
-    routes.push({ id, laps, distance: route.distance, space: lap.points[1].d, at })
+    const way = rev || finish ? { rev, finish } : {}
+    routes.push({ id, laps, ...way, distance: route.distance, space: lap.points[1].d, at })
   }
   const bends = [
     [0, 0, 0, 0, 0, 0, 0, 0.05, 0.05, 0],
