@@ -17,7 +17,7 @@ import struct
 import sys
 from pathlib import Path
 
-from build_routes import OUT, ROOT, SPACING_M, stats
+from build_routes import HERE, OUT, ROOT, SPACING_M, stats
 from mga import lat_lon_to_mga, mga_to_lat_lon, origin_of, zone_of
 
 ROUTES_REPO = ROOT.parent / "cranky-routes"
@@ -258,6 +258,10 @@ def main(argv: list[str]) -> int:
     }
     if meta["loop"]:
         entry["loop"] = True
+    # Race courses are the app's choice, kept in routes.json, so a re-import keeps the flag.
+    specs = json.loads((HERE / "routes.json").read_text())
+    if any(s["id"] == app_id and s.get("race") for s in specs):
+        entry["race"] = True
     entry |= {"real": True, "baked": True, **stats(ele10, SMOOTH_M)}
     entry["km"] = round(length / 1000, 1)
     index = [entry if e["id"] == app_id else e for e in index]

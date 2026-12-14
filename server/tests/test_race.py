@@ -318,3 +318,21 @@ def test_a_removed_road_game_falls_back_to_the_plain_ride():
     back = RoadRoom.from_dict(saved)
     assert back.game == "ride" and back.sim.game == "ride" and not hasattr(back.sim.rules, "called")
     assert back.sim.rules.state(back.sim) is None
+
+
+def test_a_race_runs_only_on_a_race_course():
+    async def go():
+        room, ws = RoadRoom("RACE"), FakeWS()
+        room.riders["h"] = Rider("h", "H", 250, "hard", connected=True)
+        room.host = "h"
+        await room.handle("h", ws, {"t": "road", "route": "mount-coot-tha-back", "laps": 2, "game": "ride"})
+        assert room.route == "mount-coot-tha-back"  # a group ride goes anywhere
+        await room.handle("h", ws, {"t": "road", "route": "mount-coot-tha-back", "laps": 2, "game": "crit"})
+        assert room.route == "nundah-crit" and room.game == "crit"  # a race moves to the first race course
+        await room.handle("h", ws, {"t": "road", "route": "darren-smith", "laps": 1, "game": "race"})
+        assert room.route == "darren-smith"
+        return room
+
+    saved = asyncio.run(go()).to_dict()
+    saved["route"] = "full-gas-friday"  # a race lobby saved before race courses
+    assert RoadRoom.from_dict(saved).route == "nundah-crit"

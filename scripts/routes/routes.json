@@ -430,6 +430,7 @@
    52.69
   ],
   "loop": true,
+  "race": true,
   "published": {
    "km": null,
    "gainM": null,
@@ -448,6 +449,7 @@
    31.67
   ],
   "loop": true,
+  "race": true,
   "published": {
    "km": null,
    "gainM": null,
@@ -466,6 +468,7 @@
    21.56
   ],
   "loop": true,
+  "race": true,
   "startAt": [
    -27.40861,
    153.07005
@@ -489,6 +492,7 @@
    1.667
   ],
   "loop": true,
+  "race": true,
   "published": {
    "km": null,
    "gainM": null,

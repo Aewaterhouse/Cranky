@@ -211,6 +211,17 @@ class Lap:
 
 
 @cache
+def race_routes() -> frozenset[str]:
+    """The race courses (`race` in the route index): the only routes a race runs on."""
+    return frozenset(e["id"] for e in json.loads((ROUTES / "index.json").read_text()) if e.get("race"))
+
+
+def race_route(route_id: str, game_is_race: bool) -> str:
+    """The route a game may use: a race off a race course moves to the default race course."""
+    return C.ROAD_DEFAULT_ROUTE if game_is_race and route_id not in race_routes() else route_id
+
+
+@cache
 def load_lap(route_id: str) -> Lap:
     """Loads and resamples content/routes/<id>.json. Raises KeyError for an unknown route."""
     path = ROUTES / f"{route_id}.json"

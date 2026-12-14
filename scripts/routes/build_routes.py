@@ -255,7 +255,7 @@ def build(spec: dict) -> tuple[dict, dict, list[str]]:
         problems.append(f"length {s['km']} km vs published {pub['km']} km")
     if pub["gainM"] and abs(s["gainM"] - pub["gainM"]) > GAIN_TOL * pub["gainM"]:
         problems.append(f"climb {s['gainM']} m vs published {pub['gainM']} m")
-    head = {k: spec[k] for k in ("id", "name", "region", "blurb", "loop") if k in spec}
+    head = {k: spec[k] for k in ("id", "name", "region", "blurb", "loop", "race") if k in spec}
     pts = [
         [round(la, 5), round(lo, 5), round(e, 1)]
         for (la, lo), e in zip(fine, ele, strict=False)

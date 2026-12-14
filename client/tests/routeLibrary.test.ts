@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ROUTE_INDEX, estimateSeconds, packToRoute } from '../src/core/routeLibrary'
+import { CFG } from '../src/config'
+import { RACE_ROUTES, ROUTE_INDEX, estimateSeconds, packToRoute } from '../src/core/routeLibrary'
 import { FIXTURE_PACK } from './fixtures/routePack'
 
 describe('routeLibrary', () => {
@@ -35,5 +36,10 @@ describe('real rides', () => {
       'mount-coot-tha-back',
       'nundah-crit',
     ])
+  })
+  it('races only on the race courses, the Race card included', () => {
+    const ids = RACE_ROUTES.map((r) => r.id).sort()
+    expect(ids).toEqual(['darren-smith', 'howick-street-crit', 'metros-road-race', 'nundah-crit'])
+    expect(ids).toContain(CFG.road.race.route)
   })
 })

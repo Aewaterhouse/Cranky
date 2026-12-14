@@ -14,7 +14,7 @@ from . import config as C
 from .modes.road import RULES, RoadSim
 from .protocol import Bots, ClientMsg, Data, End, Join, RoadSetup, Share, Start, Watch
 from .ride_stats import profile_kg
-from .road_route import load_lap
+from .road_route import load_lap, race_route
 from .session import Rider, Room
 
 if TYPE_CHECKING:
@@ -120,6 +120,8 @@ class RoadRoom(Room):
         room.style, room.together = d["style"], d["together"]
         room.drafting, room.game = d.get("draft", C.DRAFT_DEFAULT), d.get("game", "ride")
         room.game = room.game if room.game in RULES else "ride"  # a saved room of a game that has gone
+        if room.state != "running":  # a saved race lobby from before race courses
+            room.route = race_route(room.route, RULES[room.game].race)
         room.plan = {"name": load_lap(room.route).name}
         room.share, room.shares = d.get("share", C.HANDICAP_FTP_X), d.get("shares", {})
         room.grade, room.agg, room.races = (
@@ -186,15 +188,16 @@ class RoadRoom(Room):
         elif rid != self.host:
             await self.send(r, {"t": "error", "msg": "Only the host can do that."})
         elif isinstance(msg, RoadSetup) and self.state != "running":
+            game = msg.game if msg.game in RULES else self.game
+            route = race_route(msg.route, RULES[game].race)
             try:
-                lap = load_lap(msg.route)
+                lap = load_lap(route)
             except KeyError:
                 return await self.send(r, {"t": "error", "msg": f"Unknown route {msg.route}"})
-            self.route, self.laps = msg.route, max(1, min(lap.laps_max(), msg.laps))
+            self.route, self.laps, self.game = route, max(1, min(lap.laps_max(), msg.laps)), game
             self.style, self.state, self.plan = msg.style, "lobby", {"name": lap.name}
             self.together = msg.style == "social" if msg.together is None else msg.together
             self.drafting = msg.draft or self.drafting
-            self.game = msg.game if msg.game in RULES else self.game
             self.together = self.together and not RULES[self.game].race
             await self.lobby()
         elif isinstance(msg, Share) and self.state != "running":

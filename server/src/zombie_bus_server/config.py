@@ -366,7 +366,7 @@ ROAD_UTURN_SHIFT_M = 3.5
 ROAD_UTURN_BULB_M = 12
 ROAD_LAPS_MAX = 99
 ROAD_LAPS_MAX_M = 300_000
-ROAD_DEFAULT_ROUTE = "nundah-crit"
+ROAD_DEFAULT_ROUTE = "nundah-crit"  # a race course: where a race on any other route moves
 ROAD_DEFAULT_LAPS = 3
 # Drafting: each moving rider ahead within DRAFT_REACH_M counts fully inside DRAFT_FULL_M and fades
 # exponentially (e-fold every DRAFT_DECAY_M) beyond. The count picks the CdA saving from the host's level,

@@ -2,7 +2,7 @@ import '../road.css'
 import { CFG } from '../config'
 import type { Profile } from '../core/curve'
 import type { DraftLevel } from '../core/physics'
-import { ROUTE_INDEX } from '../core/routeLibrary'
+import { RACE_ROUTES, ROUTE_INDEX } from '../core/routeLibrary'
 import type { BotAgg, BotGrade, RoadGame, RoadLobby, RoadStyle } from '../net/protocol'
 import { avatar, h, seg } from './dom'
 import { roadBots } from './roadBots'
@@ -68,13 +68,17 @@ export function roadLobbyView(c: RoadLobbyCtx) {
   }
   const riders = h('div', { class: 'road-riders' })
   const code = h('div', { class: 'code-letters' })
-  const routeSel = h(
-    'select',
-    { onchange: () => send({ route: routeSel.value, laps: 1 }) },
-    ...ROUTE_INDEX.map((r) =>
-      h('option', { value: r.id }, `${r.name} · ${r.km.toFixed(1)} km · ${r.gainM} m up`),
-    ),
-  )
+  const routeSel = h('select', { onchange: () => send({ route: routeSel.value, laps: 1 }) })
+  // A race lists only race courses; a ride lists every route.
+  const listRoutes = (race: boolean) => {
+    if (routeSel.dataset.race === String(race)) return
+    routeSel.dataset.race = String(race)
+    routeSel.replaceChildren(
+      ...(race ? RACE_ROUTES : ROUTE_INDEX).map((r) =>
+        h('option', { value: r.id }, `${r.name} · ${r.km.toFixed(1)} km · ${r.gainM} m up`),
+      ),
+    )
+  }
   const routeText = h('b', {})
   const lapN = h('b', {})
   const step = (by: number, label: string) =>
@@ -99,16 +103,16 @@ export function roadLobbyView(c: RoadLobbyCtx) {
   const gameSeg = seg<RoadGame>(
     GAMES.map(([id, name]): [RoadGame, string] => [id, name]),
     'ride',
-    // A crit or points race wants laps: a loop gets at least `critLaps`.
-    (game) =>
-      send(
-        (game === 'crit' || game === 'points') &&
-          l &&
-          l.laps < CFG.road.critLaps &&
-          ROUTE_INDEX.find((r) => r.id === l?.route)?.loop
-          ? { game, laps: CFG.road.critLaps }
-          : { game },
-      ),
+    // A race moves off a route that is not a race course, to the Race card's. A crit or points race wants laps: a loop gets at least `critLaps`.
+    (game) => {
+      if (!l) return
+      const moved = game !== 'ride' && !RACE_ROUTES.some((r) => r.id === l?.route)
+      const route = moved ? CFG.road.race.route : l.route
+      const laps = moved ? 1 : l.laps
+      const loop = ROUTE_INDEX.find((r) => r.id === route)?.loop
+      const crit = (game === 'crit' || game === 'points') && loop && laps < CFG.road.critLaps
+      send({ game, route, laps: crit ? CFG.road.critLaps : laps })
+    },
     'diff',
   )
   const gameNote = h('span', { class: 'dim' })
@@ -181,6 +185,7 @@ export function roadLobbyView(c: RoadLobbyCtx) {
       code.dataset.code = m.code
       code.replaceChildren(...[...m.code].map((ch) => h('span', {}, ch)))
     }
+    listRoutes((m.game ?? 'ride') !== 'ride')
     routeSel.value = m.route
     routeText.textContent = card?.name ?? m.route
     lapN.textContent = `${m.laps} ${m.laps === 1 ? 'lap' : 'laps'}`
