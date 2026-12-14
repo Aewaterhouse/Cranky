@@ -58,18 +58,18 @@ def fun(s: dict[str, Any]) -> str:
 
 
 def describe(
-    s: dict[str, Any], rider: str, link: str = "", ctx: dict[str, Any] | None = None
+    s: dict[str, Any], rider: str, link: str = "", ctx: dict[str, Any] | None = None, cat: bool = False
 ) -> tuple[str, str]:
     """(title, description) for one of `rider`'s saved rides.
 
     `link` is the postcard page, when it has one. `ctx` is what the server knows besides the ride: `prev`, the
     rider's best power at each duration before this ride, and `places`, (place, riders) in the crew for each
-    segment ridden.
+    segment ridden. `cat` puts a race's category in (intervals.icu; Strava posts leave it out).
     """
     ctx = ctx or {}
     secs = (s.get("record") or {}).get("secs") or 0
     award = ""
-    if played := game(s, rider):
+    if played := game(s, rider, cat):
         title, lead, award = played
     elif s.get("route"):
         title = f"{s['route'].get('name', 'Free ride')} · Cranky {'group' if s.get('crew') else 'free'} ride"

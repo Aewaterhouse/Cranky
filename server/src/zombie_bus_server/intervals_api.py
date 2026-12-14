@@ -81,7 +81,7 @@ def router(icu: Intervals, user: Any) -> APIRouter:
         ride = postable(
             icu.store.ride(u["id"], n), icu.status(u["id"])["connected"], body.auto, "intervals.icu"
         )
-        name, about = describe(ride, u["id"], "", ride_context(icu.store, u["id"], ride))
+        name, about = describe(ride, u["id"], "", ride_context(icu.store, u["id"], ride), cat=True)
         return icu.queue(u["id"], n, name, about, unpack(body.fit, ".fit"))
 
     return api

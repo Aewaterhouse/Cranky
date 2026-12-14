@@ -35,8 +35,11 @@ def power(s: dict[str, Any]) -> str:
     return f"NP {s.get('np', 0)} W · avg {s.get('avgPower', 0)} W"
 
 
-def race(s: dict[str, Any]) -> tuple[str, list[str], str] | None:
-    """'Nundah Crit · 3rd' and '3rd of 14 · 6 laps · 32.1 km · 41:20' from a road race's saved result."""
+def race(s: dict[str, Any], cat: bool = False) -> tuple[str, list[str], str] | None:
+    """'Nundah Crit · 3rd' and '3rd of 14 · 6 laps · 32.1 km · 41:20' from a road race's saved result.
+
+    `cat` adds the bots' grade ('3rd of 14 · C cat · ...'): for intervals.icu, not Strava.
+    """
     r = s.get("race")
     if not isinstance(r, dict):
         return None
@@ -46,13 +49,16 @@ def race(s: dict[str, Any]) -> tuple[str, list[str], str] | None:
     title += f" · {nth(place)}" if place else ""
     result = f"{nth(place)} of {r.get('of', '?')}" if place else "Did not finish"
     secs = (s.get("record") or {}).get("secs") or 0
-    lead = " · ".join([result, *([f"{laps} laps"] if laps > 1 else []), km(s.get("distance")), clock(secs)])
+    grade = [f"{r['grade']} cat"] if cat and r.get("grade") else []
+    lead = " · ".join(
+        [result, *grade, *([f"{laps} laps"] if laps > 1 else []), km(s.get("distance")), clock(secs)]
+    )
     return title, [lead, power(s)], ""
 
 
-def game(s: dict[str, Any], rider: str) -> tuple[str, list[str], str] | None:
+def game(s: dict[str, Any], rider: str, cat: bool = False) -> tuple[str, list[str], str] | None:
     """(title, lead lines, my award or '') for a race or a crew game ride, or None for any other ride."""
-    if got := race(s):
+    if got := race(s, cat):
         return got
     g = s.get("group") or {}
     if not g:

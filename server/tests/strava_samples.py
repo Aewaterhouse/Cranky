@@ -86,5 +86,5 @@ RACE = {
     "crew": True,
     "route": {"id": "nundah-crit", "name": "Nundah Crit", "laps": 6, "done": True},
     "segments": [],
-    "race": {"name": "Nundah Crit", "game": "crit", "laps": 6, "place": 3, "of": 14},
+    "race": {"name": "Nundah Crit", "game": "crit", "laps": 6, "place": 3, "of": 14, "grade": "C"},
 }

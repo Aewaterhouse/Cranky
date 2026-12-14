@@ -313,6 +313,7 @@ class RoadRoom(Room):
             "secs": round(max(0.0, sim.el)),
             "style": self.style,
             "together": self.together,
+            "grade": road_bots.grade(self) if any(r.bot for r in self.riders.values()) else None,
             "riders": rows,
         }
         self.races += 1

@@ -286,6 +286,8 @@ export interface RoadSummary {
   together: boolean
   /** A `RoadGame`, or chaingang (a game that has gone) on an old summary. */
   game?: string
+  /** The bots' grade ('C' for C cat), null without bots. */
+  grade?: string | null
   /** Races: the first three across the line, in order, and the points or prime winner. */
   podium?: string[]
   award?: { kind: 'points' | 'prime'; id: string } | null

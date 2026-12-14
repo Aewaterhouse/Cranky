@@ -73,7 +73,14 @@ describe('road results for a game that has gone', () => {
 describe('my race result for the Strava post', () => {
   it('has the place and the field, and no place for a rider who did not finish or joined late', () => {
     const g = old('crit', {})
-    expect(raceResult(g, 'kev')).toEqual({ name: 'Nundah', game: 'crit', laps: 2, place: 2, of: 3 })
+    expect(raceResult(g, 'kev')).toEqual({
+      name: 'Nundah',
+      game: 'crit',
+      laps: 2,
+      place: 2,
+      of: 3,
+      grade: null,
+    })
     expect(raceResult(g, 'bob').place).toBeNull()
     g.riders[0].late = true
     expect(raceResult(g, 'me').place).toBeNull()

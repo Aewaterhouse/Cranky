@@ -36,6 +36,8 @@ def test_race_post_leads_with_the_result():
     one = {**RACE, "race": {**RACE["race"], "game": "points", "laps": 1, "place": 1}}
     assert describe(one, "luke")[0] == "Nundah Crit points race · 1st"
     assert describe(one, "luke")[1].startswith("1st of 14 · 12.3 km")
+    # The category goes to intervals.icu only, not Strava.
+    assert describe(RACE, "luke", cat=True)[1].startswith("3rd of 14 · C cat · 6 laps")
 
 
 def test_bus_ride_post():

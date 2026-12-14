@@ -86,7 +86,14 @@ function award(g: RoadSummary, myId: string) {
 export function raceResult(g: RoadSummary, myId: string) {
   const mine = g.riders.find((r) => r.id === myId)
   const place = mine?.time != null && !mine.late ? mine.place : null
-  return { name: g.name, game: g.game ?? 'race', laps: g.laps, place, of: g.riders.length }
+  return {
+    name: g.name,
+    game: g.game ?? 'race',
+    laps: g.laps,
+    place,
+    of: g.riders.length,
+    grade: g.grade ?? null,
+  }
 }
 
 /** Group-ride extras for the results screen. */
@@ -103,7 +110,7 @@ export function roadSection(g: RoadSummary, myId: string) {
       h(
         'p',
         { class: 'dim' },
-        `${g.name}${lapsText(g.laps)} · ${km(g.distance)} · ${g.game && g.game !== 'ride' ? (GAME_NAME[g.game] ?? g.game) : g.style === 'race' ? 'race' : 'social ride'}${g.together ? ' · kept together' : ''}`,
+        `${g.grade ? `${g.grade} cat · ` : ''}${g.name}${lapsText(g.laps)} · ${km(g.distance)} · ${g.game && g.game !== 'ride' ? (GAME_NAME[g.game] ?? g.game) : g.style === 'race' ? 'race' : 'social ride'}${g.together ? ' · kept together' : ''}`,
       ),
       podium(g, myId),
       award(g, myId),
