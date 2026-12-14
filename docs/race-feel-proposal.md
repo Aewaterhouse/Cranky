@@ -108,3 +108,4 @@ Spending depends on the moment: the top of a climb, out of a corner, into wind, 
 - **Hard opening:** 3–8 minutes at Nundah, as the owner feels it. That may be how it feels rather than what the power shows, so check it against power files.
 - **Race character:** both random and choosable in the lobby. The default is random.
 - **Wind:** set per race in the lobby, defaulting to random. This can come in a later stage.
+- **Race courses only:** racing and bot tuning cover only race-designated courses: Nundah and Howick Street Crit (circuits), and Darren Smith and Metros (hilly road races). More race courses will come. Coot-tha, Full Gas Friday and the other routes are for riding, not racing. Hill races may come later, if they're worth it.
