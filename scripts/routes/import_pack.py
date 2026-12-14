@@ -231,6 +231,7 @@ def main(argv: list[str]) -> int:
         "smoothM": SMOOTH_M,
         "pts": pts,
         "segments": segments,
+        **({"finishes": meta["finishes"]} if meta.get("finishes") else {}),
         "baked": {
             "course": course,
             "version": version,
@@ -260,6 +261,9 @@ def main(argv: list[str]) -> int:
         entry["loop"] = True
     entry |= {"real": True, "baked": True, **stats(ele10, SMOOTH_M)}
     entry["km"] = round(length / 1000, 1)
+    # Flags set by hand (a race course) survive a re-import.
+    old = next((e for e in index if e["id"] == app_id), {})
+    entry |= {k: old[k] for k in ("race",) if k in old}
     index = [entry if e["id"] == app_id else e for e in index]
     if app_id not in [e["id"] for e in index]:
         index.insert(0, entry)

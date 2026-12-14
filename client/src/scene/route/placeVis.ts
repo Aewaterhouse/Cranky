@@ -279,6 +279,7 @@ export const PLACE = {
       'metros-road-race': 'Peak Crossing',
       'nundah-crit': 'Nundah',
       'howick-street-crit': 'Launceston',
+      lakeside: 'Kurwongbah',
     } as Record<string, string>,
     /** The small print under the town's name, one picked per route. */
     townLines: [

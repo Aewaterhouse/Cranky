@@ -1,0 +1,121 @@
+{
+ "attribution": [
+  {
+   "licence": "ODbL 1.0",
+   "source": "OpenStreetMap contributors",
+   "url": "https://download.geofabrik.de/australia-oceania/australia-261116.osm.pbf"
+  },
+  {
+   "licence": "CC BY-SA 4.0",
+   "notice": "In consideration of the State of Queensland permitting use of this data you acknowledge and agree that the State gives no warranty in relation to the data (including accuracy, reliability, completeness, currency or suitability) and accepts no liability (including without limitation, liability in negligence) for any loss, damage or costs (including consequential damage) relating to any use of the data.",
+   "source": "Includes material © State of Queensland (Department of Natural Resources and Mines, Manufacturing, and Regional and Rural Development); © Commonwealth of Australia (Geoscience Australia, The Australian Hydrographic Office); © www.deepreef.org 2025",
+   "url": "https://spatial-img.information.qld.gov.au/arcgis/rest/services/Elevation/QldDem/ImageServer"
+  },
+  {
+   "licence": "CC BY 4.0",
+   "source": "Meta and World Resources Institute, High Resolution Canopy Height Maps",
+   "url": "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm"
+  },
+  {
+   "licence": "ODbL 1.0",
+   "source": "Microsoft Global ML Building Footprints",
+   "url": "https://github.com/microsoft/GlobalMLBuildingFootprints"
+  }
+ ],
+ "build": {
+  "commit": "aad010e",
+  "date": "2026-12-14",
+  "inputs": {
+   "meta-chm-lakeside-1m": "82489f4c00dbc5a8231f6ae59744d4709230a951fe16e0ba25d42cd5237cebc4",
+   "meta-chm-lakeside-5m": "9d5162defb01bf6050e1a9403c1094639cba1b18bbf7f6eb52bbba33188e0c3e",
+   "ms-buildings": "30c022b0cd1827666de4dcc38edbef7b0b5dfa538357c1560894a93dfc58b6c1",
+   "osm-australia": "1d2edfb2fb53ee3887049150d7e43110721329d960304fa6d50d13b6787b8ce7",
+   "qlddem-lakeside-far-5m": "9a3d3f7c9e138454fa058b3e2601160294d488a195c3d88923a9d00e4267375d",
+   "qlddem-lakeside-mid-1m": "6b8051dcace12f26280bbdc2f08cb2b0cb9e45861f6a4cadfb75a04f6c05832b"
+  }
+ },
+ "climbs_published": [],
+ "crs": "EPSG:7856",
+ "description": "HWCC club crits: 2.3 km a lap, flat along the lake and a short, steep rise to the crest at the east end.",
+ "finishes": [
+  {
+   "d_m": 0.0,
+   "directions": [
+    "forward",
+    "reverse"
+   ],
+   "name": "Flat sprint"
+  },
+  {
+   "d_m": 654.2,
+   "directions": [
+    "forward",
+    "reverse"
+   ],
+   "name": "Hill top"
+  }
+ ],
+ "id": "lakeside",
+ "length_m": 2328.491,
+ "loop": true,
+ "name": "Lakeside",
+ "origin": [
+  496500.0,
+  6988300.0,
+  20.0
+ ],
+ "origin_mga56": [
+  496500.0,
+  6988300.0,
+  20.0
+ ],
+ "paths": {
+  "columns": [
+   "fwd_x",
+   "fwd_y",
+   "fwd_z",
+   "fwd_heading",
+   "rev_x",
+   "rev_y",
+   "rev_z",
+   "rev_heading"
+  ],
+  "file": "paths.bin"
+ },
+ "profile": {
+  "columns": [
+   "d",
+   "x",
+   "y",
+   "z",
+   "grade",
+   "heading",
+   "bank",
+   "width_left",
+   "width_right",
+   "flags"
+  ],
+  "count": 1166,
+  "file": "profile.bin",
+  "spacing_m": 2.0
+ },
+ "ride": {
+  "columns": [
+   "offset_fwd",
+   "offset_rev"
+  ],
+  "file": "ride.bin"
+ },
+ "schema_version": "2.5.0",
+ "segments": [],
+ "start_finish": {
+  "forward": {
+   "finish_m": 2328.491,
+   "start_m": 0.0
+  },
+  "reverse": {
+   "finish_m": 2328.491,
+   "start_m": 0.0
+  }
+ }
+}

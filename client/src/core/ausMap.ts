@@ -65,6 +65,7 @@ export const ROUTE_AT: Record<string, LL> = {
   'mount-wellington': [147.26, -42.922],
   'nundah-crit': [153.068, -27.409],
   'howick-street-crit': [147.143, -41.446],
+  lakeside: [152.965, -27.228],
   'willunga-hill': [138.562, -35.276],
 }
 

@@ -10,6 +10,7 @@ When CC0 packs (Kenney, Quaternius, KayKit) are added, record each here with sou
 - Elevation: NASA Shuttle Radar Topography Mission (SRTM), public domain. https://www.earthdata.nasa.gov/data/instruments/srtm
 - LiDAR elevation (Queensland routes): includes material © State of Queensland and © Commonwealth of Australia (Geoscience Australia), Creative Commons Attribution 4.0. Resampled to a 10 m grid and cut to the route. Approved by the owner 2026-11-15. https://www.qld.gov.au/environment/land/title/maps/elevation
 - LiDAR elevation (other states): Geoscience Australia, Digital Elevation Model derived from LiDAR 5 m grid, Creative Commons Attribution 4.0, modified as above. Approved 2026-11-15.
+- Baked route packs (`client/public/packs/`, from cranky-routes): every model in the tiles (trees, houses, props, and Lakeside's raceway kit: tyre walls, armco, sponsor boards with invented names, grandstand, finish gantry and boards) is made in code in cranky-routes, CC0 (its `kit/CREDITS.md`). Each pack's data credits are in `content/routes/credits.json` and shown on the free-ride setup screen.
 - Land cover (planned): ESA WorldCover 10 m, © ESA WorldCover project, contains modified Copernicus Sentinel data, Creative Commons Attribution 4.0. Approved 2026-11-15.
 
 ## Strava brand assets (not CC0)

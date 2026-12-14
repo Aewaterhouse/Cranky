@@ -26,6 +26,7 @@ export const ROUTE_LINES: Record<string, string> = {
   'metros-road-race': 'Club road-race laps. The bunch gets smaller every time round.',
   'nundah-crit': 'A bit over a kilometre, dead flat. Keep turning until told otherwise.',
   'howick-street-crit': 'A crit with a hill in it. Launceston does not do flat.',
+  lakeside: 'Club crits by the lake at Kurwongbah: flat along the water, then a short, steep kick to the crest.',
 }
 
 const SPARE = [

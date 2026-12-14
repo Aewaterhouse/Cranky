@@ -40,6 +40,13 @@ export interface Segment {
   kind: 'climb' | 'sprint' | 'other'
 }
 
+// 2.5: a named finish line at forward `d_m`, raced in `directions` (a reverse rider crosses it at length − d_m)
+export interface Finish {
+  name: string
+  d_m: number
+  directions: Direction[]
+}
+
 export interface RouteJson {
   schema_version: string
   id: string
@@ -59,6 +66,7 @@ export interface RouteJson {
   view?: { far_m: number; fog_near_m: number; fog_far_m: number } // 2.1, packs with a vista
   ride?: { file: string; columns: string[] } // 2.2, the riding line
   paths?: { file: string; columns: string[] } // 2.4, each direction's riding path
+  finishes?: Finish[] // 2.5, named race finishes; the first is the main one
 }
 
 export interface TileEntry {

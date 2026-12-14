@@ -30,6 +30,7 @@ describe('real rides', () => {
       'darren-smith',
       'full-gas-friday',
       'howick-street-crit',
+      'lakeside',
       'metros-road-race',
       'mondo',
       'mount-coot-tha-back',
