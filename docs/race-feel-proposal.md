@@ -29,14 +29,16 @@ Notes and sources are in the research file (`docs/race-research.md`).
 ## Proposal
 
 ### 1. A race director: a shape for the race, not random noise
-One race-level curve of tension from 0 to 1 sets how keen the whole field is to attack, how hard the front pulls and how quickly the bunch reacts.
+One race-level curve of tension from 0 to 1 sets how keen the whole field is to attack, how hard the front pulls and how quickly the bunch reacts. The shape below was revised after checking it against a club racer's power files (16 crits, 2 road races). Crits turned out to open calmer than expected, idle before the finale and then explode; road races do open hard.
 
 | Phase | Default share of the race | What happens |
 | --- | --- | --- |
-| Opening | First ~10–15% | Hard. Bunch at about 1.0–1.1 CP, early attacks from breakaway and puncher types, the first selection on hilly courses. |
-| Settle | Middle | Moderate tempo, around 0.8 CP. Occasional probing moves, mostly brought back. Riders recover. |
-| Build | From ~50–60% | Attacks become more frequent and more likely to stick; chases get organised. |
-| Finale | Last 2 laps or last ~5 min | Late attacks, the leadout, the sprint, or the climb that decides it. |
+| Phase | Crit | Road race / hilly course |
+| --- | --- | --- |
+| Opening (first 3–8 min) | Lively, not brutal: about 0.9 CP on average, but busy. Jostling for position, early probing moves, the bunch strung out. It feels hard without the watts being high. | Hard: about 1.1 CP. The first climbs make the selection. |
+| Middle | Lumpy, about 0.9–0.95 CP: one or two hard spells of 3–5 min (1.25–1.45 CP) when a move goes or a prime is called, with easy riding between. | Steady on the flat; climbs ridden near threshold with short kicks. |
+| Lull | From about 60% to the last 5 min, often the quietest part (about 0.8 CP). The field watches and saves. | Tempo; breaks may get their gap here. |
+| Finale | Last ~5 min, the hardest part (about 1.2–1.35 CP): late attacks, the leadout, the sprint. | The decisive climb: a 30–60 s kick at 1.5–1.8 CP inside a 3–6 min climb at about threshold. |
 
 - **Set pieces.** Climbs, a windy leg and the last lap are fixed points the director plays around, as in Left 4 Dead.
 - **Variety.** Each race also draws a character, such as negative opening, aggressive day or breakaway day, so no two races run the same way. That's the organic part: the shape is realistic and the details change.
@@ -52,17 +54,22 @@ Spending depends on the moment: the top of a climb, out of a corner, into wind, 
 
 ### 3. Surges that come from the course
 - **Corners.** The exit sprint depends on how sharp the corner is, taken from the route's shape. Nundah, Muzz and Lakeside stay smooth; a 90° street circuit becomes punchy.
-- **Grade.** Surges are softer at E and D and sharper at B and A, both in how hard the jump is and how often it comes.
-- **Short power.** Let bots reach close to their real 5–15 s power for short jumps. This is a fix to how bots' short power is capped.
+- **Corner physics.** A 90° corner at 42 km/h costs about +550 W out of the exit at the back of the bunch against +340 W at the front; a smooth sweeper is about +90 W. Scale the surge by the speed lost in the corner and by position in the bunch.
+- **Grade.** Lower grades aren't gentler relative to their power; they're less decisive. Their surges are more erratic, less coordinated and rarely stick, and the bunch finishes together more often (73–81% of a D field in the lead group against 55–63% at A).
+- **Short power.** Let bots reach close to their real 5–15 s power. Mid-race surge peaks are about 1.6 CP; finish sprints reach about 3–4.5 CP for 5 s.
 
 ### 4. Selections that settle
-- **Hilly courses.** The opening laps make the selection, which then mostly holds: a front group of about 4–8 out of 12 at C. Dropped riders regroup into a chase group or a group at the back of the race instead of riding alone.
-- **Breakaway survival** depends on terrain, group size, time left and whether a chaser has a reason to chase (a sprinter missed it, it's too big). Solo flyers usually come back. 3–6 riders on a hilly course can stay away.
+- **Circuits (hilly or not)** should end in a reduced bunch of about 8 of 12. Queensland results (183 graded races) show this holds for hilly crits too.
+- **Road races** really do splinter: a front group of about 4 and 5–7 groups. So Coot-tha racing apart is right; Howick, as a circuit, should stay closer together.
+- **Dropped riders regroup** into chase groups instead of riding alone.
+- **Breakaway survival** depends on terrain, group size, time left and whether a chaser has a reason to chase (a sprinter missed it, it's too big). On flat crits a small break should win about a third of the time (31 of 81 in the results), against our 8% now. Solo flyers usually come back.
 - **The flat drop bug** gets fixed.
 
 ### 5. Wind (second stage)
 - **The wind.** Each race gets a wind from the lobby: calm, breezy, windy or gale, with a random direction.
-- **Drafting.** On each section of the course the draft shrinks with crosswind. Above about 30°, riders form echelons of up to 6–8, set by road width; riders who can't fit in are left in the gutter and suffer.
+- **Strengths.** Presets on the weather-forecast scale: calm 0–10, breezy 15–20, windy 25–30 and gale 35+ km/h. A typical Brisbane afternoon is about 19–21 km/h, near but below the splitting point; mornings are effectively calm.
+- **Drafting.** On each section of the course the draft shrinks with crosswind. Echelons need the apparent wind at about 30° or more, which happens mostly with the wind from behind the side. At crit speeds that takes about 28–35 km/h on the forecast scale. Riders then form echelons of up to 6–8, set by road width; riders who can't fit in are left in the gutter and suffer.
+- **Headwind and tailwind.** A headwind straight neutralises the race and favours a late sprint; tailwind sections are where it blows apart and long moves work.
 - **Bots use it.** Rouleurs and all-rounders drive the front on the crosswind leg, so splits happen by accident or half on purpose, which is how you described it.
 - **On screen.** The 3D view shows riders angled across the road, and a wind arrow appears on the race HUD.
 
@@ -77,17 +84,18 @@ Spending depends on the moment: the top of a climb, out of a corner, into wind, 
 | Measure | Target for a flat crit | Target for a hilly race |
 | --- | --- | --- |
 | NP / CP, whole race | 0.95–1.05 | 0.95–1.05 |
-| Opening, middle and finale, as NP / CP | about 1.1, 0.85, 1.1 | climbs decide it |
-| Time above CP | 30–40% | 30–40% |
-| Efforts above MAP per hour | 40–70 (more on a street circuit) | 20–40 |
-| Front group at the finish (C, 12 riders) | 6–10 | 4–8 |
-| Groups at the finish | 2–4 | 3–5 |
+| Opening, middle, lull and finale, as NP / CP | about 0.9, 0.95, 0.8, 1.25 | opening about 1.1; climbs decide it |
+| Time above CP | 25–35% | 25–35% |
+| Efforts above MAP per hour | 40–70 (more on a street circuit) | 20–40, lasting 13–25 s |
+| Time under 0.5 CP | 15–35% | 15–35% |
+| Front group at the finish (C, 12 riders) | about 8 (6–10) | road race about 4; hilly circuit about 8 |
+| Groups at the finish | 2–4 | road race 5–7; hilly circuit 3–4 |
+| Small break wins | about 1 in 3 | more often on hills |
 
-## Your race files
-I can read your intervals.icu rides with full power data. To use them I need to know which rides are races, with a date and course for each, or for you to rename them in intervals.icu. With that we can:
-- chart effort by phase for each race;
-- count your surges and how sharp they were, per course;
-- set the targets above from your numbers instead of the literature's.
+## Checked against real races
+- **One club racer's power files** (16 crits and 2 road races, analysed locally and not kept in the repo). They support crit NP of about 1.0 CP, the finale being hardest, 40–80 surges an hour, smooth circuits surging on moves rather than corners, and road races opening hard. They contradicted the hard crit opening and the steady build from halfway, and the table and phases above are revised to match.
+- **AusCycling results:** finishing groups from 183 graded Queensland races (2019–2025) set the group targets.
+- **Sources:** both are in `docs/race-research.md`.
 
 ## Suggested order
 1. Fix the flat drop bug. Make dropped riders regroup. Tune hilly C so a bottom-of-grade rider can make the selection. This is small and makes things fairer now.
