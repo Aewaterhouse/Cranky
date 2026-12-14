@@ -174,10 +174,15 @@ export function rideWorld(
     clunk: () => sound?.clunk(),
     /** Whether my rider should be celebrating here (the summit, the finish). */
     cheer: (dist: number) => cheering(dist, route.distance, climbs ? top.d : undefined),
-    /** Riders to draw; on a lap ride the world draws one lap, so they wrap round at the lap length. */
-    draw(riders: RoadRider[]) {
+    /**
+     * Riders to draw; on a lap ride the world draws one lap, so they wrap round at the lap length. `ring` marks
+     * mine on the road and `noTags` hides the name tags (`RoadState`).
+     */
+    draw(riders: RoadRider[], look: { ring?: boolean; noTags?: boolean } = {}) {
       const lapM = route.lapOf?.distance
-      if (world) world.state.riders = riders.map((r) => (lapM ? { ...r, d: r.d % lapM } : r))
+      if (!world) return
+      world.state.riders = riders.map((r) => (lapM ? { ...r, d: r.d % lapM } : r))
+      Object.assign(world.state, look)
     },
     sound(s: { speed: number; coasting: boolean; paused: boolean; headwind: number; ele: number }) {
       sound?.update({

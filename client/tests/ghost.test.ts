@@ -87,4 +87,21 @@ describe('ghosts', () => {
     extras.finish(1200)
     expect(rec.route).toEqual({ id: 'ring', name: 'Flat', laps: 2, done: false })
   })
+
+  it('in a race times and keeps segments but never announces them', () => {
+    const rec = new RideRecorder({ id: 'p', name: 'p', blocks: [] }, 200)
+    const me = { id: 'me', name: 'Me', d: 0, offset: 0, speed: 0, cadence: 0 }
+    const toasts: string[] = []
+    const view = { toast: (t: string) => void toasts.push(t) }
+    const extras = rideExtras(flat('quiet', 1000), { id: 'me', kg: 80, ftp: 250 }, rec, view, {
+      me,
+      group: true,
+    })
+    const ticks = Array.from({ length: 130 }, (_, s) =>
+      extras.tick(s * 8, s, 200, { speed: 8, race: true }),
+    )
+    expect(ticks.some((t) => t.seg || t.warn || t.board)).toBe(false)
+    expect(toasts).toEqual([])
+    expect(extras.results.length).toBeGreaterThan(0)
+  })
 })

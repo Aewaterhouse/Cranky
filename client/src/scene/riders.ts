@@ -111,7 +111,7 @@ export function makeRider(colour: string, id: string, road = false) {
     bodyMesh.geometry = fig.geo
     skull.geometry = face.geo
     head.scale.setScalar(d.head)
-    root.scale.setScalar(d.height)
+    root.scale.setScalar(d.height * (road ? VIS.route.riderScale : 1))
     paint()
   }
 

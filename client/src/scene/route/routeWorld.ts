@@ -54,6 +54,10 @@ const RECENTRE_M = 300
 export interface RoadState {
   me: string
   riders: RoadRider[]
+  /** Ring my rider on the road (group rides and races). */
+  ring?: boolean
+  /** No name tags over the riders (races, where the leaderboard has the names). */
+  noTags?: boolean
 }
 
 /** The 3D road world for a route: real bends and gradients, terrain around it, riders and a chase camera. */
@@ -264,7 +268,7 @@ export class RouteWorld {
     this.key.intensity = env.sunI * VIS.sun
     this.key.castShadow = VIS.shadow > 0
 
-    this.riders.update(this.state.riders, this.state.me, dt)
+    this.riders.update(this.state.riders, this.state.me, dt, this.state)
     // During a set piece the world is built and lit around what the camera is looking at, not the rider.
     const shot = this.shot
     const d = shot?.d ?? this.riders.meD

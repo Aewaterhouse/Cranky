@@ -236,9 +236,10 @@ export function runFreeRide(
       fast,
       dt,
       speed: speed * band * fast,
+      race: link?.isRace(),
     })
     const others = [...(link?.others() ?? []), ...riders]
-    scene.draw([me, ...others])
+    scene.draw([me, ...others], { ring: !!link, noTags: link?.isRace() })
     ride.rec.distance = Math.round(dist)
     ride.rec.ascent = Math.round(route.ascent - ascentFrom(route, dist))
     const pw = ride.rec.power

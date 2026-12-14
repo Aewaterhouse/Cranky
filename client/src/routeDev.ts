@@ -18,7 +18,7 @@ import { rideSound } from './ui/rideSound'
  *   route=<bundled id> (default mount-coot-tha; `nomap` is a made-up climb with no coordinates)  rev=1 (the other way round)
  *   finish=<name> (start `back` metres before a named finish, pack 2.5; the podium stands there)
  *   d=<metres along>  speed=<m/s, auto-rides>  cadence=rpm  offset=<metres right of the centreline>
- *   riders=N (extra riders strung out around you)  terrain=0 (ignore the pack's height grid)
+ *   riders=N (extra riders strung out around you)  ring=1 (my race ring)  tags=0 (no name tags)  terrain=0 (ignore the pack's height grid)
  *   fixture=1 (made-up land cover, side streets, houses and landmarks, to try map features without real data)
  *   next=odd|sign|chalk|life (start just before the next oddity, funny sign, chalk or animal after d; kind=roos)  kind=couch (only that kind)  odd=couch (make every oddity a couch; odd=* cycles through every kind)  back=14 (metres before it)
  *   power=0 (coasting; left out, pedalling)  effort=1.5 (share of FTP)  cheer=1 (arms up)  calm=1 (calm camera)
@@ -82,7 +82,7 @@ async function start() {
     effort: q.has('effort') ? num('effort', 0) : undefined,
     cheer: q.get('cheer') === '1',
   }))
-  world.state = { me: 'r0', riders }
+  world.state = { me: 'r0', riders, ring: q.get('ring') === '1', noTags: q.get('tags') === '0' }
   Object.assign(window, { world, st, jump, VIS })
   if (q.has('podium')) {
     const sign = q.get('podium')!

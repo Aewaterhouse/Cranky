@@ -3,6 +3,7 @@ import type { Look } from '../../core/body'
 import { clamp } from '../math'
 import { makeRider } from '../riders'
 import { VIS } from '../params'
+import { canvasTex } from '../util'
 import { FarRiders } from './farRiders'
 import { bendLean, levelPhase, newRoadPose, poseWants, type RoadPose } from './riderPose'
 import { newPose, type Pose, type RoadPath } from './roadPath'
@@ -57,6 +58,48 @@ function ghostify(root: THREE.Object3D) {
   })
 }
 
+/** A faint disc with a bright band round its edge, `width` of its radius wide: tinted to make my rider's ring. */
+const ringTex = (width: number, fill: number) =>
+  canvasTex(128, 128, (x) => {
+    const g = x.createRadialGradient(64, 64, 0, 64, 64, 64)
+    const mid = 1 - width / 2
+    g.addColorStop(0, `rgba(255,255,255,${fill / 2})`)
+    g.addColorStop(Math.max(0, mid - width / 2), `rgba(255,255,255,${fill})`)
+    g.addColorStop(mid, 'rgba(255,255,255,1)')
+    g.addColorStop(1, 'rgba(255,255,255,0)')
+    x.fillStyle = g
+    x.fillRect(0, 0, 128, 128)
+  })
+
+/** My rider's ring on the road (`VIS.route.meRing`), lying flat; its texture is redrawn when its look changes. */
+function meRing() {
+  const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })
+  mat.polygonOffset = true
+  mat.polygonOffsetFactor = -2
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat)
+  mesh.renderOrder = 1
+  let drawn = ''
+  return Object.assign(mesh, {
+    /** Puts the ring under a rider at `at`, facing `yaw`, on a road of `grade` and `bank`, at time `t` (s). */
+    place(at: THREE.Vector3, yaw: number, grade: number, bank: number, t: number) {
+      const R = VIS.route.meRing
+      if (`${R.width} ${R.fill}` !== drawn) {
+        drawn = `${R.width} ${R.fill}`
+        mat.map?.dispose()
+        mat.map = ringTex(R.width, R.fill)
+        mat.needsUpdate = true
+      }
+      mat.color.set(R.colour)
+      mat.opacity =
+        R.opacity * (1 - R.pulse * (0.5 + 0.5 * Math.sin((t * Math.PI * 2) / R.periodS)))
+      mesh.scale.set(R.across, 1, R.along)
+      mesh.position.copy(at)
+      mesh.position.y += R.lift
+      mesh.rotation.set(Math.atan(grade), yaw, -bank, 'YXZ')
+    },
+  })
+}
+
 interface Entry {
   id: string
   look?: Look
@@ -97,6 +140,8 @@ export class RoadRiders {
   private map = new Map<string, Entry>()
   private list: Entry[] = []
   private pose: Pose = newPose()
+  private ring = meRing()
+  private t = 0
 
   /**
    * Subtracted from every reported offset. A baked pack's path is already the riding line, so the usual lane
@@ -107,10 +152,18 @@ export class RoadRiders {
   room?: (d: number) => [number, number]
 
   constructor(private path: RoadPath) {
-    this.group.add(this.far.group)
+    this.group.add(this.far.group, this.ring)
   }
 
-  update(riders: RoadRider[], me: string, dt: number) {
+  /** `ring` marks my rider on the road (group rides and races); `noTags` hides everyone's name tag (races). */
+  update(
+    riders: RoadRider[],
+    me: string,
+    dt: number,
+    o: { ring?: boolean; noTags?: boolean } = {},
+  ) {
+    this.t += dt
+    this.ring.visible = false
     for (let i = 0; i < this.list.length; i++) this.list[i].seen = false
     const mine = riders.find((r) => r.id === me)
     for (let i = 0; i < riders.length; i++) {
@@ -140,7 +193,7 @@ export class RoadRiders {
         this.list.push(e)
       }
       e.seen = true
-      e.r.tag.visible = s.id !== me
+      e.r.tag.visible = s.id !== me && !o.noTags
       // Lane changes (the server shuffles a bunch two abreast) slide across rather than jump.
       const lane = s.offset - this.laneZero
       e.off = e.off === undefined ? lane : e.off + (lane - e.off) * clamp(dt * 2)
@@ -169,8 +222,11 @@ export class RoadRiders {
       const off = room ? Math.min(room[1], Math.max(room[0], e.off)) : e.off
       r.root.position.set(p.x + p.rx * off, p.y - off * Math.sin(p.bank), p.z + p.rz * off)
       const lean = bendLean(s.speed, p.curv)
-      r.root.rotation.set(Math.atan(p.grade), Math.atan2(-p.fx, -p.fz), -lean - p.bank, 'YXZ')
+      const yaw = Math.atan2(-p.fx, -p.fz)
+      r.root.rotation.set(Math.atan(p.grade), yaw, -lean - p.bank, 'YXZ')
       if (s.id === me) {
+        this.ring.visible = !!o.ring
+        if (o.ring) this.ring.place(r.root.position, yaw, p.grade, p.bank, this.t)
         Object.assign(this.me, p)
         this.meD = e.d
         this.meOffset = off
