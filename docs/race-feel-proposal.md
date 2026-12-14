@@ -95,7 +95,8 @@ I can read your intervals.icu rides with full power data. To use them I need to 
 3. Surges from corners, scaled by grade.
 4. Wind.
 
-## Questions for you
-- Do the phase shares above match your races? For example, how long does the hard opening last at Nundah?
-- Should race character (negative or aggressive) be random, or a lobby choice next to aggressiveness?
-- Wind: should it be per race in the lobby, or fixed per course, e.g. Lakeside is always windy?
+## Decisions (owner, 2026-12-14)
+- **Proposal agreed.**
+- **Hard opening:** 3–8 minutes at Nundah, as the owner feels it. That may be how it feels rather than what the power shows, so check it against power files.
+- **Race character:** both random and choosable in the lobby. The default is random.
+- **Wind:** set per race in the lobby, defaulting to random. This can come in a later stage.
