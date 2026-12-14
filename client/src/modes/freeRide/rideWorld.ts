@@ -21,6 +21,10 @@ import type { podiumOf } from './roadLink'
 import { Quipper, speak, type QuipState } from './quips'
 
 const F = CFG.freeRide
+const M = CFG.moments
+/** The race photos offered on the results screen, in race order. */
+const SHOTS = ['bunch', 'finale', 'podium'] as const
+type Shot = (typeof SHOTS)[number]
 
 /** The crew's names for the road chalk, or none if the server is slow or away. */
 const crewNames = () =>
@@ -44,7 +48,7 @@ export function rideWorld(
   // Less motion: a steady camera, no flyover, no turn round the rider, no confetti.
   const still = lessMotion()
   let orbit: ((secs: number, onFront: () => void) => void) | undefined
-  const stills: Partial<Record<MomentCard['kind'] | 'photo', string>> = {}
+  const stills: Partial<Record<MomentCard['kind'] | 'photo' | Shot, string>> = {}
   const sound = rideSound()
   const quipper = new Quipper()
   const top = route.points.reduce((a, p) => (p.ele > a.ele ? p : a))
@@ -100,6 +104,15 @@ export function rideWorld(
       })
   else cardOnly()
 
+  /** Keeps the 3D view as it is now; without one (or if it can't be read) there is simply no photo. */
+  function snap(kind: keyof typeof stills) {
+    try {
+      if (world && !intro) stills[kind] = world.snapshot()
+    } catch {
+      /* no still: the postcard draws without one */
+    }
+  }
+
   function cycleView() {
     if (world) view.toast(`Camera: ${VIEW_NAMES[world.cycleView()]}`)
   }
@@ -131,23 +144,24 @@ export function rideWorld(
         leave,
       })
     },
+    /** The race photos taken so far (the 3D view only, no HUD), for the results screen. */
+    get photos() {
+      return SHOTS.flatMap((k) => stills[k] ?? [])
+    },
+    /** In a race: the bunch half way, then the run to the line, each taken once as the rider sees it. */
+    racePhotos(dist: number, total: number) {
+      if (!stills.bunch && dist >= total * M.bunchAt) snap('bunch')
+      else if (!stills.finale && total - dist <= M.finaleM) snap('finale')
+    },
     /** A summit or the finish: confetti, a turn of the camera, the announcer and the numbers so far. */
     celebrate(card: MomentCard) {
       view.root.append(momentFlash(card))
       speak(card.line)
       ;(card.kind === 'finish' ? SFX.MEGA : SFX.GREAT)()
       if (!world || intro) return
-      const w = world
-      const snap = () => {
-        try {
-          stills[card.kind] = w.snapshot()
-        } catch {
-          /* no still: the postcard draws without one */
-        }
-      }
-      if (!still) w.party()
-      if (settings.calmCamera || still || !orbit) snap()
-      else orbit(CFG.moments.orbitS, snap)
+      if (!still) world.party()
+      if (settings.calmCamera || still || !orbit) snap(card.kind)
+      else orbit(M.orbitS, () => snap(card.kind))
     },
     /** The end of a race: the podium at the finish for a while (a key or a tap skips it), then on. */
     async podium(p: ReturnType<typeof podiumOf>) {
@@ -158,7 +172,9 @@ export function rideWorld(
       const { startPodium } = await import('../../scene/route/podium')
       await new Promise<void>((done) => {
         const skip = () => shot.skip()
+        const photo = setTimeout(() => snap('podium'), M.podiumS * 1000)
         const shot = startPodium(w, lapEnd(route), p.top, p.award, p.title, p.rest, () => {
+          clearTimeout(photo)
           removeEventListener('keydown', skip)
           view.root.removeEventListener('pointerdown', skip)
           done()

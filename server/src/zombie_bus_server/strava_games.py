@@ -1,20 +1,25 @@
-"""A crew game's part of a ride's Strava post: its title, the result lines and a heading for them."""
+"""A race's or crew game's part of a ride's Strava post: its title, the lines it leads with and my award."""
 
 from typing import Any
 
 # Crew games that have gone: old rides in them still get a plain post with the game's name and the numbers.
 GONE = {
-    "madness": "🤯 VO2 Madness",
-    "ambo": "🚑 Kidney Stone Express",
-    "date": "💘 Speed Dating",
-    "climate": "🌊 Climate Lawsuit",
-    "watch": "📺 Watch Party",
-    "last": "🏁 Last Rider Standing",
-    "ttt": "⏱ Team Time Trial",
-    "quiz": "🍺 Pub Quiz",
-    "galley": "🛶 Galley Ship",
-    "hunt": "🦊 The Hunt",
+    "madness": "VO2 Madness",
+    "ambo": "Kidney Stone Express",
+    "date": "Speed Dating",
+    "climate": "Climate Lawsuit",
+    "watch": "Watch Party",
+    "last": "Last Rider Standing",
+    "ttt": "Team Time Trial",
+    "quiz": "Pub Quiz",
+    "galley": "Galley Ship",
+    "hunt": "The Hunt",
 }
+RACE = {"race": "road race", "points": "points race", "crit": "crit", "handicap": "handicap race"}
+
+
+def nth(n: int) -> str:
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
 
 
 def clock(secs: float) -> str:
@@ -30,42 +35,42 @@ def power(s: dict[str, Any]) -> str:
     return f"NP {s.get('np', 0)} W · avg {s.get('avgPower', 0)} W"
 
 
-def game(s: dict[str, Any], rider: str) -> tuple[str, str, list[str], list[str]] | None:
-    """(title, heading, top lines, result lines) for a crew game ride, or None for any other ride.
+def race(s: dict[str, Any]) -> tuple[str, list[str], str] | None:
+    """'Nundah Crit · 3rd' and '3rd of 14 · 6 laps · 32.1 km · 41:20' from a road race's saved result."""
+    r = s.get("race")
+    if not isinstance(r, dict):
+        return None
+    name, word = r.get("name") or "Cranky", RACE.get(r.get("game", ""), "road race")
+    title = name if word.split()[-1] in name.lower().split() else f"{name} {word}"
+    place, laps = r.get("place"), r.get("laps") or 0
+    title += f" · {nth(place)}" if place else ""
+    result = f"{nth(place)} of {r.get('of', '?')}" if place else "Did not finish"
+    secs = (s.get("record") or {}).get("secs") or 0
+    lead = " · ".join([result, *([f"{laps} laps"] if laps > 1 else []), km(s.get("distance")), clock(secs)])
+    return title, [lead, power(s)], ""
 
-    The top lines lead the post (the score and the training numbers); the result lines go under the heading.
-    """
+
+def game(s: dict[str, Any], rider: str) -> tuple[str, list[str], str] | None:
+    """(title, lead lines, my award or '') for a race or a crew game ride, or None for any other ride."""
+    if got := race(s):
+        return got
     g = s.get("group") or {}
     if not g:
         return None
     crew = [r for r in g.get("riders", []) if isinstance(r, dict)]
-    me = next((r for r in crew if r.get("id") == rider), {})
     plan = s.get("planName") or "Ride"
-    secs = (s.get("record") or {}).get("secs") or 0
-    awards = [
-        f"🏆 {a.get('award', '?')}: {a.get('name', '?')} ({a.get('why', '')})"
-        for a in g.get("awards", [])
-        if isinstance(a, dict)
-    ]
+    mine = next(
+        (a for a in g.get("awards", []) if isinstance(a, dict) and a.get("id") == rider and a.get("award")),
+        None,
+    )
+    award = f"Won {mine['award']}" + (f" ({mine['why']})." if mine.get("why") else ".") if mine else ""
     crew_line = f"Crew: {', '.join(r.get('name', '?') for r in crew)}"
     if g.get("mode") in GONE:
         score = g.get("score")
-        top = [*([f"Crew score {score}"] if score is not None else []), power(s)]
-        return f"{GONE[g['mode']]} · {plan}", "The game", top, [crew_line, *awards]
+        top = " · ".join([*([f"Crew score {score}"] if score is not None else []), power(s)])
+        return f"{GONE[g['mode']]} · {plan}", [top, crew_line], award
     gap = g.get("gap")
     fate = "survived" if (g.get("armour") or 0) > 0 else "caught"
-    title = f"🧟 Zombie Bus · {plan} · {fate}" + (f" with a {gap} m gap" if gap is not None else "")
-    on = me.get("inBandSecs")
-    kj = [r.get("kj") for r in crew]
-    share = me.get("kj") / sum(kj) if all(k is not None for k in kj) and sum(kj) else None
-    mine = " · ".join(
-        x
-        for x in (
-            f"NP {s.get('np', 0)} W",
-            f"on target {clock(on)} ({min(1, on / secs):.0%})" if on is not None and secs else "",
-            f"{share:.0%} of the crew's work" if share is not None else "",
-        )
-        if x
-    )
-    top = [f"Score {g.get('score', 0)} · {km(g.get('distance'))} · armour {round(g.get('armour') or 0)}%"]
-    return title, "The bus", top, [f"Me: {mine}", crew_line, *awards]
+    title = f"Zombie Bus · {plan} · {fate}" + (f" with a {gap} m gap" if gap is not None else "")
+    top = f"Score {g.get('score', 0)} · {km(g.get('distance'))} · NP {s.get('np', 0)} W"
+    return title, [top, crew_line], award

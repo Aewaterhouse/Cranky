@@ -239,6 +239,7 @@ export function runFreeRide(
     })
     const others = [...(link?.others() ?? []), ...riders]
     scene.draw([me, ...others])
+    if (link?.isRace() && !pause.starting) scene.racePhotos(dist, route.distance)
     ride.rec.distance = Math.round(dist)
     ride.rec.ascent = Math.round(route.ascent - ascentFrom(route, dist))
     const pw = ride.rec.power
@@ -315,7 +316,7 @@ export function runFreeRide(
     removeEventListener('keydown', onKey)
     offClick()
     if (road?.podium) await scene.podium(podiumOf(road, [me, ...(link?.others() ?? [])]))
-    const still = scene.still
+    const { still, photos } = scene
     scene.dispose()
     await ride.stop()
     extras.finish(dist)
@@ -327,6 +328,8 @@ export function runFreeRide(
       road ? 'Back to lobby' : 'Done',
       road,
       still,
+      undefined,
+      photos,
     )
   }
   return { end }

@@ -80,3 +80,11 @@ SOLO = {
     "compliance": 0.93,
     "record": {"date": "2026-11-15T03:00:00.000Z", "secs": 3700, "kj": 814, "best": BEST},
 }
+
+RACE = {
+    **FREE,
+    "crew": True,
+    "route": {"id": "nundah-crit", "name": "Nundah Crit", "laps": 6, "done": True},
+    "segments": [],
+    "race": {"name": "Nundah Crit", "game": "crit", "laps": 6, "place": 3, "of": 14},
+}

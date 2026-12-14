@@ -109,7 +109,7 @@ def test_upload_sends_the_fit_with_the_strava_title_and_makes_a_virtual_ride(fak
     )
     assert run(n) == {"status": "done", "activity": "i9001", "error": None}
     up = fake.posts()[-1]
-    assert up.url.params["name"] == "🧟 Zombie Bus · Bus Quick 30 · survived with a 42 m gap"
+    assert up.url.params["name"] == "Zombie Bus · Bus Quick 30 · survived with a 42 m gap"
     assert up.url.params["external_id"] == f"cranky-luke-{n}" and up.url.params["description"]
     assert b"\x0e\x10fitdata" in up.content and b'name="file"' in up.content
     put = next(c for c in fake.calls if c.method == "PUT")

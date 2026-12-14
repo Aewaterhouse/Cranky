@@ -112,20 +112,21 @@ export async function ridePostcard(
   return c
 }
 
-/** Saves a canvas as a PNG through the server link (see `saveFile`). */
 /**
  * Shows the postcard first, with Save and (where the browser can) Share to the group chat, instead of a silent
  * download.
  */
 export async function savePng(c: HTMLCanvasElement, name: string) {
   const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/png'))
-  if (!blob) return
-  const file = new File([blob], `${name}.png`, { type: 'image/png' })
-  const url = URL.createObjectURL(blob)
+  if (blob) showImage(new File([blob], `${name}.png`, { type: 'image/png' }))
+}
+
+/** An image in a dialog with Share (where the browser can) and Save, which goes through `saveFile`. */
+export function showImage(file: File, title = 'Postcard') {
   const share = navigator.canShare?.({ files: [file] })
   const close = modal(
-    'Postcard',
-    h('img', { src: url, alt: 'Ride postcard', class: 'postcard-preview' }),
+    title,
+    h('img', { src: URL.createObjectURL(file), alt: title, class: 'postcard-preview' }),
     h(
       'div',
       { class: 'row' },
@@ -138,7 +139,7 @@ export async function savePng(c: HTMLCanvasElement, name: string) {
         : '',
       h(
         'button',
-        { class: 'primary', onclick: () => (saveFile(blob, file.name), close()) },
+        { class: 'primary', onclick: () => (saveFile(file, file.name), close()) },
         'Save',
       ),
     ),

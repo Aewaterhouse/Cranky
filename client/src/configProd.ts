@@ -34,5 +34,10 @@ export const PROD_CFG = {
     cardS: 7,
     /** A solo ride shows its results this long after the line (s), so the finish can be enjoyed. */
     finishHoldS: 6,
+    /** Race photos for Strava: the bunch this far through (0..1), the finale this far from the line (m), the
+     * podium this long into its shot (s). */
+    bunchAt: 0.5,
+    finaleM: 300,
+    podiumS: 5,
   },
 }

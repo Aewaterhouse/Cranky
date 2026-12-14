@@ -101,7 +101,7 @@ def test_upload_processes_then_becomes_a_virtual_ride(fake):
     up = next(c for c in fake.calls if c[1] == "/api/v3/uploads")
     assert f'name="external_id"\r\n\r\ncranky-luke-{n}'.encode() in up[2]
     assert b'name="data_type"\r\n\r\nfit' in up[2] and b'name="trainer"\r\n\r\n1' in up[2]
-    assert "🧟 Zombie Bus · Bus Quick 30 · survived with a 42 m gap".encode() in up[2]
+    assert "Zombie Bus · Bus Quick 30 · survived with a 42 m gap".encode() in up[2]
     put = next(c for c in fake.calls if c[0] == "PUT")
     assert b'"sport_type":"VirtualRide"' in put[2]
 
@@ -184,24 +184,21 @@ def test_not_connected_cannot_upload(fake):
 
 def test_titles_and_descriptions_by_mode():
     title, about = describe(bus_ride("x"), "luke", "https://www.cranky.life/p/abc")
-    assert title == "🧟 Zombie Bus · Bus Quick 30 · survived with a 42 m gap"
-    assert "Score 1234 · 15.3 km · armour 64%" in about and "Crew: Luke, Steve" in about
-    assert "🏆 Iron Lungs: Luke (92% compliance)" in about
-    assert "Me: NP 231 W · on target 25:00 (83%) · 75% of the crew's work" in about
+    assert title == "Zombie Bus · Bus Quick 30 · survived with a 42 m gap"
+    assert about.startswith(
+        "Score 1234 · 15.3 km · NP 231 W\nCrew: Luke, Steve\n\nWon Iron Lungs (92% compliance)."
+    )
     assert about.endswith("Postcard: https://www.cranky.life/p/abc\nRidden on Cranky · cranky.life")
     caught = bus_ride("x")
     caught["group"]["armour"] = 0
     assert "caught" in describe(caught, "luke")[0]
-    caught["group"]["riders"][0]["inBandSecs"] = 4000  # longer than the ride (a sped-up server)
-    assert "(100%)" in describe(caught, "luke")[1]
+    assert "Caught by the horde" in describe(caught, "luke")[1]
     mad = bus_ride("x")
     mad["group"].update(mode="madness")
     mad["group"]["riders"][0].update(points=812, redSecs=95)
     title, about = describe(mad, "luke")
     assert (
-        title == "🤯 VO2 Madness · Bus Quick 30"
-        and "Crew score 1234" in about
-        and "Crew: Luke, Steve" in about
+        title == "VO2 Madness · Bus Quick 30" and "Crew score 1234" in about and "Crew: Luke, Steve" in about
     )
     free = {
         "planName": "x",
@@ -215,7 +212,7 @@ def test_titles_and_descriptions_by_mode():
     }
     title, about = describe(free, "luke")
     assert title == "Mount Coot-tha · Cranky free ride" and "12.3 km · 280 m climbed · 40:00" in about
-    assert "⏱️ Coot-tha: 25:00, 0 W · PR (was 25:30)" in about
+    assert "PR on Coot-tha: 25:00 (was 25:30)." in about
     assert about.endswith("Ridden on Cranky · cranky.life")
     solo = {
         "planName": "Sweet Spot 3x10",
@@ -227,7 +224,7 @@ def test_titles_and_descriptions_by_mode():
         "compliance": 0.93,
     }
     title, about = describe(solo, "luke")
-    assert title == "💪 Sweet Spot 3x10 · Cranky workout" and "1:01:40" in about and "93% on plan" in about
+    assert title == "Sweet Spot 3x10 · Cranky workout" and "1:01:40" in about and "93% on plan" in about
 
 
 def test_postcard_page_is_public_only_once_uploaded_and_previews_as_the_picture(fake):

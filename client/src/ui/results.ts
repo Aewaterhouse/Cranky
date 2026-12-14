@@ -21,7 +21,8 @@ import { stravaCardButton } from './strava'
 import { blocksCard } from './resultsBlocks'
 import { downloadFit, downloadJson } from './rideExport'
 import { ridePostcard, savePng } from './ridePostcard'
-import { roadSection } from './roadResults'
+import { raceResult, roadSection } from './roadResults'
+import { photoStrip } from './ridePhotos'
 import type { RoadSummary } from '../net/protocol'
 import { segmentSection } from './segResults'
 import { UNIT } from './units'
@@ -66,6 +67,8 @@ export function finishRide(
   still?: string,
   /** A crew ride: Done, back to the home screen, beside the Ride again button. */
   menu?: (p: Profile) => void,
+  /** A race's photos (the bunch, the finale, the podium), offered to save or share for Strava. */
+  photos: string[] = [],
 ) {
   const choice = takeEndChoice()
   // Binned at the end-ride confirm: nothing is saved, queued, counted or posted.
@@ -96,7 +99,18 @@ export function finishRide(
   // Held on this device until the rider leaves this screen (or bins it); see `keepBar`.
   const queued = s.record.secs >= 30
   if (queued)
-    void postRide(profile.id, { ...s, crew: !!group || !!road, group: crew, prs: prs.length }, true)
+    void postRide(
+      profile.id,
+      {
+        ...s,
+        crew: !!group || !!road,
+        group: crew,
+        prs: prs.length,
+        // My result, for the Strava post's title and first line.
+        race: race ? raceResult(road!, profile.id) : undefined,
+      },
+      true,
+    )
   const keep = keepBar({
     rider: profile.id,
     s,
@@ -224,6 +238,7 @@ export function finishRide(
         ? groupSection(group, profile.id, s.test ? undefined : scoreContext(profile.id, group))
         : '',
       race ? roadSection(road!, profile.id) : '',
+      photoStrip(photos, `cranky-race-${new Date(s.record.date).toLocaleDateString('en-CA')}`),
       h(
         'div',
         { class: 'res-tiles' },

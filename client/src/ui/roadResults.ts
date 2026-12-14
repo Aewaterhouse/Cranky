@@ -82,6 +82,13 @@ function award(g: RoadSummary, myId: string) {
   return h('p', { class: 'race-award' }, what)
 }
 
+/** My result in a race, saved with the ride for its Strava post; no place when I didn't finish or joined late. */
+export function raceResult(g: RoadSummary, myId: string) {
+  const mine = g.riders.find((r) => r.id === myId)
+  const place = mine?.time != null && !mine.late ? mine.place : null
+  return { name: g.name, game: g.game ?? 'race', laps: g.laps, place, of: g.riders.length }
+}
+
 /** Group-ride extras for the results screen. */
 export function roadSection(g: RoadSummary, myId: string) {
   const mine = g.riders.find((r) => r.id === myId)

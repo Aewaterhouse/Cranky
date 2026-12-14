@@ -315,6 +315,38 @@ tr.me td {
 .res-actions .primary {
   padding: 12px 22px;
 }
+.res-photos h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.res-photos h2 small {
+  flex: 1;
+  color: var(--dim);
+  font-weight: 400;
+  text-transform: none;
+}
+.res-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.res-shot {
+  padding: 0;
+  border-radius: var(--r-s);
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+}
+.res-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.2s;
+}
+.res-shot:hover img {
+  transform: scale(1.05);
+}
 
 @keyframes res-in {
   from {

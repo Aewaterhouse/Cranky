@@ -1,72 +1,76 @@
-"""The Strava title and description: power PR lines, segments with crew placings, caps, each mode."""
+"""The Strava title and description: a short post per mode, one notable line, no segment lists or emojis."""
 
 import copy
 
-from strava_samples import BUS, FREE, FREE_PLACES, PREV, SOLO
+from strava_samples import BUS, FREE, FREE_PLACES, PREV, RACE, SOLO
 from test_accounts import auth, client
 
 from zombie_bus_server import app as app_mod
 from zombie_bus_server.strava_ctx import ride_context
-from zombie_bus_server.strava_text import cap, describe, power_prs
+from zombie_bus_server.strava_text import describe, power_best
 
 
-def test_power_prs_name_the_duration_new_value_and_old_best_biggest_gain_first():
-    lines = power_prs(SOLO, PREV)
-    assert lines[:2] == ["🔥 15 s: 640 W (was 600)", "🔥 5 s: 870 W (was 820)"]  # +6.7%, +6.1%
-    assert "🔥 1 min: 412 W (was 398)" in lines and "🔥 15 s: 640 W (was 600)" in lines
-    # Not beaten (1 s, 2 min, 20 min) or never ridden before (60 min has no new value): left out.
-    assert not any(x.startswith(("🔥 1 s", "🔥 2 min", "🔥 20 min", "🔥 60 min")) for x in lines)
-    assert power_prs(SOLO, {}) == []  # a first ride has nothing to beat
+def test_power_best_is_the_familiar_duration_beaten_by_the_most():
+    assert power_best(SOLO, PREV) == "New 15 s best: 640 W (was 600)."  # +6.7%, ahead of 5 s at +6.1%
+    assert power_best(SOLO, {}) == ""  # a first ride has nothing to beat
 
 
-def test_a_long_list_is_cut_with_plus_n_more():
-    _, about = describe(SOLO, "luke", ctx={"prev": PREV})
-    prs = about.split("New power bests\n")[1].split("\n\n")[0].split("\n")
-    assert len(prs) == 4 and prs[-1] == "+ 3 more"  # six beaten, three shown
-    lines = cap([("Head", [f"item {i}" for i in range(10)], 4)], 10_000)
-    assert lines == ["", "Head", "item 0", "item 1", "item 2", "+ 7 more"]
-    tight = cap([("Head", [f"a long item number {i}" for i in range(10)], 6)], 80)
-    assert len("\n".join(tight)) <= 80 or len(tight) == 4
-    assert tight[-1].startswith("+ ")
+def no_emoji(text: str) -> bool:
+    return all(ord(c) < 0x2190 for c in text)
+
+
+def test_race_post_leads_with_the_result():
+    title, about = describe(
+        RACE, "luke", "https://www.cranky.life/p/abc", {"prev": PREV, "places": FREE_PLACES}
+    )
+    assert title == "Nundah Crit · 3rd"
+    assert about == (
+        "3rd of 14 · 6 laps · 12.3 km · 40:00\nNP 248 W · avg 221 W\n\n"
+        "New 15 s best: 640 W (was 600).\n"
+        "Burned off 1.3 meat pies. Replace as needed.\n\n"
+        "Postcard: https://www.cranky.life/p/abc\nRidden on Cranky · cranky.life"
+    )
+    dnf = {**RACE, "race": {**RACE["race"], "game": "race", "name": "Mount Coot-tha", "place": None}}
+    title, about = describe(dnf, "luke")
+    assert title == "Mount Coot-tha road race" and about.startswith("Did not finish · 6 laps")
+    one = {**RACE, "race": {**RACE["race"], "game": "points", "laps": 1, "place": 1}}
+    assert describe(one, "luke")[0] == "Nundah Crit points race · 1st"
+    assert describe(one, "luke")[1].startswith("1st of 14 · 12.3 km")
 
 
 def test_bus_ride_post():
     title, about = describe(BUS, "luke", "https://www.cranky.life/p/abc", {"prev": PREV})
-    assert title == "🧟 Zombie Bus · Lunch Break Quickie · survived with a 42 m gap"
-    assert about.startswith("Score 1234 · 15.3 km · armour 64%\n\nThe bus\nMe: NP 231 W")
-    assert "🏆 Iron Lungs: Luke (92% compliance)" in about and "🏆 Fell Off King" in about
-    assert "⚡ Sprint 1: 812 W for 10 s, MEGA" in about
-    assert "🧟 Kept the horde 42 m back" in about and "🪦 Fell off 1×" in about
-    assert "✨ Best bit: Air strike flattened the front of the horde" in about
-    assert "🥧 Burned off 2.4 meat pies" in about
-    assert about.endswith("Postcard: https://www.cranky.life/p/abc\nRidden on Cranky · cranky.life")
+    assert title == "Zombie Bus · Lunch Break Quickie · survived with a 42 m gap"
+    assert about == (
+        "Score 1234 · 15.3 km · NP 231 W\nCrew: Luke, Alex, Steve\n\n"
+        "Won Iron Lungs (92% compliance).\nKept the horde 42 m back. They'll be fine.\n\n"
+        "Postcard: https://www.cranky.life/p/abc\nRidden on Cranky · cranky.life"
+    )
 
 
-def test_free_ride_post_names_each_segment_with_time_and_crew_placing():
+def test_free_ride_post_names_one_notable_segment_not_a_list():
     title, about = describe(FREE, "luke", ctx={"prev": PREV, "places": FREE_PLACES})
-    assert title == "👑 Mount Coot-tha · Cranky free ride"
-    assert "⛰️ Mt Coot-tha Lookout climb: 6:52, 301 W, 👑 fastest of 4 in the crew · PR (was 7:11)" in about
-    assert "⚡ Mount Coot-tha · sprint: 21.4 s, 702 W, 🥈 2nd of 3 in the crew" in about
-    assert "⏱️ Mount Coot-tha: 39:51, 222 W, 🥉 3rd of 3 in the crew · first go" in about
-    assert about.index("KOMs and sprints") < about.index("Segments")
-    assert "✨ Best bit: Mt Coot-tha Lookout climb in 6:52, quicker than the whole crew" in about
-    assert "segment PR" not in about  # no bare counts
+    assert title == "Mount Coot-tha · Cranky free ride"
+    assert "Quickest of 4 in the crew on Mt Coot-tha Lookout climb: 6:52." in about
+    assert "sprint" not in about and "39:51" not in about  # the other segments are left out
+    _, about = describe(FREE, "luke")  # no crew placings: the climb's PR instead
+    assert "PR on Mt Coot-tha Lookout climb: 6:52 (was 7:11)." in about
 
 
 def test_solo_workout_post():
     title, about = describe(SOLO, "luke", ctx={"prev": PREV})
-    assert title == "💪 Sweet Spot 3x10 · Cranky workout"
-    assert about.startswith("1:01:40 · NP 240 W · avg 220 W\nTSS 70 · IF 0.86 · 93% on plan")
-    assert "New power bests\n🔥 15 s: 640 W (was 600)" in about
-    assert "✨ Best bit: a new 15 s best, 640 W" in about
+    assert title == "Sweet Spot 3x10 · Cranky workout"
+    assert about.startswith("1:01:40 · NP 240 W · avg 220 W\nTSS 70 · IF 0.86 · 93% on plan\n\n")
+    assert "New 15 s best: 640 W (was 600)." in about and "870 W" not in about
     assert about.endswith("\nRidden on Cranky · cranky.life")
 
 
-def test_every_post_stays_under_the_length_cap():
+def test_every_post_is_short_and_has_no_emojis():
     huge = copy.deepcopy(FREE)
     huge["segments"] = [dict(FREE["segments"][0], segment=f"s{i}", name=f"Climb {i}") for i in range(40)]
-    _, about = describe(huge, "luke", "https://www.cranky.life/p/abc", {"prev": PREV})
-    assert len(about) < 1700 and "more" in about
+    for s in (huge, BUS, FREE, SOLO, RACE):
+        title, about = describe(s, "luke", "https://www.cranky.life/p/abc", {"prev": PREV})
+        assert len(about.split("\n")) <= 9 and no_emoji(title + about), title
 
 
 def test_context_has_the_old_bests_and_the_crew_placings():
@@ -109,21 +113,19 @@ def test_old_rides_in_games_that_have_gone_still_get_a_plain_post():
     }
     title, about = describe(ambo, "luke")
     assert (
-        title.startswith("🚑 Kidney Stone Express · ")
-        and "Crew score 4321" in about
-        and "Crew: Luke" in about
+        title.startswith("Kidney Stone Express · ") and "Crew score 4321" in about and "Crew: Luke" in about
     )
     for mode in ("madness", "date", "climate", "watch", "last", "ttt", "quiz", "galley", "hunt"):
         title, about = describe({"group": {"mode": mode, "awards": [{"award": "X"}, "junk"]}}, "luke")
-        assert " · Ride" in title and "Crew score" not in about and "🏆 X: ?" in about
-    assert describe({"group": {"mode": "madness"}}, "luke")[0] == "🤯 VO2 Madness · Ride"
+        assert " · Ride" in title and "Crew score" not in about and "X" not in about
+    assert describe({"group": {"mode": "madness"}}, "luke")[0] == "VO2 Madness · Ride"
 
 
 def test_an_old_bus_ride_with_scrap_still_posts_and_never_mentions_it():
     old = copy.deepcopy(BUS)
     old["group"]["scrap"] = 412
     title, about = describe(old, "luke")
-    assert title.startswith("🧟 Zombie Bus · ") and "Score 1234" in about
+    assert title.startswith("Zombie Bus · ") and "Score 1234" in about
     assert "scrap" not in (title + about).lower()
 
 
@@ -131,5 +133,5 @@ def test_an_old_bus_ride_with_servo_shop_fields_still_posts_and_never_mentions_t
     old = copy.deepcopy(BUS)
     old["group"] |= {"shop": True, "wares": ["plating", "ram"], "repel": 1, "syncw": 3}
     title, about = describe(old, "luke")
-    assert title.startswith("🧟 Zombie Bus · ") and "Score 1234" in about
+    assert title.startswith("Zombie Bus · ") and "Score 1234" in about
     assert not {"shop", "upgrade", "repellent"} & set((title + about).lower().split())

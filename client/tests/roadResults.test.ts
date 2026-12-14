@@ -6,7 +6,7 @@ vi.mock('../src/ui/dom', async (orig) => ({
   h: (tag: string, _a: unknown, ...kids: unknown[]) => ({ tag, kids }),
   avatar: () => '',
 }))
-const { roadSection, roadTvEnd } = await import('../src/ui/roadResults')
+const { raceResult, roadSection, roadTvEnd } = await import('../src/ui/roadResults')
 
 type Node = string | { tag: string; kids: unknown[] }
 const text = (n: unknown): string =>
@@ -67,5 +67,15 @@ describe('road results for a game that has gone', () => {
     const crit = text(roadSection(old('crit', { award: { kind: 'prime', id: 'kev' } }), 'me'))
     expect(crit).toContain('Kev won the prime')
     expect(crit).not.toContain('Points')
+  })
+})
+
+describe('my race result for the Strava post', () => {
+  it('has the place and the field, and no place for a rider who did not finish or joined late', () => {
+    const g = old('crit', {})
+    expect(raceResult(g, 'kev')).toEqual({ name: 'Nundah', game: 'crit', laps: 2, place: 2, of: 3 })
+    expect(raceResult(g, 'bob').place).toBeNull()
+    g.riders[0].late = true
+    expect(raceResult(g, 'me').place).toBeNull()
   })
 })
