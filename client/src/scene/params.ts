@@ -141,6 +141,23 @@ export const VIS = {
     /** Ghost riders (a best effort ridden again): how solid, how far towards white, and metres right of the rider's lane. */
     ghost: { opacity: 0.4, pale: 0.55, lanes: [1.2, 2.3] },
     /**
+     * My rider in a group ride or race: a soft ring of the app's accent on the road under the bike, `across` by
+     * `along` m (outer edge), the band `width` of its radius round a disc of `fill` opacity, breathing by `pulse` of its opacity every `periodS`, `lift` m off the road.
+     */
+    /** Every rider and bike on the road, against the road and the scenery (read when a figure is built). */
+    riderScale: 0.92,
+    meRing: {
+      colour: '#f2b705',
+      opacity: 0.95,
+      across: 1.7,
+      along: 2.9,
+      width: 0.28,
+      fill: 0.22,
+      pulse: 0.2,
+      periodS: 2.4,
+      lift: 0.12,
+    },
+    /**
      * Race riders past the nearest `full` (within `nearM` of the camera rider) are drawn cheaply, all in two
      * instanced meshes in their jersey colour and without name tags. A full figure keeps its place until it is
      * `holdM` further off than that, so riders on the edge do not flicker between the two.
@@ -152,8 +169,8 @@ export const VIS = {
     hiddenFrameMs: 1000,
     /** Smooth edges, for a world that starts at medium quality or better (read when the world is made). */
     antialias: 1,
-    camBack: 9,
-    camHeight: 3.7,
+    camBack: 10.5,
+    camHeight: 4.2,
     camSide: 0,
     camLook: 20,
     /** 0 aims the camera at the rider, 1 at the point `camLook` up the road. */

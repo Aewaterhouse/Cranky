@@ -219,7 +219,7 @@ export class PackWorld implements RoadScene {
     this.key.castShadow = VIS.shadow > 0
     this.tiles.tint(unlitTint(env, this.tint))
 
-    this.riders.update(this.state.riders, this.state.me, dt)
+    this.riders.update(this.state.riders, this.state.me, dt, this.state)
     const shot = this.shot
     const d = shot?.d ?? this.riders.meD
     const me = shot ? this.field.path.poseAt(d, this.focus) : this.riders.me

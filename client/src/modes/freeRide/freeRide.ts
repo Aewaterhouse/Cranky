@@ -236,9 +236,10 @@ export function runFreeRide(
       fast,
       dt,
       speed: speed * band * fast,
+      race: link?.isRace(),
     })
     const others = [...(link?.others() ?? []), ...riders]
-    scene.draw([me, ...others])
+    scene.draw([me, ...others], { ring: !!link, noTags: link?.isRace() })
     if (link?.isRace() && !pause.starting) scene.racePhotos(dist, route.distance)
     ride.rec.distance = Math.round(dist)
     ride.rec.ascent = Math.round(route.ascent - ascentFrom(route, dist))
@@ -303,8 +304,12 @@ export function runFreeRide(
       }
     }
   }
-  const timer = setInterval(tick, 200)
+  // A step is due every tickMs, from the timer or from a frame, whichever comes first (see CFG.freeRide.tickMs).
+  const due = () => performance.now() - last >= CFG.freeRide.tickMs * 0.9 && tick()
+  const timer = setInterval(due, CFG.freeRide.tickMs)
+  const onFrame = () => finished || (due(), requestAnimationFrame(onFrame))
   tick()
+  requestAnimationFrame(onFrame)
 
   /** Stops the ride and shows the results; `road` is the server's crew results at the end of a group ride. */
   async function end(road?: RoadSummary) {

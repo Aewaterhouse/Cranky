@@ -31,11 +31,13 @@ export function rideExtras(
   const base = baseRoute(route)
   // Efforts wait on this device until the rider keeps the ride on the results screen.
   if (!rec.sim) holdEfforts(rec.startedAt)
+  let quiet = false
   const segs = segmentRun(
     route,
     rider,
     rideBests(rider.id, base.id),
     (text, level) => {
+      if (quiet) return
       view.toast(text, level ? CFG.hud.toastBigS : undefined)
       if (level) (level > 1 ? SFX.MEGA : SFX.GREAT)()
       if (level) speak(text)
@@ -61,13 +63,15 @@ export function rideExtras(
     /**
      * Every tick: the segment panel's state, the whole-route splits, the heads-up for the next sprint or KOM
      * (`speed` in m/s, for its countdown) and the riders that are not really there (ghosts and dev mates). `fast` is the dev speed-up, so the scene carries a ghost on at the right pace.
+     * `race`: segments are still timed and saved but never announced (no panel, heads-up, toast or voice).
      */
     tick(
       dist: number,
       el: number,
       power: number,
-      { paused = false, fast = 1, dt = 0, speed = 0 } = {},
+      { paused = false, fast = 1, dt = 0, speed = 0, race = false } = {},
     ) {
+      quiet = race
       // In a group ride a jump up the road is a late join or a rejoin, not riding.
       const jumped = o.group && dist - was.dist > CFG.segments.jumpM
       const out = segs.tick(dist, el, power, Math.max(0, el - was.el), jumped)
@@ -79,9 +83,10 @@ export function rideExtras(
       })
       was = { dist, el }
       stepGhosts(mates, route, totalMass(rider.kg), paused, fast, dt)
+      const warn = warnings.step(dist, paused ? 0 : speed)
       return {
-        ...out,
-        warn: warnings.step(dist, paused ? 0 : speed),
+        whole: out.whole,
+        ...(race ? {} : { seg: out.seg, board: out.board, warn }),
         riders: [...mates.map((g) => ({ ...g.rider, wkg: g.watts / rider.kg })), ...riders],
       }
     },
