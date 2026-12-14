@@ -25,6 +25,8 @@ export interface RouteSummary {
   loop?: boolean
   /** Cut from one of the crew's own recordings, not drawn from map data. */
   real?: boolean
+  /** A race course: the only routes races run on. */
+  race?: boolean
   /** A finished, baked route from cranky-routes; the rest are rough. */
   baked?: boolean
 }
@@ -52,6 +54,8 @@ export const ROUTE_INDEX: RouteSummary[] = Object.values(
     import: 'default',
   }),
 ).flat()
+/** The routes a race may run on. */
+export const RACE_ROUTES = ROUTE_INDEX.filter((r) => r.race)
 const packs = import.meta.glob<RoutePack>(
   ['../../../content/routes/*.json', '!**/index.json', '!**/credits.json'],
   { import: 'default' },

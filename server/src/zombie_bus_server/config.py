@@ -366,7 +366,7 @@ ROAD_UTURN_SHIFT_M = 3.5
 ROAD_UTURN_BULB_M = 12
 ROAD_LAPS_MAX = 99
 ROAD_LAPS_MAX_M = 300_000
-ROAD_DEFAULT_ROUTE = "nundah-crit"
+ROAD_DEFAULT_ROUTE = "nundah-crit"  # a race course: where a race on any other route moves
 ROAD_DEFAULT_LAPS = 3
 # Drafting: each moving rider ahead within DRAFT_REACH_M counts fully inside DRAFT_FULL_M and fades
 # exponentially (e-fold every DRAFT_DECAY_M) beyond. The count picks the CdA saving from the host's level,
@@ -487,12 +487,14 @@ ROAD_BOT_HOLD_M = 40  # a bot fights to hold the wheel it had until this far off
 ROAD_BOT_PASS_M = 3  # a wheel this far off the rider ahead of it is losing contact: go past it
 ROAD_BOT_REACT_M = 25  # only riders this close to a move decide whether to go with it
 ROAD_BOT_WBAL_CAP_S = 20  # the power cap is CP + W'bal / this
+ROAD_BOT_READ = 0.25  # share of the wheel's speeding up or slowing a following bot matches as it happens
 ROAD_BOT_SPRINT_FADE_S = 8
 ROAD_BOT_WHEEL_M = 1.0  # bots sit this far behind the wheel (two abreast, so a bike length)
 ROAD_BOT_TAU_S = 3.0  # matching closes a speed difference over this long
 ROAD_BOT_CLOSE_MS = 1.2  # and closes a gap to the wheel at up to this much faster
 ROAD_BOT_DROP = (0.05, 15, 8)  # gives up with W'bal under this share, this many metres off, growing this long
 ROAD_BOT_DROPPED_X = 0.85
+ROAD_BOT_REGROUP_S = 10  # a dropped bot alone eases up for a rider this close behind
 ROAD_BOT_REJOIN = 0.5  # a dropped bot rides with others again once W'bal is back to this share
 ROAD_BOT_FRESH = 0.6  # W'bal share needed to start or follow a move
 ROAD_BOT_SWING = (0.6, 4)  # after a turn: this share of CP for at least this long, until passed
@@ -527,8 +529,17 @@ ROAD_BOT_CLIMB = (4.0, 300, 0.4)  # a climber goes on climbs steeper than %, thi
 ROAD_BOT_ATTACK_POS_M = 20  # moves start within this of the front of the group
 # Terrain. A climb: this % or more, dips of up to this many points bridged, rising m over at least m.
 ROAD_BOT_HILL_MIN = (2.0, 3, 6.0, 100)
-# On a climb: this x CP plus this share of W'bal spread over the s to the crest (at least this many s).
-ROAD_BOT_PUSH = (1.0, 0.6, 20)
+# On a climb: x CP plus a share of W'bal spread over the seconds to the crest (at least PUSH_LEAST_S),
+# and a ramp steeper than the climb's mean at no more than ramp x those watts. The bunch starts at
+# PUSH_EARLY and eases into its course's push (by the square of the share of the race gone, full at the
+# last value). A circuit's many laps keep it near tempo; a road race saves itself early, goes hard late.
+ROAD_BOT_PUSH_EARLY = (0.8, 0.0, 1.0)  # x CP, W'bal share, ramp x
+ROAD_BOT_PUSH = {
+    "circuit": (0.9, 0.1, 1.0, 0.6),
+    "road": (1.2, 1.0, 1.3, 0.7),
+}  # ... and by this share of the race
+ROAD_BOT_PUSH_LEAST_S = 20
+ROAD_BOT_CIRCUIT_M = 5000  # a lap shorter than this makes a circuit
 ROAD_BOT_GEAR_MS = 2.5  # a climb is ridden no slower than this (bottom gear) while W'bal lasts
 # Coast below this %, or downhill above this m/s; ease to this share of a flat turn downhill.
 ROAD_BOT_COAST = (-3.0, 12.5, 0.5)

@@ -65,14 +65,20 @@ def pace(b: Brain, sim: RoadSim, m: Mover, p: float, up: bool = True, down: bool
         return p
     # One speed to the crest (as a gear holds it): what CP and a share of W'bal pay for on the mean gradient
     # left. Steep ramps then cost far more than the easier bits, and a long climb stays near CP.
-    base, spend, least = C.ROAD_BOT_PUSH
+    # Early in a race the bunch climbs at tempo and saves its W'; it spends more as the race goes on.
+    *late, by = C.ROAD_BOT_PUSH["circuit" if sim.road.lap.distance < C.ROAD_BOT_CIRCUIT_M else "road"]
+    k = min(1.0, m.d / (by * sim.road.distance)) ** 2
+    base, spend, ramp = (a + k * (b - a) for a, b in zip(C.ROAD_BOT_PUSH_EARLY, late, strict=True))
+    least = C.ROAD_BOT_PUSH_LEAST_S
     mass, left = total_mass(m.kg), c[1] - m.d
     need = lambda v: resistance(v, c[2], mass) * v / C.ROAD_DRIVETRAIN  # noqa: E731
+    budget = lambda v: base * b.cp + spend * b.wbal / max(least, left / v)  # noqa: E731
     lo, hi = C.ROAD_BOT_GEAR_MS, 15.0  # the lowest gear sets the slowest it goes while the legs last
     for _ in range(8):
         v = (lo + hi) / 2
-        lo, hi = (v, hi) if need(v) < base * b.cp + spend * b.wbal / max(least, left / v) else (lo, v)
-    return max(min(p, base * b.cp), resistance(lo, g, mass) * lo / C.ROAD_DRIVETRAIN)
+        lo, hi = (v, hi) if need(v) < budget(v) else (lo, v)
+    # A steep ramp costs more than the climb's mean, up to a point: then it shifts down and slows.
+    return max(min(p, base * b.cp), min(resistance(lo, g, mass) * lo / C.ROAD_DRIVETRAIN, ramp * budget(lo)))
 
 
 def moment(b: Brain, sim: RoadSim, m: Mover) -> str:

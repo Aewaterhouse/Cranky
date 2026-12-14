@@ -7,7 +7,7 @@ from zombie_bus_server.bot_brain import Brain, cap, sense, spend
 from zombie_bus_server.bot_moves import willing
 from zombie_bus_server.bot_terrain import climb_at, climbs, moment, pace
 from zombie_bus_server.modes.road import RoadSim
-from zombie_bus_server.road_physics import resistance, step_speed, total_mass
+from zombie_bus_server.road_physics import step_speed, total_mass
 
 DT = 1 / C.ROAD_TICK_HZ
 
@@ -33,20 +33,30 @@ def test_climbs_are_the_real_hills_and_a_flat_crit_has_none():
     assert climb_at(sim.road, lap + 1000) is None
 
 
-def test_a_steep_ramp_is_pushed_hard_but_a_long_climb_stays_near_cp():
-    sim, m = at("howick-street-crit", 650, 3.0)  # a 20%+ ramp near the top of Lord Street
-    p = pace(club(), sim, m, 0.8 * 210)
-    low = C.ROAD_BOT_GEAR_MS
-    assert p >= resistance(low, sim.road.grade_at(650), total_mass(70)) * low / C.ROAD_DRIVETRAIN > 400
-    assert pace(club(wbal=0.0), sim, m, 0.8 * 210) > 210  # bottom gear: it tries, the cap decides
-    sim, m = at("mount-coot-tha-back", 0, 3.0)  # alone up a 2.3 km climb: paced to the top, not blown
+def climb(route: str, start: float, end: float) -> tuple[float, float]:
+    """One bot alone up a climb: mean watts as a share of CP, and W'bal left as a share of W'."""
+    sim, m = at(route, start, 3.0)
     b, ps = club(), []
-    while m.d < 2300:
+    while m.d < end:
         ps.append(min(pace(b, sim, m, 0.8 * 210), cap(b)))
         spend(b, ps[-1], DT)
         m.v = step_speed(m.v, ps[-1], sim.road.grade_at(m.d), total_mass(70), DT)
         m.d += m.v * DT
-    assert 1.0 * 210 <= sum(ps) / len(ps) <= 1.15 * 210 and b.wbal < 0.5 * b.wp
+    return sum(ps) / len(ps) / 210, b.wbal / b.wp
+
+
+def test_climbs_are_ridden_at_tempo_early_and_pushed_late():
+    sim, m = at("howick-street-crit", 650, 3.0, laps=8)  # a 20%+ ramp near the top of Lord Street
+    early = pace(club(), sim, m, 0.8 * 210)
+    m.d += 7 * sim.road.lap.distance  # the same ramp on the last lap
+    assert early <= 0.85 * 210 < pace(club(), sim, m, 0.8 * 210)
+    # A road race: an early climb at tempo with W' kept, a late one emptied on the way to the top.
+    x, left = climb("darren-smith", 4170, 4640)
+    assert 0.8 <= x <= 1.0 and left > 0.8
+    x, left = climb("darren-smith", 18030, 18670)
+    assert x >= 1.3 and left < 0.1
+    sim, m = at("darren-smith", 18530, 3.0)
+    assert pace(club(wbal=0.0), sim, m, 0.8 * 210) > 210  # bottom gear: it tries, the cap decides
 
 
 def test_descents_are_coasted_unless_chasing():

@@ -71,6 +71,28 @@ def test_a_bot_that_cannot_hold_the_wheel_is_dropped_and_stops_chasing():
     assert brains["b"].state == "dropped" and p == pytest.approx(C.ROAD_BOT_DROPPED_X * 200)
 
 
+def test_a_dropped_bot_alone_eases_for_a_rider_close_behind():
+    sim = RoadSim("nundah-crit", 3, game="race")
+    b, o = sim.add("b", 70, 200), sim.add("o", 70, 200)
+    b.d, b.v, o.d, o.v, sim.el = 100, 10, 50, 10, 60
+    brains = {"b": brain(state="dropped", wbal=1000.0)}
+    p = think(brains["b"], sim, b, sense(sim, brains), brains, DT)
+    assert p == pytest.approx(C.ROAD_BOT_SWING[0] * 200)  # 5 s back: wait for company
+    o.d = -100
+    p = think(brains["b"], sim, b, sense(sim, brains), brains, DT)
+    assert p == pytest.approx(C.ROAD_BOT_DROPPED_X * 200)  # 20 s back: ride on
+
+
+def test_a_surge_is_a_move_to_answer_only_up_a_climb():
+    sim = RoadSim("howick-street-crit", 3, game="race")
+    s = sim.add("s", 65, 200)
+    s.d, sim.el = 400, 60  # Lord Street
+    brains = {"s": brain(kind="puncher", state="attack", move="surge")}
+    assert "s" in sense(sim, brains).keys
+    s.d = 1000  # the descent
+    assert "s" not in sense(sim, brains).keys
+
+
 def test_the_same_seed_gives_the_same_race():
     def run() -> list:
         sim, brains = field("nundah-crit", 1, "race", "C", 7, 5)
