@@ -197,7 +197,7 @@ export class RoadLink {
         .sort((a, b) => (a[1].d - b[1].d) * want)[0]
     const [id, r] = near(1) ?? near(-1) ?? []
     if (!id || !r) return place
-    const secs = Math.round(Math.abs(r.d - me.d) / Math.max(me.v, 3))
+    const secs = Math.round(Math.abs(r.d - me.d) / Math.max(me.v, r.v, 3))
     const who = this.info.get(id)?.name ?? 'Someone'
     return `${place} · ${secs} s ${r.d > me.d ? 'to' : 'on'} ${who}`
   }
