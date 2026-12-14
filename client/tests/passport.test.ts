@@ -100,8 +100,10 @@ describe('passport badges', () => {
       'mondo',
       'full-gas-friday',
       'nundah-crit',
+      'muzz-outer',
+      'muzz-inner',
     ]
-    expect(got(finishAll(me, brisbane.slice(1)))).toEqual(['pp1'])
+    expect(got(finishAll(me, brisbane.slice(1)))).toEqual(['pp1', 'pp5'])
     expect(got(finishAll(me, brisbane))).toEqual(['pp1', 'pp5', 'ppBris'])
     const states = ['nundah-crit', 'akuna-bay', 'beach-road', 'ben-lomond', 'willunga-hill']
     expect(got(finishAll(me, states))).toEqual(['pp1', 'pp5', 'ppStates'])

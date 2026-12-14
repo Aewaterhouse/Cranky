@@ -43,6 +43,15 @@ def test_howick_rides_as_a_baked_loop_for_several_laps():
     assert all(r["time"] for r in sim.rules.results(sim))
 
 
+@pytest.mark.parametrize("route, lap", [("muzz-outer", 1161.73), ("muzz-inner", 1466.2)])
+def test_muzz_layouts_ride_as_baked_loops(route, lap):
+    sim = four(route, 2)
+    assert sim.road.distance == pytest.approx(2 * lap, abs=1)
+    while not sim.rules.over(sim):
+        sim.step(DT)
+    assert all(r["time"] for r in sim.rules.results(sim))
+
+
 def test_lakeside_rides_as_a_baked_loop():
     sim = four("lakeside", 2)
     assert sim.road.distance == pytest.approx(2 * 2328.49, abs=1)

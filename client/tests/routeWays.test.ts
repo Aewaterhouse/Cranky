@@ -58,6 +58,16 @@ describe('finish lines and the way round (pack 2.5)', () => {
     expect((await loadRoute('willunga-hill', true)).rev).toBeUndefined()
   })
 
+  it('rides both Muzz layouts clockwise forward, to the Clubhouse line either way', async () => {
+    for (const id of ['muzz-outer', 'muzz-inner']) {
+      const [fwd, rev] = await Promise.all([loadRoute(id), loadRoute(id, true)])
+      expect(clockwise(fwd)).toBe(true)
+      expect(rev.name).toMatch(/anticlockwise$/)
+      for (const r of [fwd, rev])
+        expect(r.finishes).toEqual([{ name: 'Clubhouse', at: r.distance }])
+    }
+  })
+
   it('ends a lap ride at the finish on its last lap', async () => {
     const lap = await loadRoute('lakeside', true)
     const at = finishAt(lap, 'Hill top')

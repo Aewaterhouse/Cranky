@@ -66,6 +66,8 @@ export const ROUTE_AT: Record<string, LL> = {
   'nundah-crit': [153.068, -27.409],
   'howick-street-crit': [147.143, -41.446],
   lakeside: [152.965, -27.228],
+  'muzz-outer': [153.104, -27.468],
+  'muzz-inner': [153.104, -27.468],
   'willunga-hill': [138.562, -35.276],
 }
 

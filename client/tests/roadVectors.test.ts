@@ -27,6 +27,7 @@ const WAYS = [
   { id: 'lakeside', laps: 2, rev: true, finish: 'Hill top' },
   { id: 'lakeside', laps: 1, rev: false, finish: 'Hill top' },
   { id: 'nundah-crit', laps: 1, rev: true, finish: undefined },
+  { id: 'muzz-inner', laps: 2, rev: true, finish: 'Clubhouse' },
 ]
 const SAMPLES = 40
 

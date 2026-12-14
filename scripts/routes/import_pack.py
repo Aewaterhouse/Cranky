@@ -30,7 +30,11 @@ REGION = {"howick-street-crit": "TAS"}  # QLD otherwise
 # The app's own card text where the pack's description is not written for riders.
 BLURB = {
     "howick-street-crit": "Launceston's Howick Street criterium: 1.6 km a lap with a proper hill in it, "
-    "which is not what anyone signs up to a crit for. Up, over, down, repeat."
+    "which is not what anyone signs up to a crit for. Up, over, down, repeat.",
+    "muzz-outer": "Balmoral Cycling Club at Murarrie, the outer layout: 1.16 km of smooth, flat club track "
+    "round open parkland, past the clubhouse on the main straight.",
+    "muzz-inner": 'Balmoral Cycling Club at Murarrie, the inner "OG" layout: 1.47 km, the perimeter with an S'
+    " and two tight hairpins through the middle.",
 }
 SMOOTH_M = (
     20  # pack heights are already smooth; the app only evens out its 10 m samples

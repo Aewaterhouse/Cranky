@@ -280,6 +280,8 @@ export const PLACE = {
       'nundah-crit': 'Nundah',
       'howick-street-crit': 'Launceston',
       lakeside: 'Kurwongbah',
+      'muzz-outer': 'Murarrie',
+      'muzz-inner': 'Murarrie',
     } as Record<string, string>,
     /** The small print under the town's name, one picked per route. */
     townLines: [

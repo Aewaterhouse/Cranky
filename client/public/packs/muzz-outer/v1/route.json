@@ -1,0 +1,113 @@
+{
+ "attribution": [
+  {
+   "licence": "ODbL 1.0",
+   "source": "OpenStreetMap contributors",
+   "url": "https://download.geofabrik.de/australia-oceania/australia-261116.osm.pbf"
+  },
+  {
+   "licence": "CC BY-SA 4.0",
+   "notice": "In consideration of the State of Queensland permitting use of this data you acknowledge and agree that the State gives no warranty in relation to the data (including accuracy, reliability, completeness, currency or suitability) and accepts no liability (including without limitation, liability in negligence) for any loss, damage or costs (including consequential damage) relating to any use of the data.",
+   "source": "Includes material © State of Queensland (Department of Natural Resources and Mines, Manufacturing, and Regional and Rural Development); © Commonwealth of Australia (Geoscience Australia, The Australian Hydrographic Office); © www.deepreef.org 2025",
+   "url": "https://spatial-img.information.qld.gov.au/arcgis/rest/services/Elevation/QldDem/ImageServer"
+  },
+  {
+   "licence": "CC BY 4.0",
+   "source": "Meta and World Resources Institute, High Resolution Canopy Height Maps",
+   "url": "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm"
+  },
+  {
+   "licence": "ODbL 1.0",
+   "source": "Microsoft Global ML Building Footprints",
+   "url": "https://github.com/microsoft/GlobalMLBuildingFootprints"
+  }
+ ],
+ "build": {
+  "commit": "31fc03a",
+  "date": "2026-12-14",
+  "inputs": {
+   "meta-chm-muzz-outer-1m": "1489a6729fbc56f5450293f04edbb0e6101e276142bddfc3214a922a9093fc79",
+   "meta-chm-muzz-outer-5m": "89aea8f78bf1bac9ece7c262883a39e8df56d0f8c3e5a55ab278450acd1b0d5e",
+   "ms-buildings": "30c022b0cd1827666de4dcc38edbef7b0b5dfa538357c1560894a93dfc58b6c1",
+   "osm-australia": "1d2edfb2fb53ee3887049150d7e43110721329d960304fa6d50d13b6787b8ce7",
+   "qlddem-muzz-outer-far-5m": "a713f18db6d153237edd9d43b63327bd996ab3512fa928b5121dc06699c64f47",
+   "qlddem-muzz-outer-mid-1m": "ae6ca23dc768afffd576c0449b6846759d14b683a4c538bb083b39743eab429e"
+  }
+ },
+ "climbs_published": [],
+ "crs": "EPSG:7856",
+ "description": "The outer loop: 1.18 km of smooth purpose-built track round open parkland, flat and fast, past the big clubhouse on the main straight.",
+ "finishes": [
+  {
+   "d_m": 0.0,
+   "directions": [
+    "forward",
+    "reverse"
+   ],
+   "name": "Clubhouse"
+  }
+ ],
+ "id": "muzz-outer",
+ "length_m": 1161.732,
+ "loop": true,
+ "name": "Muzz Outer",
+ "origin": [
+  510300.0,
+  6961700.0,
+  2.0
+ ],
+ "origin_mga56": [
+  510300.0,
+  6961700.0,
+  2.0
+ ],
+ "paths": {
+  "columns": [
+   "fwd_x",
+   "fwd_y",
+   "fwd_z",
+   "fwd_heading",
+   "rev_x",
+   "rev_y",
+   "rev_z",
+   "rev_heading"
+  ],
+  "file": "paths.bin"
+ },
+ "profile": {
+  "columns": [
+   "d",
+   "x",
+   "y",
+   "z",
+   "grade",
+   "heading",
+   "bank",
+   "width_left",
+   "width_right",
+   "flags"
+  ],
+  "count": 582,
+  "file": "profile.bin",
+  "spacing_m": 2.0
+ },
+ "ride": {
+  "columns": [
+   "offset_fwd",
+   "offset_rev"
+  ],
+  "file": "ride.bin"
+ },
+ "schema_version": "2.5.0",
+ "segments": [],
+ "start_finish": {
+  "forward": {
+   "finish_m": 1161.732,
+   "start_m": 0.0
+  },
+  "reverse": {
+   "finish_m": 1161.732,
+   "start_m": 0.0
+  }
+ }
+}

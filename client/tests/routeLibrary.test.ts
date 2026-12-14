@@ -35,6 +35,8 @@ describe('real rides', () => {
       'metros-road-race',
       'mondo',
       'mount-coot-tha-back',
+      'muzz-inner',
+      'muzz-outer',
       'nundah-crit',
     ])
   })
@@ -45,6 +47,8 @@ describe('real rides', () => {
       'howick-street-crit',
       'lakeside',
       'metros-road-race',
+      'muzz-inner',
+      'muzz-outer',
       'nundah-crit',
     ])
     expect(ids).toContain(CFG.road.race.route)

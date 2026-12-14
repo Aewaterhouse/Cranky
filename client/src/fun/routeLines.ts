@@ -28,6 +28,10 @@ export const ROUTE_LINES: Record<string, string> = {
   'howick-street-crit': 'A crit with a hill in it. Launceston does not do flat.',
   lakeside:
     'Club crits by the lake at Kurwongbah: flat along the water, then a short, steep kick to the crest.',
+  'muzz-outer':
+    'Balmoral club racing on the outer loop at Murarrie: flat, fast and nowhere to hide.',
+  'muzz-inner':
+    'The old Muzz layout: the outer loop with an S and two hairpins through the middle.',
 }
 
 const SPARE = [
