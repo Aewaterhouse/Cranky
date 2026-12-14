@@ -105,6 +105,10 @@ def brains(room: RoadRoom) -> dict[str, Brain]:
         rng = random.Random(f"{room.code}:{rid}:{room.races}")
         cp = room.riders[rid].ftp
         tr = traits(x["kind"], rng, agg)
+        order = C.ROAD_BOT_ORDER[grade(room)]
+        tr["kick"] = rng.uniform((1 + order) / 2, (3 - order) / 2)
+        if x["kind"] in C.ROAD_BOT_PLACE and rng.random() < order:
+            tr["place"] = C.ROAD_BOT_PLACE[x["kind"]]
         out[rid] = Brain(rid, x["kind"], cp, wp * t["wp"] * kg, p5 * t["p5"] * kg, agg, tr)
         out[rid].next_surge = tr.get("surge_every", 0.0)
     sprinters = [rid for rid, b in out.items() if b.kind == "sprinter"]

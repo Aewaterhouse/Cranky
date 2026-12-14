@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from . import config as C
 from .bot_moves import MOVES, follows, move_watts, moves, sprinting, willing
-from .bot_terrain import climb_at, pace
+from .bot_terrain import climb_at, pace, wind_up
 from .road_physics import resistance, total_mass
 
 if TYPE_CHECKING:
@@ -175,10 +175,14 @@ def wheel(b: Brain, m: Mover, f: Field, i: int, brains: dict[str, Brain]) -> Mov
 def think(b: Brain, sim: RoadSim, m: Mover, f: Field, brains: dict[str, Brain], dt: float) -> float:
     """This tick's watts for one bot."""
     el, i = sim.el, f.rank[m.id]
-    g, t = f.grp[i], C.ROAD_BOT_TYPES[b.kind]
-    if sprinting(b, sim, m):
+    g, t, fin = f.grp[i], C.ROAD_BOT_TYPES[b.kind], wind_up(sim.road, m.d)
+    if sprinting(b, sim, m, f.ahead_s[g]):
         b.state, b.sprint_t = "sprint", b.sprint_t + dt
-        return min(b.p5 * (0.7 + 0.3 * math.exp(-b.sprint_t / C.ROAD_BOT_SPRINT_FADE_S)), cap(b))
+        # For the finish, all out: its 5 s peak fading, W'bal spent by the line (not held by the general cap).
+        line = sim.rules.line(sim, m)
+        left = C.ROAD_BOT_SPRINT_SPEND * (line - m.d) / max(3.0, m.v)
+        top = b.cp + b.wbal / max(1.0, left) if line >= sim.road.distance - 1 else cap(b)
+        return min(b.p5 * (0.7 + 0.3 * math.exp(-b.sprint_t / C.ROAD_BOT_SPRINT_FADE_S)), top)
     if b.state == "sprint":
         b.state, b.sprint_t = "sit", 0.0
     b.dec = {k: v for k, v in b.dec.items() if k in f.keys.values()}
@@ -251,28 +255,35 @@ def think(b: Brain, sim: RoadSim, m: Mover, f: Field, brains: dict[str, Brain], 
             wb is not None and wb.state == "pull" and wb.chasing
         )  # already behind a rider doing the chasing
         up = ahead is not None and b.state == "sit" and not busy and willing(b, sim, m, f, g, brains)
+        # The finale: a sprinter (and its domestique) that places moves up a bunch with nobody up the road.
+        up |= fin > 0 and ahead is None and b.state == "sit" and b.traits.get("place", 99) < i - f.head[g]
         return max(0.0, min(match(sim, m, w, C.ROAD_BOT_MOVE_UP_MS if up else 0.0), cap(b)))
     if b.traits.get("sit"):  # only ever sits in (the headless tests' person): no turns, no swinging off
         return min(pace(b, sim, m, C.ROAD_BOT_SOFT[0] * b.cp), cap(b))
     # The front of its group: a turn, then swing off. With someone up the road, chase or soft-pedal.
     share = getattr(sim.rules, "share", None) if sim.game == "handicap" else None
+    lead_out = fin and ahead is None and b.kind == "domestique"  # leads the finale out until empty
     if b.state != "pull":
         b.chasing = ahead is not None and (share is not None or willing(b, sim, m, f, g, brains))
         soft = ahead is not None and not b.chasing
         turn = b.traits.get("turn", 15) * (C.ROAD_BOT_CHASE[3] if b.chasing else 1)
         b.state, b.until = "pull", el + (C.ROAD_BOT_SOFT[1] if soft else turn)
-    elif el >= b.until and behind:
+    elif el >= b.until and behind and not (lead_out and b.wbal > C.ROAD_BOT_LEADOUT * b.wp):
         b.state, b.until = "swing", el + C.ROAD_BOT_SWING[1]
         return pace(b, sim, m, C.ROAD_BOT_SWING[0] * b.cp, False)
     if share is not None:
         x = share
     elif ahead is None:
         x = C.ROAD_BOT_BREAK_X if b.brk else t["pull"]
-    else:
+        # The finale winds up the bunch. A break (smaller than the group behind) rides its W'bal out.
+        if fin and f.behind_s[g] is not None and f.n[g] < f.n[g + 1]:
+            fin = 1 + b.wbal / max(10.0, (sim.road.distance - m.d) / max(3.0, m.v)) / b.cp
+        x = max(x, fin)
+    else:  # (a chase goes as hard as the gap says, finale or not)
         x0, per, top, _ = C.ROAD_BOT_CHASE
         bonus = C.ROAD_BOT_HUMAN_CHASE[1] if any(f.hum[:g]) else 0.0
         x = min(top, x0 + per * ahead + bonus) if b.chasing else C.ROAD_BOT_SOFT[0] if behind else t["pull"]
-    return min(pace(b, sim, m, x * b.cp, down=not b.chasing), cap(b))
+    return min(pace(b, sim, m, x * b.cp, down=not b.chasing and not fin), cap(b))
 
 
 def drive(sim: RoadSim, brains: dict[str, Brain], dt: float) -> None:

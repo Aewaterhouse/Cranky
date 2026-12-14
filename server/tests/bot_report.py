@@ -17,7 +17,9 @@ from statistics import mean, median
 
 from bot_field import DT, field, group_of
 
+from zombie_bus_server import config as C
 from zombie_bus_server.bot_brain import drive
+from zombie_bus_server.bot_terrain import kick_m, wind_up
 
 # The race courses: laps and game, chosen for a 30-60 min C-grade race.
 COURSES = {
@@ -69,7 +71,9 @@ def run(job: tuple) -> dict:
     pos = {i: [] for i in ids}
     lead_n, main_n, speed, groups, alone = [], [], [], [], []
     moves, made, state0 = [], {i: 0 for i in ids}, {i: "sit" for i in ids}
-    drops = []
+    drops, launch = [], {}  # launch: metres out and W'bal share when a bot went for the finish
+    road = sim.road
+    kick, hard = kick_m(road.lap.id, road.lap.rev, road.at), C.ROAD_BOT_FINALE["hard"][0]
     tick = 0
     while sim.first_fin is None and sim.el < 3 * 3600:
         drive(sim, brains, DT)
@@ -86,6 +90,9 @@ def run(job: tuple) -> dict:
                 g = max(sim.road.grade_at(m.d - s) for s in range(0, 201, 25))
                 drops.append({"id": b.id, "t": sim.el, "climb": g > 3})
             state0[b.id] = b.state
+            m = sim.movers[b.id]
+            if b.state == "sprint" and b.id not in launch and sim.rules.line(sim, m) >= road.distance - 1:
+                launch[b.id] = (road.distance - m.d, b.wbal / b.wp)
         if tick % round(1 / DT):
             continue
         gof = group_of(sim)
@@ -153,6 +160,8 @@ def run(job: tuple) -> dict:
         "drops": drops,
         "out_at": out_at,
         "out_climb": climb,
+        "zone": {i: [finale_zone(road, kick, hard, d) for d in ps] for i, ps in pos.items()},
+        "launch": launch,
     }
 
 
@@ -177,6 +186,40 @@ def phase(r: dict) -> list[dict]:
             }
         )
     return out
+
+
+def finale_zone(road, kick: float, hard: float, d: float) -> str:
+    """The finale as the bots ride it: the km before the build, the build, hard to the kick, the kick."""
+    x = wind_up(road, d)
+    if road.distance - d <= kick:
+        return "kick"
+    return "hard" if x >= hard else "build" if x else "pre" if wind_up(road, d + 1000) else ""
+
+
+def finale(rs: list[dict]) -> None:
+    """Contending bots' mean P/CP per finale zone (sprinters apart in the kick), and where each kind kicks."""
+    acc = defaultdict(list)
+    for r in rs:
+        for i, zs in r["zone"].items():
+            if i == "h":
+                continue
+            for p, z, c in zip(r["pw"][i], zs, r["contend"][i], strict=False):
+                if z and c:
+                    acc[z].append(p / r["cp"][i])
+                    if z == "kick" and r["kind"][i] == "sprinter":
+                        acc["kick/sprinter"].append(p / r["cp"][i])
+    zones = ("pre", "build", "hard", "kick", "kick/sprinter")
+    print("  finale P/CP: " + "  ".join(f"{z} {mean(acc[z]):.2f}" for z in zones if acc[z]))
+    go = defaultdict(list)
+    for r in rs:
+        for i, (m, w) in r["launch"].items():
+            go[r["kind"][i]].append((m, w))
+    print(
+        "  kick m (W'bal): "
+        + "  ".join(
+            f"{k} {median(m for m, _ in v):.0f} ({mean(w for _, w in v):.2f})" for k, v in sorted(go.items())
+        )
+    )
 
 
 def limit(r: dict, i: str, t: int) -> float:
@@ -236,6 +279,7 @@ def report(rows: list[dict]) -> None:
             f"  finishers: NP/CP {mean(x for x, _ in w):.2f}  AP/CP {mean(y for _, y in w):.2f}"
             f"  VI {mean(x / y for x, y in w):.2f}  >1.2CP {mean(above):.0%}  <0.5CP {mean(low):.0%}"
         )
+        finale(rs)
         # 2. power-duration vs the CP model, all bots
         ratio = {t: [] for t in DURS}
         over = Counter()

@@ -3,6 +3,7 @@ real racers attack (a crest, the end of a descent or corner, the bunch easing af
 
 from __future__ import annotations
 
+import math
 from bisect import bisect_right
 from functools import cache
 from typing import TYPE_CHECKING
@@ -49,6 +50,29 @@ def climb_at(road: Road, d: float) -> tuple[float, float, float] | None:
         return None
     rise = h[round(crests[k] / space)] - h[max(0, round(x / space))]
     return base + starts[k], base + crests[k], 100 * rise / max(space, crests[k] - x)
+
+
+@cache
+def kick_m(lap_id: str, rev: bool, at: float) -> float:
+    """Metres from the line where the sprint opens: the exit of the last sharp bend before a finish `at` lap
+    metres (as Nundah's last corner opens the straight to the bridge), kept within the kick range."""
+    lap = load_lap(lap_id, rev)
+    deg, win, far = C.ROAD_BOT_FINALE["bend"]
+    n, k0 = round(win / lap.space), round(at / lap.space)
+    turn = lambda k: abs(sum(lap.curv[max(0, k - n) : k + 1])) * lap.space * 180 / math.pi  # noqa: E731
+    k = next((k for k in range(k0, round((at - far) / lap.space), -1) if turn(k) >= deg), None)
+    lo, hi = C.ROAD_BOT_FINALE["kick"]
+    return min(hi, max(lo, far if k is None else at - k * lap.space))
+
+
+def wind_up(road: Road, d: float) -> float:
+    """The share of CP the front rides to at `d` in the finale (0 before it): building through the last lap,
+    hard from before the final bend, then the kick, where the sprints open."""
+    lo, hi, short, long = C.ROAD_BOT_FINALE["build"]
+    hard_x, hard_m = C.ROAD_BOT_FINALE["hard"]
+    left = road.distance - d - kick_m(road.lap.id, road.lap.rev, road.at) - hard_m
+    build = min(long, max(short, road.lap.distance))
+    return hard_x if left <= 0 else lo + (hi - lo) * (1 - left / build) if left < build else 0.0
 
 
 def pace(b: Brain, sim: RoadSim, m: Mover, p: float, up: bool = True, down: bool = True) -> float:

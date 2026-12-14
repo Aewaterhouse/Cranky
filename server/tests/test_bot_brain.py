@@ -10,6 +10,7 @@ from bot_field import DT, field
 from zombie_bus_server import config as C
 from zombie_bus_server import road_bots
 from zombie_bus_server.bot_brain import Brain, cap, drive, sense, spend, think
+from zombie_bus_server.bot_terrain import kick_m
 from zombie_bus_server.modes.race import ride_secs
 from zombie_bus_server.modes.road import RoadSim
 from zombie_bus_server.road_room import RoadRoom
@@ -48,15 +49,17 @@ def test_groups_cut_where_riders_are_more_than_a_group_gap_apart():
     assert f.ahead_s[0] is None and f.ahead_s[1] == pytest.approx(25 / 3) and f.behind_s[2] is None
 
 
-def test_a_sprinter_never_sprints_before_its_distance():
+def test_a_sprinter_goes_all_out_from_the_last_corner_or_its_own_distance():
     sim, brains = field("nundah-crit", 1, "race", "C", 3, 1)
     b = next(b for b in brains.values() if b.kind == "sprinter")
     m = sim.movers[b.id]
     sim.el, m.v = 60.0, 12.0
-    for left in (2000, 800, b.traits["sprint_m"] + 1, b.traits["sprint_m"] - 1):
+    go = max(b.traits["sprint_m"], b.traits["kick"] * kick_m("nundah-crit", False, sim.road.at))
+    for left in (2000, 800, go + 1, go - 1):
         m.d = sim.road.distance - left
-        think(b, sim, m, sense(sim, brains), brains, DT)
-        assert (b.state == "sprint") == (left < b.traits["sprint_m"])
+        p = think(b, sim, m, sense(sim, brains), brains, DT)
+        assert (b.state == "sprint") == (left < go)
+    assert p > max(0.95 * b.p5, cap(b))  # its real 5 s power, W'bal spent by the line, not the general cap
 
 
 def test_a_bot_that_cannot_hold_the_wheel_is_dropped_and_stops_chasing():
