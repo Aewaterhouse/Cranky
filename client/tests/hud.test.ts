@@ -161,10 +161,15 @@ describe('raceRows', () => {
       [5, 'd', false, false],
     ])
     expect(rows[0].gapM).toBe(195)
+    expect(rows[0].gapS).toBe(65)
+  })
+  it('times gaps at the faster rider, so a slow me does not stretch them', () => {
+    const rows = raceRows([r('a', 400, { speed: 10 }), r('me', 300, { speed: 2 })], 'me')
+    expect(rows[0].gapS).toBe(10)
   })
   it('always shows the leader, then rows around me', () => {
     const field = Array.from({ length: 30 }, (_, i) => r(`r${i}`, 3000 - i * 50))
-    const rows = raceRows(field, 'r20', { rows: 5, nameChars: 11, groupM: 12 })
+    const rows = raceRows(field, 'r20', { rows: 5, nameChars: 11, groupM: 12, minMs: 3 })
     expect(rows.map((x) => x.place)).toEqual([1, 19, 20, 21, 22])
     expect(rows.find((x) => x.me)?.place).toBe(21)
   })

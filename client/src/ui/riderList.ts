@@ -1,4 +1,4 @@
-import { gapText, type RiderRow } from '../core/hud'
+import { gapText, secsText, type RiderRow } from '../core/hud'
 import { h } from './dom'
 
 /**
@@ -33,7 +33,17 @@ export function riderList() {
               r.name,
             ),
             h('span', { class: 'rw' }, r.wkg == null || r.count ? '' : r.wkg.toFixed(1)),
-            h('span', { class: 'rg' }, r.me ? '' : r.same ? 's.t.' : gapText(r.gapM, speed)),
+            h(
+              'span',
+              { class: 'rg' },
+              r.me
+                ? ''
+                : r.same
+                  ? 's.t.'
+                  : r.gapS != null
+                    ? secsText(r.gapS)
+                    : gapText(r.gapM, speed),
+            ),
           ),
         ),
       )

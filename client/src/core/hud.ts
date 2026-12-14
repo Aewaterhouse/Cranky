@@ -29,6 +29,9 @@ export function gapText(gapM: number, speed: number) {
     : `${sign}${mss(Math.round(m / speed))}`
 }
 
+/** A gap in seconds as "+0:12" or "-1:05". */
+export const secsText = (s: number) => `${s >= 0 ? '+' : '-'}${mss(Math.round(Math.abs(s)))}`
+
 /** Anyone on the road, as the rider list needs them. */
 export interface ListRider {
   id: string
@@ -49,6 +52,8 @@ export interface ListRider {
   /** Races: a short tag beside the name on the crew card (points, the prime). */
   tag?: string
   bot?: boolean
+  /** m/s, for race gaps in time. */
+  speed?: number
 }
 export interface RiderRow {
   id: string
@@ -58,6 +63,8 @@ export interface RiderRow {
   gapM: number
   me: boolean
   ghost?: boolean
+  /** Races: the gap in seconds, timed at the faster of the two riders so a slow or stopped me doesn't stretch it. */
+  gapS?: number
   /** Races: the place of the row's first rider, how many riders a group row stands for, in my group, a bot. */
   place?: number
   count?: number
@@ -102,6 +109,7 @@ export function raceRows(riders: ListRider[], meId: string, c = CFG.hud.race): R
     if (prev && !done(prev) && !done(r) && prev.d - r.d <= c.groupM) groups.at(-1)!.push(r)
     else groups.push([r])
   })
+  const secs = (r: ListRider) => (r.d - me.d) / Math.max(r.speed ?? 0, me.speed ?? 0, c.minMs)
   const rows: RiderRow[] = []
   let place = 1
   for (const g of groups) {
@@ -113,6 +121,7 @@ export function raceRows(riders: ListRider[], meId: string, c = CFG.hud.race): R
           name: short(r.name, c.nameChars),
           wkg: r.wkg,
           gapM: r.d - me.d,
+          gapS: secs(r),
           me: r === me,
           place: place + i,
           same: mine && g.length > 1,
@@ -125,6 +134,7 @@ export function raceRows(riders: ListRider[], meId: string, c = CFG.hud.race): R
         id: g[0].id,
         name: `Group (${g.length})`,
         gapM: near.d - me.d,
+        gapS: secs(near),
         me: false,
         place,
         count: g.length,

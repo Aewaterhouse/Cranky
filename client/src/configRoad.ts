@@ -34,7 +34,7 @@ export const ROAD_CFG = {
     /** Rider list: rows shown, name length, and the speed (m/s) below which gaps are in metres. */
     riders: { rows: 7, nameChars: 10, movingMs: 1 },
     /** Race leaderboard: rows around me (the leader is always one), and riders closer than `groupM` share a group. */
-    race: { rows: 9, nameChars: 11, groupM: 12 },
+    race: { rows: 9, nameChars: 11, groupM: 12, minMs: 3 },
     /** Crew cards (right edge): name length on a card, and the haul-back countdown a fallen rider shows. */
     cards: { nameChars: 14, haulS: 20 },
     toastS: 3,
