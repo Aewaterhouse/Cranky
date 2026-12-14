@@ -30,7 +30,7 @@ def field(
     room.grade, room.agg = grade, agg
     road_bots.set_bots(room, bots)
     brains = road_bots.brains(room)
-    sim = RoadSim(route, laps, False, game, seed=seed)
+    sim = RoadSim(route, laps, False, game, C.DRAFT_RACE_DEFAULT, seed=seed)
     for rid, b in brains.items():
         sim.add(rid, room.kg_of(rid), round(b.cp), bot=True)
     cp = wkg * HUMAN_KG

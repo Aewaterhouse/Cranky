@@ -72,7 +72,12 @@ export async function groupRide(
     })
     if (pending) {
       const race = !!pending.game && pending.game !== 'ride'
-      net.send({ t: 'road', ...pending, style: race ? 'race' : 'social' })
+      net.send({
+        t: 'road',
+        draft: race ? 'realistic' : undefined,
+        ...pending,
+        style: race ? 'race' : 'social',
+      })
       if (race) net.send({ t: 'bots', n: CFG.road.race.bots })
     }
     pending = null

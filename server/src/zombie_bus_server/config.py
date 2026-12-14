@@ -381,6 +381,7 @@ DRAFT_LEVELS = {
     "strong": [0.0, 0.3, 0.5, 0.7, 0.85, 0.95],
 }
 DRAFT_DEFAULT = "strong"
+DRAFT_RACE_DEFAULT = "realistic"  # races default to the realistic draft (owner, 2026-12-14)
 DRAFT_MIN_MS = 3.0
 # Keep-together: distance covered is scaled by up to BAND_MAX either way, by how far the rider is from the
 # middle of the group; nothing inside BAND_DEAD_M, all of it by BAND_FULL_M. The physics speed is untouched.
