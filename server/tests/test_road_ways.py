@@ -30,6 +30,7 @@ def test_a_finish_is_metres_into_the_lap_the_way_ridden():
 def test_a_reversed_lap_climbs_what_the_forward_lap_descends():
     fwd, rev = load_lap("lakeside"), load_lap("lakeside", True)
     assert rev.rev and rev.two_way and rev.distance == pytest.approx(fwd.distance)
+    assert (fwd.name, rev.name) == ("Lakeside", "Lakeside clockwise")
     n = len(fwd.grade)
     assert max(fwd.grade) == pytest.approx(-min(rev.grade), abs=1.5)
     for i in range(20, n - 20, 97):

@@ -201,6 +201,12 @@ def finish_in(d_m: float, length: float, rev: bool) -> float:
     return length if at < 1 or at > length - 1 else at
 
 
+def _way_name(lat: list[float], lon: list[float], loop: bool) -> str:
+    """How a reversed ride is named, as the client names it: which way round a loop goes, else "reversed"."""
+    turn = sum((lon[i] - lon[i - 1]) * (lat[i] + lat[i - 1]) for i in range(1, len(lat)))
+    return ("clockwise" if turn > 0 else "anticlockwise") if loop else "reversed"
+
+
 @dataclass(frozen=True)
 class Lap:
     """One lap of a bundled route, resampled, in the direction ridden."""
@@ -239,7 +245,7 @@ def load_lap(route_id: str, rev: bool = False) -> Lap:
     length, way, ends = (len(el) - 1) * space, "reverse" if rev else "forward", pack.get("finishes", [])
     return Lap(
         pack["id"],
-        pack["name"],
+        f"{pack['name']} {_way_name(lat, lon, bool(pack.get('loop')))}" if rev else pack["name"],
         bool(pack.get("loop")),
         space,
         tuple(_grades(el, space, pack.get("smoothM"))),
